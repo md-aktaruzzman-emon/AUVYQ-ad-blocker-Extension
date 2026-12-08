@@ -22,9 +22,10 @@ export async function saveSettings(settings: Settings): Promise<void> {
   await chrome.storage.local.set({ [STORAGE_KEYS.settings]: validated.value });
 }
 
-export type SettingsPatch = Partial<Omit<Settings, 'modules' | 'fpShields'>> & {
+export type SettingsPatch = Partial<Omit<Settings, 'modules' | 'fpShields' | 'ai'>> & {
   modules?: Partial<Settings['modules']>;
   fpShields?: Partial<Settings['fpShields']>;
+  ai?: Partial<NonNullable<Settings['ai']>>;
 };
 
 /** Applies a validated partial patch; returns the next settings value with derived preset. */
@@ -79,6 +80,15 @@ export function applyPatch(current: Settings, patch: SettingsPatch): Settings {
         modulesChanged = true;
       }
     }
+  }
+
+  if (patch.ai !== undefined) {
+    const prevAi = next.ai ?? { enabled: true, localLlmEnabled: true, privacyStrictMode: true };
+    next.ai = {
+      enabled: typeof patch.ai.enabled === 'boolean' ? patch.ai.enabled : prevAi.enabled,
+      localLlmEnabled: typeof patch.ai.localLlmEnabled === 'boolean' ? patch.ai.localLlmEnabled : prevAi.localLlmEnabled,
+      privacyStrictMode: typeof patch.ai.privacyStrictMode === 'boolean' ? patch.ai.privacyStrictMode : prevAi.privacyStrictMode
+    };
   }
 
   if (patch.preset !== undefined) {

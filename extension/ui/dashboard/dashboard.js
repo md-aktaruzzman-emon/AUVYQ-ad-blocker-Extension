@@ -18,6 +18,7 @@ import {
   bindThreatControls,
   initAiInspector
 } from './panels/threats-cookies.js';
+import { loadAiIntelligenceOverview } from './panels/ai-intelligence.js';
 
 // ---- theme -----------------------------------------------------------------
 
@@ -398,6 +399,10 @@ async function loadSettings(providedSettings) {
     if ($('theme-select')) $('theme-select').value = settings.theme;
     if ($('retention-select')) $('retention-select').value = String(settings.logRetentionDays);
     if ($('telemetry-switch')) $('telemetry-switch').setAttribute('aria-checked', String(settings.telemetryOptIn === true));
+    const aiCfg = settings.ai || { enabled: true, localLlmEnabled: true, privacyStrictMode: true };
+    if ($('ai-enabled-switch')) $('ai-enabled-switch').setAttribute('aria-checked', String(aiCfg.enabled !== false));
+    if ($('ai-llm-switch')) $('ai-llm-switch').setAttribute('aria-checked', String(aiCfg.localLlmEnabled !== false));
+    if ($('ai-privacy-switch')) $('ai-privacy-switch').setAttribute('aria-checked', String(aiCfg.privacyStrictMode !== false));
     applyTheme(settings.theme);
   } catch {
     // keep last rendered state
@@ -418,6 +423,30 @@ $('telemetry-switch')?.addEventListener('click', () => {
   const next = $('telemetry-switch').getAttribute('aria-checked') !== 'true';
   $('telemetry-switch').setAttribute('aria-checked', String(next));
   rpc('SET_SETTINGS', { telemetryOptIn: next }).catch(() => undefined);
+});
+
+async function toggleAiSetting(key, switchEl) {
+  const next = switchEl.getAttribute('aria-checked') !== 'true';
+  switchEl.setAttribute('aria-checked', String(next));
+  try {
+    const updated = await rpc('SET_SETTINGS', { ai: { [key]: next } });
+    await loadSettings(updated);
+    await loadAiIntelligenceOverview(loadSettings);
+    showToast('AI privacy settings updated.');
+  } catch {
+    await loadSettings();
+    showToast('Could not update AI setting.', true);
+  }
+}
+
+$('ai-enabled-switch')?.addEventListener('click', () => {
+  void toggleAiSetting('enabled', $('ai-enabled-switch'));
+});
+$('ai-llm-switch')?.addEventListener('click', () => {
+  void toggleAiSetting('localLlmEnabled', $('ai-llm-switch'));
+});
+$('ai-privacy-switch')?.addEventListener('click', () => {
+  void toggleAiSetting('privacyStrictMode', $('ai-privacy-switch'));
 });
 
 // ---- reports / updates / backup --------------------------------------------
@@ -627,3 +656,4 @@ void loadThreats();
 void loadDiagnostics();
 void loadActivityPanel();
 void loadCustomRulesPanel();
+void loadAiIntelligenceOverview(loadSettings);

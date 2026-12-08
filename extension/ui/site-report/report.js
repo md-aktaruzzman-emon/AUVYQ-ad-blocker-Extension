@@ -157,19 +157,31 @@ async function load() {
 
 async function renderAiIntelligence(siteHost, risk) {
   try {
-    const aiData = await rpc('GET_AI_EXPLANATION', { host: siteHost, risk });
+    const [aiData, adviceData] = await Promise.all([
+      rpc('GET_AI_EXPLANATION', { host: siteHost, risk }),
+      rpc('GET_AI_PRIVACY_ADVICE', { host: siteHost }).catch(() => null)
+    ]);
     if (aiData) {
       const headlineEl = $('ai-headline-text');
       const explanationEl = $('ai-explanation-text');
       const guidanceEl = $('ai-guidance-text');
       const metaEl = $('ai-meta-source');
+      const pillEl = $('ai-estimate-pill');
+      const score = typeof risk?.score === 'number' ? risk.score : 0;
+      const tier = risk?.threatType === 'confirmed' || score >= 65
+        ? 'HIGH RISK'
+        : score >= 35
+          ? 'MEDIUM RISK'
+          : 'LOW RISK';
+      if (pillEl) pillEl.textContent = `${tier} • ${(aiData.evidenceClassification || 'Local Estimate').toUpperCase()}`;
       if (headlineEl) headlineEl.textContent = aiData.headline || '';
-      if (explanationEl) explanationEl.textContent = aiData.explanation || '';
+      const adviceNote = adviceData?.actionableSteps?.[0] ? ` Privacy Advisor: ${adviceData.actionableSteps[0]}` : '';
+      if (explanationEl) explanationEl.textContent = `${aiData.explanation || ''}${adviceNote}`;
       if (guidanceEl) guidanceEl.textContent = aiData.guidance || '';
       if (metaEl) {
         metaEl.textContent = aiData.source === 'chrome-gemini-nano'
           ? 'Generated locally via Chrome Gemini Nano (Prompt API) • 0 bytes sent externally'
-          : 'Generated locally via AUVYQ Deterministic Intelligence • 0 bytes sent externally';
+          : 'Generated locally via AUVYQ On-Device Intelligence • 0 bytes sent externally';
       }
     }
   } catch {

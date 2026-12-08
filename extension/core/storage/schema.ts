@@ -82,6 +82,12 @@ export const DEFAULT_FP_SHIELDS: Record<string, boolean> = {
   timing: false
 };
 
+export const DEFAULT_AI_SETTINGS = {
+  enabled: true,
+  localLlmEnabled: true,
+  privacyStrictMode: true
+} as const;
+
 export const MAXIMUM_FP_SHIELDS: Record<string, boolean> = {
   canvas: true,
   webgl: true,
@@ -137,6 +143,7 @@ export function defaultSettings(): Settings {
     fpShields: { ...DEFAULT_FP_SHIELDS },
     logRetentionDays: 30,
     developerMode: false,
-    theme: 'system'
+    theme: 'system',
+    ai: { ...DEFAULT_AI_SETTINGS }
   };
 }

@@ -3,17 +3,22 @@
  */
 import type { RpcHandler } from '../../types/messages.js';
 import type { RiskResult, ThreatLogEntry } from '../../types/schemas.js';
-import { STORAGE_KEYS } from '../../core/storage/schema.js';
+import { STORAGE_KEYS, DEFAULT_AI_SETTINGS } from '../../core/storage/schema.js';
 import { isSitePaused, setSiteAllowlisted } from '../../core/storage/settings.js';
 import { validateHostnameInput, isRecord } from '../../core/validation/schemas.js';
 import { normalizeHostname } from '../../core/domain/normalize.js';
 import type { createStatsService } from '../../core/stats/snapshot.js';
 import { calculatePrivacyScore } from '../../core/privacy-score/calculator.js';
-import { classifyWithModel, getActiveRiskModel } from '../../core/ml/classify.js';
-import { LocalUrlRiskClassifier } from '../../core/ml/url-classifier.js';
+import { classifyWithModel, getActiveRiskModel, getModelHealthStatus, classify } from '../../core/ml/classify.js';
+import { LocalUrlRiskClassifier, resolveWebsiteRiskTier } from '../../core/ml/url-classifier.js';
+import { sanitizeUrlForInference } from '../../core/ml/privacy-minimizer.js';
+import { classifyTrackerDomain, type TrackerCategory } from '../../core/ml/tracker-analyzer.js';
+import { generateSmartRecommendations } from '../../core/ml/privacy-advisor.js';
+import { analyzePotentialFalsePositives } from '../../core/ml/false-positive-advisor.js';
+import { loadStoredCustomRules } from '../../core/rule-manager/custom-rules.js';
 import { checkBuiltInAiAvailability, generateThreatExplanation, generatePrivacyAdvice } from '../../core/ml/builtin-ai.js';
 import { updateBadge } from '../badge/badge.js';
-import { ensureInitialized, updateSettings, settingsMutex } from '../lifecycle/lifecycle.js';
+import { ensureInitialized, updateSettings, getUpdateState, settingsMutex } from '../lifecycle/lifecycle.js';
 import { getTabThreat, handleThreatAction, checkLoginForms } from '../threat-manager/manager.js';
 import { isPrivilegedSender } from './rpc.js';
 import { senderTabHost } from './handlers-privacy.js';
@@ -45,7 +50,10 @@ async function resolvePrivilegedTabId(payload: unknown, sender: chrome.runtime.M
 }
 
 /** Creates security, threat-interstitial, consent-config, and AI RPC handlers. */
-export function createSecurityHandlers(stats: StatsService): Record<string, RpcHandler> {
+export function createSecurityHandlers(
+  stats: StatsService,
+  getObservedTrackers?: () => string[]
+): Record<string, RpcHandler> {
   return {
     GET_THREAT_LOG: async (payload) => {
       const page = isRecord(payload) && typeof payload['page'] === 'number' ? Math.max(0, Math.floor(payload['page'])) : 0;
@@ -145,13 +153,17 @@ export function createSecurityHandlers(stats: StatsService): Record<string, RpcH
     },
 
     GET_AI_STATUS: async () => {
+      const settings = await ensureInitialized();
       const builtIn = await checkBuiltInAiAvailability();
       const model = getActiveRiskModel();
+      const health = getModelHealthStatus();
       return {
-        localMlActive: model !== null,
-        localMlVersion: model?.version || '1.0.0-statistical-lr',
+        localMlActive: model !== null && settings.ai?.enabled !== false,
+        localMlVersion: health.version,
+        modelHealth: health,
+        aiSettings: settings.ai ?? DEFAULT_AI_SETTINGS,
         builtInAiStatus: builtIn,
-        memoryHeapEstimatedKb: 45
+        memoryHeapEstimatedKb: 42
       };
     },
 
@@ -159,27 +171,50 @@ export function createSecurityHandlers(stats: StatsService): Record<string, RpcH
       if (!isRecord(payload) || typeof payload['url'] !== 'string') throw new Error('invalid url payload');
       const rawUrl = payload['url'].trim();
       if (!rawUrl) throw new Error('empty url');
-      let parsedUrl: URL;
-      try {
-        parsedUrl = new URL(rawUrl.includes('://') ? rawUrl : `https://${rawUrl}`);
-      } catch {
-        throw new Error('invalid url format');
-      }
-      const canonicalUrl = parsedUrl.href;
-      const hostname = normalizeHostname(parsedUrl.hostname);
-      const classifier = new LocalUrlRiskClassifier();
-      const mlScore = classifier.scoreFeatures(classifier.extractFeatures(canonicalUrl));
-      const risk = await classifier.classify(canonicalUrl, { hostname, url: canonicalUrl });
-      return { url: canonicalUrl, mlScore, risk, explanation: await generateThreatExplanation(hostname, risk) };
+      const settings = await ensureInitialized();
+      const aiEnabled = settings.ai?.enabled !== false;
+      const strictPrivacy = settings.ai?.privacyStrictMode !== false;
+      const minimized = sanitizeUrlForInference(rawUrl, strictPrivacy);
+      if (!minimized.safeUrl || !minimized.host) throw new Error('invalid url format');
+
+      const hostname = normalizeHostname(minimized.host);
+      const classifier = getActiveRiskModel() instanceof LocalUrlRiskClassifier
+        ? (getActiveRiskModel() as LocalUrlRiskClassifier)
+        : new LocalUrlRiskClassifier();
+      await classifier.verifyModelIntegrity();
+      const features = classifier.extractFeatures(rawUrl, { hostname, url: rawUrl }, strictPrivacy);
+      const mlScore = classifier.scoreFeatures(features);
+      const risk = aiEnabled
+        ? await classifier.classify(rawUrl, { hostname, url: rawUrl })
+        : classify(rawUrl, { hostname, url: rawUrl });
+      const riskTier = resolveWebsiteRiskTier(risk.score, hostname.length > 0, risk.threatType === 'confirmed', classifier.getIntegrityStatus());
+      const explanation = await generateThreatExplanation(hostname, risk, {
+        localLlmEnabled: settings.ai?.localLlmEnabled !== false
+      });
+      return {
+        url: minimized.safeUrl,
+        redactedParamCount: minimized.redactedParamCount + minimized.redactedPathSegments,
+        redactedPathSegments: minimized.redactedPathSegments,
+        riskTier,
+        aiEnabled,
+        mlScore,
+        risk,
+        explanation
+      };
     },
 
     GET_AI_EXPLANATION: async (payload) => {
       if (!isRecord(payload) || typeof payload['host'] !== 'string') throw new Error('invalid host payload');
       const host = normalizeHostname(payload['host']);
+      const settings = await ensureInitialized();
       const risk = isRecord(payload['risk']) && typeof payload['risk']['score'] === 'number'
         ? (payload['risk'] as unknown as RiskResult)
-        : await classifyWithModel(formatHttpsUrl(host), { hostname: host, url: formatHttpsUrl(host) });
-      return generateThreatExplanation(host, risk);
+        : await classifyWithModel(formatHttpsUrl(host), { hostname: host, url: formatHttpsUrl(host) }, {
+          aiEnabled: settings.ai?.enabled !== false
+        });
+      return generateThreatExplanation(host, risk, {
+        localLlmEnabled: settings.ai?.localLlmEnabled !== false
+      });
     },
 
     GET_AI_PRIVACY_ADVICE: async (payload) => {
@@ -196,6 +231,36 @@ export function createSecurityHandlers(stats: StatsService): Record<string, RpcH
         settings.autoDeclineCookies !== false &&
         settings.perSite[host]?.disableCookieAssistant !== true;
       return generatePrivacyAdvice(host, privacyScore.score, siteCounters.trackers || 0, todayStats.cookiesCleaned || 0, consentActive);
+    },
+
+    GET_AI_INTELLIGENCE_OVERVIEW: async () => {
+      const settings = await ensureInitialized();
+      const [snapshot, updateState, customRules, builtInAiStatus] = await Promise.all([
+        stats.getToday(),
+        getUpdateState(),
+        loadStoredCustomRules().catch(() => []),
+        checkBuiltInAiAvailability()
+      ]);
+      const observedHosts = getObservedTrackers ? getObservedTrackers() : [];
+      const trackerInsights = observedHosts.slice(0, 12).map((domain) => classifyTrackerDomain(domain));
+      const observedCategories: Partial<Record<TrackerCategory, number>> = {};
+      let cloakedCount = 0;
+      for (const item of trackerInsights) {
+        observedCategories[item.category] = (observedCategories[item.category] ?? 0) + 1;
+        if (item.evidenceType === 'heuristic_cname') cloakedCount += 1;
+      }
+      const recommendations = generateSmartRecommendations({
+        settings, snapshot, updateState, observedCategories, cloakedCount, customRuleCount: customRules.length
+      });
+      const falsePositiveDiagnostics = analyzePotentialFalsePositives({ settings, customRules, observedHosts });
+      return {
+        modelHealth: getModelHealthStatus(),
+        builtInAiStatus,
+        aiSettings: settings.ai ?? DEFAULT_AI_SETTINGS,
+        trackerInsights,
+        recommendations,
+        falsePositiveDiagnostics
+      };
     }
   };
 }

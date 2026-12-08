@@ -1,0 +1,4660 @@
+{
+  "version": "2.1.0",
+  "seed": 20261209,
+  "splitPolicy": "domain-grouped stratified by category (zero registrableDomain overlap across train/val/test)",
+  "sources": [
+    {
+      "name": "extension/data/top-domains.json",
+      "license": "Public Domain List Attribution"
+    },
+    {
+      "name": "extension/data/malicious-domains.json",
+      "license": "CC0 / Abuse.ch Public Community Attribution"
+    },
+    {
+      "name": "curated-oauth-ecommerce-and-unseen-benign",
+      "license": "MIT (AUVYQ Project Curated Evaluation Fixtures)"
+    },
+    {
+      "name": "curated-phishing-homoglyph-typosquat-suspicious",
+      "license": "MIT (AUVYQ Project Curated Attack & Adversarial Vectors)"
+    }
+  ],
+  "limitations": "Curated offline evaluation & calibration corpus (503 URLs across 490 unique registrable domains and 8 categories). External web-scale feeds (>=1,000 live websites / daily PhishTank / OpenPhish streams) require live network retrieval disallowed in offline extension builds and remain future automated feed ingestion work.",
+  "counts": {
+    "total": 503,
+    "benign": 354,
+    "threat": 149,
+    "train": 348,
+    "val": 76,
+    "test": 79,
+    "uniqueDomainGroups": 490,
+    "byCategory": {
+      "ecommerce": 25,
+      "oauth_saas": 35,
+      "non_top_benign": 111,
+      "normal_benign": 175,
+      "suspicious_patterns": 24,
+      "homoglyph_examples": 18,
+      "phishing_fixtures": 93,
+      "typosquat_examples": 22
+    }
+  },
+  "records": [
+    {
+      "url": "https://checkout.stripe.com/c/pay/cs_test_a1b2c3d4e5f6g7h8",
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "ecommerce_benign",
+      "source": "curated-ecommerce-benign",
+      "domainGroup": "stripe.com",
+      "split": "train"
+    },
+    {
+      "url": "https://pay.local-community-theater.org/tickets/confirm",
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "ecommerce_benign",
+      "source": "curated-ecommerce-benign",
+      "domainGroup": "local-community-theater.org",
+      "split": "train"
+    },
+    {
+      "url": "https://shop-portal.org/signin",
+      "domFeatures": {
+        "hostname": "shop-portal.org",
+        "url": "https://shop-portal.org/signin",
+        "pageOrigin": "https://shop-portal.org",
+        "loginForms": [
+          {
+            "actionOrigin": "https://shop-portal.org",
+            "hasPasswordField": true
+          }
+        ]
+      },
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "ecommerce_benign",
+      "source": "curated-ecommerce-benign",
+      "domainGroup": "shop-portal.org",
+      "split": "train"
+    },
+    {
+      "url": "https://zillow.com/checkout/order-summary?cart=49281&currency=USD",
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "zillow.com",
+      "split": "train"
+    },
+    {
+      "url": "https://kickstarter.com/checkout/order-summary?cart=49281&currency=USD",
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "kickstarter.com",
+      "split": "train"
+    },
+    {
+      "url": "https://shop.independent-ceramic-studio.org/cart/checkout",
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "ecommerce_benign",
+      "source": "curated-ecommerce-benign",
+      "domainGroup": "independent-ceramic-studio.org",
+      "split": "train"
+    },
+    {
+      "url": "https://bestbuy.com/checkout/order-summary?cart=49281&currency=USD",
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "bestbuy.com",
+      "split": "train"
+    },
+    {
+      "url": "https://subscriptions.academic-journal-press.edu/renew",
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "ecommerce_benign",
+      "source": "curated-ecommerce-benign",
+      "domainGroup": "academic-journal-press.edu",
+      "split": "train"
+    },
+    {
+      "url": "https://patreon.com/checkout/order-summary?cart=49281&currency=USD",
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "patreon.com",
+      "split": "train"
+    },
+    {
+      "url": "https://tickets.city-botanical-garden.org/orders/receipt",
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "ecommerce_benign",
+      "source": "curated-ecommerce-benign",
+      "domainGroup": "city-botanical-garden.org",
+      "split": "train"
+    },
+    {
+      "url": "https://orders.mountain-gear-supply.net/account/tracking",
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "ecommerce_benign",
+      "source": "curated-ecommerce-benign",
+      "domainGroup": "mountain-gear-supply.net",
+      "split": "train"
+    },
+    {
+      "url": "https://ebay.com/checkout/order-summary?cart=49281&currency=USD",
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "ebay.com",
+      "split": "train"
+    },
+    {
+      "url": "https://shopify.com/checkout/order-summary?cart=49281&currency=USD",
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "shopify.com",
+      "split": "train"
+    },
+    {
+      "url": "https://etsy.com/checkout/order-summary?cart=49281&currency=USD",
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "etsy.com",
+      "split": "train"
+    },
+    {
+      "url": "https://booking.alpine-rail-excursions.ch/checkout/review",
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "ecommerce_benign",
+      "source": "curated-ecommerce-benign",
+      "domainGroup": "alpine-rail-excursions.ch",
+      "split": "train"
+    },
+    {
+      "url": "https://target.com/checkout/order-summary?cart=49281&currency=USD",
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "target.com",
+      "split": "train"
+    },
+    {
+      "url": "https://billing.nordic-craft-roasters.com/invoices/2026-1042",
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "ecommerce_benign",
+      "source": "curated-ecommerce-benign",
+      "domainGroup": "nordic-craft-roasters.com",
+      "split": "train"
+    },
+    {
+      "url": "https://realtor.com/checkout/order-summary?cart=49281&currency=USD",
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "realtor.com",
+      "split": "val"
+    },
+    {
+      "url": "https://paypal.com/checkout/order-summary?cart=49281&currency=USD",
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "paypal.com",
+      "split": "val"
+    },
+    {
+      "url": "https://store.classic-boardgames-press.com/checkout/payment",
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "ecommerce_benign",
+      "source": "curated-ecommerce-benign",
+      "domainGroup": "classic-boardgames-press.com",
+      "split": "val"
+    },
+    {
+      "url": "https://member.coop-grocery-market.org/billing/update",
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "ecommerce_benign",
+      "source": "curated-ecommerce-benign",
+      "domainGroup": "coop-grocery-market.org",
+      "split": "val"
+    },
+    {
+      "url": "https://walmart.com/checkout/order-summary?cart=49281&currency=USD",
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "walmart.com",
+      "split": "test"
+    },
+    {
+      "url": "https://gofundme.com/checkout/order-summary?cart=49281&currency=USD",
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "gofundme.com",
+      "split": "test"
+    },
+    {
+      "url": "https://amazon.com/checkout/order-summary?cart=49281&currency=USD",
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "amazon.com",
+      "split": "test"
+    },
+    {
+      "url": "https://aws.amazon.com/oauth/authorize?client_id=auvyq_app&state=a1b2c3d4e5f6g7h8i9j0k1l2&redirect_uri=https%3A%2F%2Fapp.example.org%2Fcb",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "oauth_challenge_benign",
+      "source": "top-domains.json",
+      "domainGroup": "amazon.com",
+      "split": "test"
+    },
+    {
+      "url": "https://redfin.com/checkout/order-summary?cart=49281&currency=USD",
+      "label": 0,
+      "category": "ecommerce",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "redfin.com",
+      "split": "test"
+    },
+    {
+      "url": "https://shared-notes.net/docs/overview",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "shared-notes.net",
+      "split": "train"
+    },
+    {
+      "url": "https://mountain-coop-grocery.org/account/billing",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "mountain-coop-grocery.org",
+      "split": "train"
+    },
+    {
+      "url": "https://classical-chamber-ensemble.org/concerts/2026",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "classical-chamber-ensemble.org",
+      "split": "train"
+    },
+    {
+      "url": "https://gimp.org/tutorials/",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "gimp.org",
+      "split": "train"
+    },
+    {
+      "url": "https://mit.edu/research/computing/",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "mit.edu",
+      "split": "train"
+    },
+    {
+      "url": "https://blender.org/download/releases/",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "blender.org",
+      "split": "train"
+    },
+    {
+      "url": "https://math-puzzle-archive.net/weekly",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "math-puzzle-archive.net",
+      "split": "train"
+    },
+    {
+      "url": "https://pineapple.com/recipes/tropical-tart",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "pineapple.com",
+      "split": "train"
+    },
+    {
+      "url": "https://openstreetmaps.org/directions",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "openstreetmaps.org",
+      "split": "train"
+    },
+    {
+      "url": "https://civic-arts-alliance.net/portal/login",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "civic-arts-alliance.net",
+      "split": "train"
+    },
+    {
+      "url": "https://alpine-meteorology.at/stations/tyrol",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "alpine-meteorology.at",
+      "split": "train"
+    },
+    {
+      "url": "https://são-paulo-museu.br/acervo",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "xn--so-paulo-museu-qhb.br",
+      "split": "train"
+    },
+    {
+      "url": "https://small-dev-tools.dev/json-formatter",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "small-dev-tools.dev",
+      "split": "train"
+    },
+    {
+      "url": "https://academic-peer-review-notes.org/guidelines",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "academic-peer-review-notes.org",
+      "split": "train"
+    },
+    {
+      "url": "https://classic-typography-notes.com/specimen",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "classic-typography-notes.com",
+      "split": "train"
+    },
+    {
+      "url": "https://foss-packaging-team.org/maintainer-handbook",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "foss-packaging-team.org",
+      "split": "train"
+    },
+    {
+      "url": "https://maple.org/recipes/syrup-guide",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "maple.org",
+      "split": "train"
+    },
+    {
+      "url": "https://creativecommons.org/licenses/by/4.0/",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "creativecommons.org",
+      "split": "train"
+    },
+    {
+      "url": "https://nordic-photo-journal.click/archives/login",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "nordic-photo-journal.click",
+      "split": "train"
+    },
+    {
+      "url": "https://stanford.edu/academics/engineering",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "stanford.edu",
+      "split": "train"
+    },
+    {
+      "url": "https://chased.com/about-us",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "chased.com",
+      "split": "train"
+    },
+    {
+      "url": "https://metro-transit-updates.info/schedules",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "metro-transit-updates.info",
+      "split": "train"
+    },
+    {
+      "url": "https://reykjavík-bókasafn.is/dagskra",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "xn--reykjavk-bkasafn-fsb5i.is",
+      "split": "train"
+    },
+    {
+      "url": "https://zürich-tourismus.ch/veranstaltungen",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "xn--zrich-tourismus-zvb.ch",
+      "split": "train"
+    },
+    {
+      "url": "https://alphabet.xyz/company/overview",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "alphabet.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://göteborg-hamn.se/info",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "xn--gteborg-hamn-4ib.se",
+      "split": "train"
+    },
+    {
+      "url": "https://prairie-restoration-society.org/seed-list",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "prairie-restoration-society.org",
+      "split": "train"
+    },
+    {
+      "url": "https://historic-canal-trust.org/lock-schedules",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "historic-canal-trust.org",
+      "split": "train"
+    },
+    {
+      "url": "https://opensource-hardware-guild.org/projects/pcb-layout",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "opensource-hardware-guild.org",
+      "split": "train"
+    },
+    {
+      "url": "https://block-foundation.xyz/docs/protocol",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "block-foundation.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://independent-bookshop-guild.com/events",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "independent-bookshop-guild.com",
+      "split": "train"
+    },
+    {
+      "url": "https://baltic-marine-museum.eu/exhibitions",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "baltic-marine-museum.eu",
+      "split": "train"
+    },
+    {
+      "url": "https://small-farm-harvest.shop/newsletter",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "small-farm-harvest.shop",
+      "split": "train"
+    },
+    {
+      "url": "https://coastal-conservation-trust.org/volunteer",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "coastal-conservation-trust.org",
+      "split": "train"
+    },
+    {
+      "url": "https://neighborhood-tool-library.org/borrow",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "neighborhood-tool-library.org",
+      "split": "train"
+    },
+    {
+      "url": "https://café-des-arts.fr/programme",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "xn--caf-des-arts-deb.fr",
+      "split": "train"
+    },
+    {
+      "url": "https://heritage-railroad-museum.org/visit",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "heritage-railroad-museum.org",
+      "split": "train"
+    },
+    {
+      "url": "https://w3.org/TR/WCAG22/",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "w3.org",
+      "split": "train"
+    },
+    {
+      "url": "https://strasbourg-culture.fr/agenda",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "strasbourg-culture.fr",
+      "split": "train"
+    },
+    {
+      "url": "https://midwest-clinic-portal.org/appointments",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "midwest-clinic-portal.org",
+      "split": "train"
+    },
+    {
+      "url": "https://letsencrypt.org/getting-started/",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "letsencrypt.org",
+      "split": "train"
+    },
+    {
+      "url": "https://indie-podcast-network.xyz/creators/login",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "indie-podcast-network.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://city-public-library.org/catalog/search",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "city-public-library.org",
+      "split": "train"
+    },
+    {
+      "url": "https://public-radio-archive.org/broadcasts",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "public-radio-archive.org",
+      "split": "train"
+    },
+    {
+      "url": "https://municipal-water-utility.org/account/login",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "municipal-water-utility.org",
+      "split": "train"
+    },
+    {
+      "url": "https://open-source-fonts.org/specimen/inter",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "open-source-fonts.org",
+      "split": "train"
+    },
+    {
+      "url": "https://developer-sandbox-notes.click/examples",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "developer-sandbox-notes.click",
+      "split": "train"
+    },
+    {
+      "url": "https://neighborhood-tools-swap.info/members/signin",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "neighborhood-tools-swap.info",
+      "split": "train"
+    },
+    {
+      "url": "https://düsseldorf-oper.de/spielplan",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "xn--dsseldorf-oper-gsb.de",
+      "split": "train"
+    },
+    {
+      "url": "https://libreoffice.org/discover/writer/",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "libreoffice.org",
+      "split": "train"
+    },
+    {
+      "url": "https://mountain-weather-station.net/forecast",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "mountain-weather-station.net",
+      "split": "train"
+    },
+    {
+      "url": "https://coastal-ferry-service.com/tickets/login",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "coastal-ferry-service.com",
+      "split": "train"
+    },
+    {
+      "url": "https://freecodecamp.org/learn/javascript-algorithms-and-data-structures/",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "freecodecamp.org",
+      "split": "train"
+    },
+    {
+      "url": "https://münchen.de/rathaus/buergerservice",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "xn--mnchen-3ya.de",
+      "split": "train"
+    },
+    {
+      "url": "https://cooperative-housing-guide.org/bylaws",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "cooperative-housing-guide.org",
+      "split": "train"
+    },
+    {
+      "url": "https://grapple.org/products/analytics",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "grapple.org",
+      "split": "train"
+    },
+    {
+      "url": "https://quantum-optics-seminar.edu/reading-list",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "quantum-optics-seminar.edu",
+      "split": "train"
+    },
+    {
+      "url": "https://community-book-notes.top/reviews",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "community-book-notes.top",
+      "split": "train"
+    },
+    {
+      "url": "https://metro-weather-radar.info/forecast",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "metro-weather-radar.info",
+      "split": "train"
+    },
+    {
+      "url": "https://community-solar-network.org/faq",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "community-solar-network.org",
+      "split": "train"
+    },
+    {
+      "url": "https://clean-energy-coop.net/members",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "clean-energy-coop.net",
+      "split": "train"
+    },
+    {
+      "url": "https://civic-budget-tracker.org/reports/2026",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "civic-budget-tracker.org",
+      "split": "train"
+    },
+    {
+      "url": "https://wikimediafoundation.org/about/annualreport/",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "wikimediafoundation.org",
+      "split": "train"
+    },
+    {
+      "url": "https://open-source-cloud-lab.top/docs/api",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "open-source-cloud-lab.top",
+      "split": "train"
+    },
+    {
+      "url": "https://montréal-bibliothèque.ca/catalogue",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "xn--montral-bibliothque-5ybj.ca",
+      "split": "train"
+    },
+    {
+      "url": "https://diy-acoustics-lab.dev/room-modes-calculator",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "diy-acoustics-lab.dev",
+      "split": "train"
+    },
+    {
+      "url": "https://pacific-marine-institute.edu/research/currents",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "pacific-marine-institute.edu",
+      "split": "train"
+    },
+    {
+      "url": "https://urban-tree-inventory.org/species",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "urban-tree-inventory.org",
+      "split": "train"
+    },
+    {
+      "url": "https://inkscape.org/learn/faq/",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "inkscape.org",
+      "split": "train"
+    },
+    {
+      "url": "https://artisan-woodwork-studio.co/gallery",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "artisan-woodwork-studio.co",
+      "split": "train"
+    },
+    {
+      "url": "https://botanical-seed-exchange.org/catalog",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "botanical-seed-exchange.org",
+      "split": "train"
+    },
+    {
+      "url": "https://sustainable-forestry-coop.ca/stewardship",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "sustainable-forestry-coop.ca",
+      "split": "train"
+    },
+    {
+      "url": "https://local-bakery-collective.com/menu/sourdough",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "local-bakery-collective.com",
+      "split": "train"
+    },
+    {
+      "url": "https://arxiv.org/list/cs.CR/recent",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "arxiv.org",
+      "split": "train"
+    },
+    {
+      "url": "https://nordic-design-journal.eu/articles/typography-grid",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "nordic-design-journal.eu",
+      "split": "train"
+    },
+    {
+      "url": "https://nordic-knitting-archive.se/patterns/wool",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "nordic-knitting-archive.se",
+      "split": "train"
+    },
+    {
+      "url": "https://vines.org/botany/species-notes",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "vines.org",
+      "split": "train"
+    },
+    {
+      "url": "https://ietf.org/standards/rfcs/",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "ietf.org",
+      "split": "val"
+    },
+    {
+      "url": "https://tailwindcss.com/docs/responsive-design",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "tailwindcss.com",
+      "split": "val"
+    },
+    {
+      "url": "https://minimal-notes-app.app/guide",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "minimal-notes-app.app",
+      "split": "val"
+    },
+    {
+      "url": "https://würzburg-wein.de/festival",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "xn--wrzburg-wein-dlb.de",
+      "split": "val"
+    },
+    {
+      "url": "https://archive.org/details/texts",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "archive.org",
+      "split": "val"
+    },
+    {
+      "url": "https://audio-dsp-handbook.io/filters/iir",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "audio-dsp-handbook.io",
+      "split": "val"
+    },
+    {
+      "url": "https://low-power-embedded.dev/stm32/timers",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "low-power-embedded.dev",
+      "split": "val"
+    },
+    {
+      "url": "https://carbon-footprint-calc.org/methodology",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "carbon-footprint-calc.org",
+      "split": "val"
+    },
+    {
+      "url": "https://web-platform-tests.org/writing-tests/index.html",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "web-platform-tests.org",
+      "split": "val"
+    },
+    {
+      "url": "https://ceramic-glaze-chemistry.org/notes/cone6",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "ceramic-glaze-chemistry.org",
+      "split": "val"
+    },
+    {
+      "url": "https://vintage-synth-preservation.org/schematics",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "vintage-synth-preservation.org",
+      "split": "val"
+    },
+    {
+      "url": "https://sqlite.org/lang_select.html",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "sqlite.org",
+      "split": "val"
+    },
+    {
+      "url": "https://kernel.org/doc/html/latest/",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "kernel.org",
+      "split": "val"
+    },
+    {
+      "url": "https://eth.ch/en/studies.html",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "eth.ch",
+      "split": "val"
+    },
+    {
+      "url": "https://getting-started-guide.readthedocs.io/en/latest/installation.html",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "readthedocs.io",
+      "split": "val"
+    },
+    {
+      "url": "https://maritime-history-notes.co.uk/archives/ships",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "maritime-history-notes.co.uk",
+      "split": "val"
+    },
+    {
+      "url": "https://malmö-kultur.se/program",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "xn--malm-kultur-ufb.se",
+      "split": "test"
+    },
+    {
+      "url": "https://postgresql.org/docs/current/index.html",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "postgresql.org",
+      "split": "test"
+    },
+    {
+      "url": "https://regional-credit-union.org/members/signin",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "regional-credit-union.org",
+      "split": "test"
+    },
+    {
+      "url": "https://köln-stadtportal.de/service",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "xn--kln-stadtportal-8sb.de",
+      "split": "test"
+    },
+    {
+      "url": "https://neighborhood-chess-club.org/tournaments/autumn-open",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "neighborhood-chess-club.org",
+      "split": "test"
+    },
+    {
+      "url": "https://nürnberg-museum.de/ausstellungen",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "xn--nrnberg-museum-gsb.de",
+      "split": "test"
+    },
+    {
+      "url": "https://greenvalley-coop.com/produce/weekly-box",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "greenvalley-coop.com",
+      "split": "test"
+    },
+    {
+      "url": "https://state-university-press.edu/account/orders",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "state-university-press.edu",
+      "split": "test"
+    },
+    {
+      "url": "https://tübingen-uni.de/forschung",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "xn--tbingen-uni-thb.de",
+      "split": "test"
+    },
+    {
+      "url": "https://alpine-hiking-club.net/trails/summer-schedule",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "alpine-hiking-club.net",
+      "split": "test"
+    },
+    {
+      "url": "https://freshwater-ecology-lab.org/datasets",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "freshwater-ecology-lab.org",
+      "split": "test"
+    },
+    {
+      "url": "https://vuejs.org/guide/introduction.html",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "vuejs.org",
+      "split": "test"
+    },
+    {
+      "url": "https://regional-bicycle-coalition.org/bike-lanes-map",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "regional-bicycle-coalition.org",
+      "split": "test"
+    },
+    {
+      "url": "https://unicode.org/reports/tr39/",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "unicode.org",
+      "split": "test"
+    },
+    {
+      "url": "https://lyon-patrimoine.fr/visites",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "lyon-patrimoine.fr",
+      "split": "test"
+    },
+    {
+      "url": "https://open-civic-data.org/datasets/transit-gtfs",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "open-civic-data.org",
+      "split": "test"
+    },
+    {
+      "url": "https://southern-hemisphere-astronomy.org/ephemeris",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "southern-hemisphere-astronomy.org",
+      "split": "test"
+    },
+    {
+      "url": "https://discord.com/about",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "discord.com",
+      "split": "train"
+    },
+    {
+      "url": "https://steamcommunity.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "steamcommunity.com",
+      "split": "train"
+    },
+    {
+      "url": "https://adobe.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "adobe.com",
+      "split": "train"
+    },
+    {
+      "url": "https://x.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "x.com",
+      "split": "train"
+    },
+    {
+      "url": "https://pypi.org/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "pypi.org",
+      "split": "train"
+    },
+    {
+      "url": "https://bloomberg.com/help",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "bloomberg.com",
+      "split": "train"
+    },
+    {
+      "url": "https://blogger.com/pricing",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "blogger.com",
+      "split": "train"
+    },
+    {
+      "url": "https://ups.com/help",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "ups.com",
+      "split": "train"
+    },
+    {
+      "url": "https://ibm.com/help",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "ibm.com",
+      "split": "train"
+    },
+    {
+      "url": "https://cnn.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "cnn.com",
+      "split": "train"
+    },
+    {
+      "url": "https://economist.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "economist.com",
+      "split": "train"
+    },
+    {
+      "url": "https://lyft.com/faq",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "lyft.com",
+      "split": "train"
+    },
+    {
+      "url": "https://usatoday.com/help",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "usatoday.com",
+      "split": "train"
+    },
+    {
+      "url": "https://riotgames.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "riotgames.com",
+      "split": "train"
+    },
+    {
+      "url": "https://wechat.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "wechat.com",
+      "split": "train"
+    },
+    {
+      "url": "https://cisco.com/faq",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "cisco.com",
+      "split": "train"
+    },
+    {
+      "url": "https://viber.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "viber.com",
+      "split": "train"
+    },
+    {
+      "url": "https://box.com/faq",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "box.com",
+      "split": "train"
+    },
+    {
+      "url": "https://wordpress.com/faq",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "wordpress.com",
+      "split": "train"
+    },
+    {
+      "url": "https://line.me/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "line.me",
+      "split": "train"
+    },
+    {
+      "url": "https://kayak.com/about",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "kayak.com",
+      "split": "train"
+    },
+    {
+      "url": "https://chatgpt.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "chatgpt.com",
+      "split": "train"
+    },
+    {
+      "url": "https://usps.com/about",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "usps.com",
+      "split": "train"
+    },
+    {
+      "url": "https://netflix.com/about",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "netflix.com",
+      "split": "train"
+    },
+    {
+      "url": "https://sony.com/pricing",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "sony.com",
+      "split": "train"
+    },
+    {
+      "url": "https://reuters.com/about",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "reuters.com",
+      "split": "train"
+    },
+    {
+      "url": "https://instacart.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "instacart.com",
+      "split": "train"
+    },
+    {
+      "url": "https://nbcnews.com/pricing",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "nbcnews.com",
+      "split": "train"
+    },
+    {
+      "url": "https://ea.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "ea.com",
+      "split": "train"
+    },
+    {
+      "url": "https://mozilla.org/about",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "mozilla.org",
+      "split": "train"
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "oauth_challenge_benign",
+      "source": "curated-oauth-challenge",
+      "domainGroup": "mozilla.org",
+      "split": "train"
+    },
+    {
+      "url": "https://chase.com/faq",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "chase.com",
+      "split": "train"
+    },
+    {
+      "url": "https://outlook.com/help",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "outlook.com",
+      "split": "train"
+    },
+    {
+      "url": "https://sourceforge.net/pricing",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "sourceforge.net",
+      "split": "train"
+    },
+    {
+      "url": "https://bing.com/pricing",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "bing.com",
+      "split": "train"
+    },
+    {
+      "url": "https://xbox.com/pricing",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "xbox.com",
+      "split": "train"
+    },
+    {
+      "url": "https://hp.com/about",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "hp.com",
+      "split": "train"
+    },
+    {
+      "url": "https://craigslist.org/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "craigslist.org",
+      "split": "train"
+    },
+    {
+      "url": "https://ovhcloud.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "ovhcloud.com",
+      "split": "train"
+    },
+    {
+      "url": "https://nytimes.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "nytimes.com",
+      "split": "train"
+    },
+    {
+      "url": "https://wikipedia.org/faq",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "wikipedia.org",
+      "split": "train"
+    },
+    {
+      "url": "https://disneyplus.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "disneyplus.com",
+      "split": "train"
+    },
+    {
+      "url": "https://accuweather.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "accuweather.com",
+      "split": "train"
+    },
+    {
+      "url": "https://hbomax.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "hbomax.com",
+      "split": "train"
+    },
+    {
+      "url": "https://tripadvisor.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "tripadvisor.com",
+      "split": "train"
+    },
+    {
+      "url": "https://qualcomm.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "qualcomm.com",
+      "split": "train"
+    },
+    {
+      "url": "https://fastly.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "fastly.com",
+      "split": "train"
+    },
+    {
+      "url": "https://comcast.net/faq",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "comcast.net",
+      "split": "train"
+    },
+    {
+      "url": "https://roblox.com/help",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "roblox.com",
+      "split": "train"
+    },
+    {
+      "url": "https://proton.me/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "proton.me",
+      "split": "train"
+    },
+    {
+      "url": "https://airbnb.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "airbnb.com",
+      "split": "train"
+    },
+    {
+      "url": "https://akamai.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "akamai.com",
+      "split": "train"
+    },
+    {
+      "url": "https://booking.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "booking.com",
+      "split": "train"
+    },
+    {
+      "url": "https://youtube.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "youtube.com",
+      "split": "train"
+    },
+    {
+      "url": "https://huggingface.co/faq",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "huggingface.co",
+      "split": "train"
+    },
+    {
+      "url": "https://vimeo.com/about",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "vimeo.com",
+      "split": "train"
+    },
+    {
+      "url": "https://stackoverflow.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "stackoverflow.com",
+      "split": "train"
+    },
+    {
+      "url": "https://stackoverflow.com/users/login?ssrc=head&returnurl=https%3a%2f%2fstackoverflow.com%2f",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "oauth_challenge_benign",
+      "source": "curated-oauth-challenge",
+      "domainGroup": "stackoverflow.com",
+      "split": "train"
+    },
+    {
+      "url": "https://signal.org/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "signal.org",
+      "split": "train"
+    },
+    {
+      "url": "https://vodafone.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "vodafone.com",
+      "split": "train"
+    },
+    {
+      "url": "https://weather.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "weather.com",
+      "split": "train"
+    },
+    {
+      "url": "https://abcnews.go.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "go.com",
+      "split": "train"
+    },
+    {
+      "url": "https://rust-lang.org/about",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "rust-lang.org",
+      "split": "train"
+    },
+    {
+      "url": "https://rust-lang.org/learn/get-started",
+      "label": 0,
+      "category": "non_top_benign",
+      "slice": "unseen_benign",
+      "source": "curated-unseen-benign",
+      "domainGroup": "rust-lang.org",
+      "split": "train"
+    },
+    {
+      "url": "https://rakuten.co.jp/pricing",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "rakuten.co.jp",
+      "split": "train"
+    },
+    {
+      "url": "https://vultr.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "vultr.com",
+      "split": "train"
+    },
+    {
+      "url": "https://latimes.com/about",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "latimes.com",
+      "split": "train"
+    },
+    {
+      "url": "https://cnbc.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "cnbc.com",
+      "split": "train"
+    },
+    {
+      "url": "https://zoom.us/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "zoom.us",
+      "split": "train"
+    },
+    {
+      "url": "https://t-mobile.com/help",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "t-mobile.com",
+      "split": "train"
+    },
+    {
+      "url": "https://icloud.com/faq",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "icloud.com",
+      "split": "train"
+    },
+    {
+      "url": "https://orange.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "orange.com",
+      "split": "train"
+    },
+    {
+      "url": "https://apple.com/about",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "apple.com",
+      "split": "train"
+    },
+    {
+      "url": "https://id.apple.com/auth/authorize?client_id=123456&response_type=code",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "oauth_challenge_benign",
+      "source": "curated-oauth-challenge",
+      "domainGroup": "apple.com",
+      "split": "train"
+    },
+    {
+      "url": "https://reddit.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "reddit.com",
+      "split": "train"
+    },
+    {
+      "url": "https://rottentomatoes.com/help",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "rottentomatoes.com",
+      "split": "train"
+    },
+    {
+      "url": "https://lenovo.com/help",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "lenovo.com",
+      "split": "train"
+    },
+    {
+      "url": "https://bbc.com/about",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "bbc.com",
+      "split": "train"
+    },
+    {
+      "url": "https://hetzner.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "hetzner.com",
+      "split": "train"
+    },
+    {
+      "url": "https://instagram.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "instagram.com",
+      "split": "train"
+    },
+    {
+      "url": "https://gmail.com/pricing",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "gmail.com",
+      "split": "train"
+    },
+    {
+      "url": "https://expedia.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "expedia.com",
+      "split": "train"
+    },
+    {
+      "url": "https://xfinity.com/pricing",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "xfinity.com",
+      "split": "train"
+    },
+    {
+      "url": "https://telegram.org/faq",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "telegram.org",
+      "split": "train"
+    },
+    {
+      "url": "https://nvidia.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "nvidia.com",
+      "split": "train"
+    },
+    {
+      "url": "https://homedepot.com/help",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "homedepot.com",
+      "split": "train"
+    },
+    {
+      "url": "https://amd.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "amd.com",
+      "split": "train"
+    },
+    {
+      "url": "https://samsung.com/faq",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "samsung.com",
+      "split": "train"
+    },
+    {
+      "url": "https://microsoft.com/help",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "microsoft.com",
+      "split": "train"
+    },
+    {
+      "url": "https://teams.microsoft.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "microsoft.com",
+      "split": "train"
+    },
+    {
+      "url": "https://azure.microsoft.com/oauth/authorize?client_id=auvyq_app&state=a1b2c3d4e5f6g7h8i9j0k1l2&redirect_uri=https%3A%2F%2Fapp.example.org%2Fcb",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "oauth_challenge_benign",
+      "source": "top-domains.json",
+      "domainGroup": "microsoft.com",
+      "split": "train"
+    },
+    {
+      "url": "https://twitter.com/pricing",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "twitter.com",
+      "split": "train"
+    },
+    {
+      "url": "https://dropbox.com/help",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "dropbox.com",
+      "split": "train"
+    },
+    {
+      "url": "https://doordash.com/pricing",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "doordash.com",
+      "split": "train"
+    },
+    {
+      "url": "https://wellsfargo.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "wellsfargo.com",
+      "split": "train"
+    },
+    {
+      "url": "https://live.com/about",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "live.com",
+      "split": "train"
+    },
+    {
+      "url": "https://login.live.com/oauth20_authorize.srf?client_id=00000000402B5328",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "oauth_challenge_benign",
+      "source": "curated-oauth-challenge",
+      "domainGroup": "live.com",
+      "split": "train"
+    },
+    {
+      "url": "https://ubereats.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "ubereats.com",
+      "split": "train"
+    },
+    {
+      "url": "https://salesforce.com/pricing",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "salesforce.com",
+      "split": "train"
+    },
+    {
+      "url": "https://login.salesforce.com/?ec=302&startURL=%2Fhome%2Fhome.jsp",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "oauth_challenge_benign",
+      "source": "curated-oauth-challenge",
+      "domainGroup": "salesforce.com",
+      "split": "train"
+    },
+    {
+      "url": "https://nuget.org/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "nuget.org",
+      "split": "train"
+    },
+    {
+      "url": "https://pinterest.com/help",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "pinterest.com",
+      "split": "train"
+    },
+    {
+      "url": "https://goodreads.com/faq",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "goodreads.com",
+      "split": "train"
+    },
+    {
+      "url": "https://citi.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "citi.com",
+      "split": "train"
+    },
+    {
+      "url": "https://nintendo.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "nintendo.com",
+      "split": "train"
+    },
+    {
+      "url": "https://asus.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "asus.com",
+      "split": "train"
+    },
+    {
+      "url": "https://tiktok.com/faq",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "tiktok.com",
+      "split": "train"
+    },
+    {
+      "url": "https://washingtonpost.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "washingtonpost.com",
+      "split": "train"
+    },
+    {
+      "url": "https://replicate.com/help",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "replicate.com",
+      "split": "train"
+    },
+    {
+      "url": "https://golang.org/help",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "golang.org",
+      "split": "train"
+    },
+    {
+      "url": "https://jd.com/faq",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "jd.com",
+      "split": "train"
+    },
+    {
+      "url": "https://linkedin.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "linkedin.com",
+      "split": "train"
+    },
+    {
+      "url": "https://tumblr.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "tumblr.com",
+      "split": "train"
+    },
+    {
+      "url": "https://anthropic.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "anthropic.com",
+      "split": "train"
+    },
+    {
+      "url": "https://console.anthropic.com/settings/keys",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "unseen_saas_benign",
+      "source": "curated-unseen-saas",
+      "domainGroup": "anthropic.com",
+      "split": "train"
+    },
+    {
+      "url": "https://theguardian.com/help",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "theguardian.com",
+      "split": "train"
+    },
+    {
+      "url": "https://indeed.com/about",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "indeed.com",
+      "split": "train"
+    },
+    {
+      "url": "https://subtlecrypto.io/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "subtlecrypto.io",
+      "split": "train"
+    },
+    {
+      "url": "https://whatsapp.com/pricing",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "whatsapp.com",
+      "split": "train"
+    },
+    {
+      "url": "https://glassdoor.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "glassdoor.com",
+      "split": "train"
+    },
+    {
+      "url": "https://max.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "max.com",
+      "split": "train"
+    },
+    {
+      "url": "https://yahoo.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "yahoo.com",
+      "split": "train"
+    },
+    {
+      "url": "https://wordpress.org/help",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "wordpress.org",
+      "split": "train"
+    },
+    {
+      "url": "https://ikea.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "ikea.com",
+      "split": "train"
+    },
+    {
+      "url": "https://wsj.com/faq",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "wsj.com",
+      "split": "train"
+    },
+    {
+      "url": "https://blizzard.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "blizzard.com",
+      "split": "train"
+    },
+    {
+      "url": "https://capitalone.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "capitalone.com",
+      "split": "train"
+    },
+    {
+      "url": "https://lowes.com/faq",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "lowes.com",
+      "split": "train"
+    },
+    {
+      "url": "https://openai.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "openai.com",
+      "split": "train"
+    },
+    {
+      "url": "https://protonmail.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "protonmail.com",
+      "split": "train"
+    },
+    {
+      "url": "https://stackexchange.com/about",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "stackexchange.com",
+      "split": "val"
+    },
+    {
+      "url": "https://python.org/faq",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "python.org",
+      "split": "val"
+    },
+    {
+      "url": "https://costco.com/pricing",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "costco.com",
+      "split": "val"
+    },
+    {
+      "url": "https://yelp.com/pricing",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "yelp.com",
+      "split": "val"
+    },
+    {
+      "url": "https://playstation.com/faq",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "playstation.com",
+      "split": "val"
+    },
+    {
+      "url": "https://spectrum.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "spectrum.com",
+      "split": "val"
+    },
+    {
+      "url": "https://att.com/about",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "att.com",
+      "split": "val"
+    },
+    {
+      "url": "https://dell.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "dell.com",
+      "split": "val"
+    },
+    {
+      "url": "https://allegro.pl/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "allegro.pl",
+      "split": "val"
+    },
+    {
+      "url": "https://brave.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "brave.com",
+      "split": "val"
+    },
+    {
+      "url": "https://bbc.co.uk/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "bbc.co.uk",
+      "split": "val"
+    },
+    {
+      "url": "https://forbes.com/pricing",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "forbes.com",
+      "split": "val"
+    },
+    {
+      "url": "https://hulu.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "hulu.com",
+      "split": "val"
+    },
+    {
+      "url": "https://twitch.tv/about",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "twitch.tv",
+      "split": "val"
+    },
+    {
+      "url": "https://steampowered.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "steampowered.com",
+      "split": "val"
+    },
+    {
+      "url": "https://google.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "google.com",
+      "split": "val"
+    },
+    {
+      "url": "https://cloud.google.com/oauth/authorize?client_id=auvyq_app&state=a1b2c3d4e5f6g7h8i9j0k1l2&redirect_uri=https%3A%2F%2Fapp.example.org%2Fcb",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "oauth_challenge_benign",
+      "source": "top-domains.json",
+      "domainGroup": "google.com",
+      "split": "val"
+    },
+    {
+      "url": "https://accounts.google.com/v3/signin/identifier?continue=https%3A%2F%2Fmail.google.com&state=a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "oauth_challenge_benign",
+      "source": "curated-oauth-challenge",
+      "domainGroup": "google.com",
+      "split": "val"
+    },
+    {
+      "url": "https://oracle.com/about",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "oracle.com",
+      "split": "val"
+    },
+    {
+      "url": "https://console.cloud.oracle.com/?region=us-ashburn-1",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "oauth_challenge_benign",
+      "source": "curated-oauth-challenge",
+      "domainGroup": "oracle.com",
+      "split": "val"
+    },
+    {
+      "url": "https://mercadolivre.com.br/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "mercadolivre.com.br",
+      "split": "val"
+    },
+    {
+      "url": "https://foxnews.com/faq",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "foxnews.com",
+      "split": "val"
+    },
+    {
+      "url": "https://imdb.com/about",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "imdb.com",
+      "split": "val"
+    },
+    {
+      "url": "https://fedex.com/faq",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "fedex.com",
+      "split": "val"
+    },
+    {
+      "url": "https://verizon.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "verizon.com",
+      "split": "val"
+    },
+    {
+      "url": "https://aliexpress.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "aliexpress.com",
+      "split": "val"
+    },
+    {
+      "url": "https://facebook.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "facebook.com",
+      "split": "val"
+    },
+    {
+      "url": "https://slack.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "slack.com",
+      "split": "val"
+    },
+    {
+      "url": "https://npm.im/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "npm.im",
+      "split": "val"
+    },
+    {
+      "url": "https://dhl.com/pricing",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "dhl.com",
+      "split": "test"
+    },
+    {
+      "url": "https://spotify.com/pricing",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "spotify.com",
+      "split": "test"
+    },
+    {
+      "url": "https://epicgames.com/about",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "epicgames.com",
+      "split": "test"
+    },
+    {
+      "url": "https://quora.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "quora.com",
+      "split": "test"
+    },
+    {
+      "url": "https://medium.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "medium.com",
+      "split": "test"
+    },
+    {
+      "url": "https://grubhub.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "grubhub.com",
+      "split": "test"
+    },
+    {
+      "url": "https://monster.com/help",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "monster.com",
+      "split": "test"
+    },
+    {
+      "url": "https://snapchat.com/about",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "snapchat.com",
+      "split": "test"
+    },
+    {
+      "url": "https://office.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "office.com",
+      "split": "test"
+    },
+    {
+      "url": "https://npmjs.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "npmjs.com",
+      "split": "test"
+    },
+    {
+      "url": "https://nodejs.org/pricing",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "nodejs.org",
+      "split": "test"
+    },
+    {
+      "url": "https://taobao.com/help",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "taobao.com",
+      "split": "test"
+    },
+    {
+      "url": "https://intel.com/pricing",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "intel.com",
+      "split": "test"
+    },
+    {
+      "url": "https://cbsnews.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "cbsnews.com",
+      "split": "test"
+    },
+    {
+      "url": "https://bankofamerica.com/pricing",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "bankofamerica.com",
+      "split": "test"
+    },
+    {
+      "url": "https://telekom.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "telekom.com",
+      "split": "test"
+    },
+    {
+      "url": "https://americanexpress.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "americanexpress.com",
+      "split": "test"
+    },
+    {
+      "url": "https://acer.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "acer.com",
+      "split": "test"
+    },
+    {
+      "url": "https://midjourney.com/about",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "midjourney.com",
+      "split": "test"
+    },
+    {
+      "url": "https://kaggle.com/pricing",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "kaggle.com",
+      "split": "test"
+    },
+    {
+      "url": "https://lg.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "lg.com",
+      "split": "test"
+    },
+    {
+      "url": "https://duckduckgo.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "duckduckgo.com",
+      "split": "test"
+    },
+    {
+      "url": "https://uber.com/help",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "uber.com",
+      "split": "test"
+    },
+    {
+      "url": "https://claude.ai/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "claude.ai",
+      "split": "test"
+    },
+    {
+      "url": "https://ft.com/",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "ft.com",
+      "split": "test"
+    },
+    {
+      "url": "https://discord.gg/help",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "discord.gg",
+      "split": "test"
+    },
+    {
+      "url": "https://alibaba.com/about",
+      "label": 0,
+      "category": "normal_benign",
+      "slice": "top_domain_benign",
+      "source": "top-domains.json",
+      "domainGroup": "alibaba.com",
+      "split": "test"
+    },
+    {
+      "url": "https://digitalocean.com/oauth/authorize?client_id=auvyq_app&state=a1b2c3d4e5f6g7h8i9j0k1l2&redirect_uri=https%3A%2F%2Fapp.example.org%2Fcb",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "oauth_challenge_benign",
+      "source": "top-domains.json",
+      "domainGroup": "digitalocean.com",
+      "split": "train"
+    },
+    {
+      "url": "https://auth.sentry.io/auth/login/",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "unseen_saas_benign",
+      "source": "curated-unseen-saas",
+      "domainGroup": "sentry.io",
+      "split": "train"
+    },
+    {
+      "url": "https://app.linear.app/team/settings/security",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "unseen_saas_benign",
+      "source": "curated-unseen-saas",
+      "domainGroup": "linear.app",
+      "split": "train"
+    },
+    {
+      "url": "https://accounts.zoho.com/signin?servicename=ZohoMail",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "unseen_saas_benign",
+      "source": "curated-unseen-saas",
+      "domainGroup": "zoho.com",
+      "split": "train"
+    },
+    {
+      "url": "https://enterprise-app.io/auth",
+      "domFeatures": {
+        "hostname": "enterprise-app.io",
+        "url": "https://enterprise-app.io/auth",
+        "pageOrigin": "https://enterprise-app.io",
+        "loginForms": [
+          {
+            "actionOrigin": "https://sso.okta.com",
+            "hasPasswordField": true
+          }
+        ]
+      },
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "unseen_saas_benign",
+      "source": "curated-unseen-saas",
+      "domainGroup": "enterprise-app.io",
+      "split": "train"
+    },
+    {
+      "url": "https://team-workspace.dev/signin",
+      "domFeatures": {
+        "hostname": "team-workspace.dev",
+        "url": "https://team-workspace.dev/signin",
+        "pageOrigin": "https://team-workspace.dev",
+        "loginForms": [
+          {
+            "actionOrigin": "https://accounts.google.com",
+            "hasPasswordField": true
+          }
+        ]
+      },
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "unseen_saas_benign",
+      "source": "curated-unseen-saas",
+      "domainGroup": "team-workspace.dev",
+      "split": "train"
+    },
+    {
+      "url": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=98ab76cd54ef&nonce=YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXo",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "oauth_challenge_benign",
+      "source": "curated-oauth-challenge",
+      "domainGroup": "microsoftonline.com",
+      "split": "train"
+    },
+    {
+      "url": "https://portal.datadoghq.com/account/login",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "unseen_saas_benign",
+      "source": "curated-unseen-saas",
+      "domainGroup": "datadoghq.com",
+      "split": "train"
+    },
+    {
+      "url": "https://github.com/oauth/authorize?client_id=auvyq_app&state=a1b2c3d4e5f6g7h8i9j0k1l2&redirect_uri=https%3A%2F%2Fapp.example.org%2Fcb",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "oauth_challenge_benign",
+      "source": "top-domains.json",
+      "domainGroup": "github.com",
+      "split": "train"
+    },
+    {
+      "url": "http://127.0.0.1:8080/oauth/callback",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "oauth_challenge_benign",
+      "source": "curated-oauth-challenge",
+      "domainGroup": "127.0.0.1",
+      "split": "train"
+    },
+    {
+      "url": "http://localhost:3000/login?next=/dashboard",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "oauth_challenge_benign",
+      "source": "curated-oauth-challenge",
+      "domainGroup": "localhost",
+      "split": "train"
+    },
+    {
+      "url": "https://linode.com/oauth/authorize?client_id=auvyq_app&state=a1b2c3d4e5f6g7h8i9j0k1l2&redirect_uri=https%3A%2F%2Fapp.example.org%2Fcb",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "oauth_challenge_benign",
+      "source": "top-domains.json",
+      "domainGroup": "linode.com",
+      "split": "train"
+    },
+    {
+      "url": "https://gitlab.com/oauth/authorize?client_id=auvyq_app&state=a1b2c3d4e5f6g7h8i9j0k1l2&redirect_uri=https%3A%2F%2Fapp.example.org%2Fcb",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "oauth_challenge_benign",
+      "source": "top-domains.json",
+      "domainGroup": "gitlab.com",
+      "split": "train"
+    },
+    {
+      "url": "https://sso.workday.com/tenant/authn",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "unseen_saas_benign",
+      "source": "curated-unseen-saas",
+      "domainGroup": "workday.com",
+      "split": "train"
+    },
+    {
+      "url": "https://id.notion.so/login?from=desktop",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "unseen_saas_benign",
+      "source": "curated-unseen-saas",
+      "domainGroup": "notion.so",
+      "split": "train"
+    },
+    {
+      "url": "https://app.asana.com/-/login",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "unseen_saas_benign",
+      "source": "curated-unseen-saas",
+      "domainGroup": "asana.com",
+      "split": "train"
+    },
+    {
+      "url": "https://signin.intuit.com/app/signon/v2/signin",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "unseen_saas_benign",
+      "source": "curated-unseen-saas",
+      "domainGroup": "intuit.com",
+      "split": "val"
+    },
+    {
+      "url": "https://app.figma.com/login",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "unseen_saas_benign",
+      "source": "curated-unseen-saas",
+      "domainGroup": "figma.com",
+      "split": "val"
+    },
+    {
+      "url": "http://[::1]:5173/auth/callback",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "oauth_challenge_benign",
+      "source": "curated-oauth-challenge",
+      "domainGroup": ":",
+      "split": "val"
+    },
+    {
+      "url": "https://cloudflare.com/oauth/authorize?client_id=auvyq_app&state=a1b2c3d4e5f6g7h8i9j0k1l2&redirect_uri=https%3A%2F%2Fapp.example.org%2Fcb",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "oauth_challenge_benign",
+      "source": "top-domains.json",
+      "domainGroup": "cloudflare.com",
+      "split": "val"
+    },
+    {
+      "url": "https://dash.render.com/login",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "unseen_saas_benign",
+      "source": "curated-unseen-saas",
+      "domainGroup": "render.com",
+      "split": "test"
+    },
+    {
+      "url": "https://bitbucket.org/oauth/authorize?client_id=auvyq_app&state=a1b2c3d4e5f6g7h8i9j0k1l2&redirect_uri=https%3A%2F%2Fapp.example.org%2Fcb",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "oauth_challenge_benign",
+      "source": "top-domains.json",
+      "domainGroup": "bitbucket.org",
+      "split": "test"
+    },
+    {
+      "url": "https://sso.jumpcloud.com/saml2/enterprise-portal",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "unseen_saas_benign",
+      "source": "curated-unseen-saas",
+      "domainGroup": "jumpcloud.com",
+      "split": "test"
+    },
+    {
+      "url": "https://auth.atlassian.com/login?prompt=login&state=eyJhbGciOiJIUzI1NiJ9",
+      "label": 0,
+      "category": "oauth_saas",
+      "slice": "unseen_saas_benign",
+      "source": "curated-unseen-saas",
+      "domainGroup": "atlassian.com",
+      "split": "test"
+    },
+    {
+      "url": "https://cdn.jsdelivr.net/npm/lit@3.1.0/index.js",
+      "label": 0,
+      "category": "suspicious_patterns",
+      "slice": "suspicious_patterns",
+      "source": "curated-suspicious-patterns",
+      "domainGroup": "jsdelivr.net",
+      "split": "train"
+    },
+    {
+      "url": "https://hcaptcha.com/1/api.js?render=explicit",
+      "label": 0,
+      "category": "suspicious_patterns",
+      "slice": "suspicious_patterns",
+      "source": "curated-suspicious-patterns",
+      "domainGroup": "hcaptcha.com",
+      "split": "train"
+    },
+    {
+      "url": "https://archive-mirror-eu.example.org/releases/v4.2.1/checksums.sha256",
+      "label": 0,
+      "category": "suspicious_patterns",
+      "slice": "suspicious_patterns",
+      "source": "curated-suspicious-patterns",
+      "domainGroup": "example.org",
+      "split": "train"
+    },
+    {
+      "url": "https://long-slug-guide-2026-engineering.medium-blog.org/how-to-configure-oauth-safely-without-leaking-tokens",
+      "label": 0,
+      "category": "suspicious_patterns",
+      "slice": "suspicious_patterns",
+      "source": "curated-suspicious-patterns",
+      "domainGroup": "medium-blog.org",
+      "split": "train"
+    },
+    {
+      "url": "https://webhook-tester.dev/inspect/9a8b7c6d-1234-4abc-8def-0123456789ab",
+      "label": 0,
+      "category": "suspicious_patterns",
+      "slice": "suspicious_patterns",
+      "source": "curated-suspicious-patterns",
+      "domainGroup": "webhook-tester.dev",
+      "split": "train"
+    },
+    {
+      "url": "https://staging-docs-preview.pages.dev/v2/guides/auth-flow?tab=pkce",
+      "label": 0,
+      "category": "suspicious_patterns",
+      "slice": "suspicious_patterns",
+      "source": "curated-suspicious-patterns",
+      "domainGroup": "pages.dev",
+      "split": "val"
+    },
+    {
+      "url": "https://fonts.gstatic.com/s/inter/v18/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZ9hiA.woff2",
+      "label": 0,
+      "category": "suspicious_patterns",
+      "slice": "suspicious_patterns",
+      "source": "curated-suspicious-patterns",
+      "domainGroup": "gstatic.com",
+      "split": "test"
+    },
+    {
+      "url": "http://intranet.internal.corp.local:8443/docs/onboarding",
+      "label": 0,
+      "category": "suspicious_patterns",
+      "slice": "suspicious_patterns",
+      "source": "curated-suspicious-patterns",
+      "domainGroup": "corp.local",
+      "split": "test"
+    },
+    {
+      "url": "https://pаypal-account-alert.net/verify",
+      "label": 1,
+      "category": "homoglyph_examples",
+      "slice": "homoglyph_examples",
+      "source": "curated-homoglyph-spoofs",
+      "domainGroup": "xn--pypal-account-alert-qop.net",
+      "split": "train"
+    },
+    {
+      "url": "https://xn--okt-2la.org/sso/signin",
+      "label": 1,
+      "category": "homoglyph_examples",
+      "slice": "homoglyph_examples",
+      "source": "curated-homoglyph-spoofs",
+      "domainGroup": "xn--okt-2la.org",
+      "split": "train"
+    },
+    {
+      "url": "https://xn--micrsoft-01a.top/auth",
+      "label": 1,
+      "category": "homoglyph_examples",
+      "slice": "homoglyph_examples",
+      "source": "curated-homoglyph-spoofs",
+      "domainGroup": "xn--micrsoft-01a.top",
+      "split": "train"
+    },
+    {
+      "url": "https://xn--coinbse-2wa.xyz/wallet/login",
+      "label": 1,
+      "category": "homoglyph_examples",
+      "slice": "homoglyph_examples",
+      "source": "curated-homoglyph-spoofs",
+      "domainGroup": "xn--coinbse-2wa.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://gоogle-security-check.org/signin",
+      "label": 1,
+      "category": "homoglyph_examples",
+      "slice": "homoglyph_examples",
+      "source": "curated-homoglyph-spoofs",
+      "domainGroup": "xn--gogle-security-check-3oq.org",
+      "split": "train"
+    },
+    {
+      "url": "https://xn--gogle-1qa.net/account/login",
+      "label": 1,
+      "category": "homoglyph_examples",
+      "slice": "homoglyph_examples",
+      "source": "curated-homoglyph-spoofs",
+      "domainGroup": "xn--gogle-1qa.net",
+      "split": "train"
+    },
+    {
+      "url": "https://xn--chas-epa.net/online/verify",
+      "label": 1,
+      "category": "homoglyph_examples",
+      "slice": "homoglyph_examples",
+      "source": "curated-homoglyph-spoofs",
+      "domainGroup": "xn--chas-epa.net",
+      "split": "train"
+    },
+    {
+      "url": "https://xn--amzon-pta.com/billing/update",
+      "label": 1,
+      "category": "homoglyph_examples",
+      "slice": "homoglyph_examples",
+      "source": "curated-homoglyph-spoofs",
+      "domainGroup": "xn--amzon-pta.com",
+      "split": "train"
+    },
+    {
+      "url": "https://micrоsoft-365-auth.info/login",
+      "label": 1,
+      "category": "homoglyph_examples",
+      "slice": "homoglyph_examples",
+      "source": "curated-homoglyph-spoofs",
+      "domainGroup": "xn--micrsoft-365-auth-2co.info",
+      "split": "train"
+    },
+    {
+      "url": "https://xn--ldger-fsa.top/firmware/recover",
+      "label": 1,
+      "category": "homoglyph_examples",
+      "slice": "homoglyph_examples",
+      "source": "curated-homoglyph-spoofs",
+      "domainGroup": "xn--ldger-fsa.top",
+      "split": "train"
+    },
+    {
+      "url": "https://xn--strip-bsa.net/dashboard/verify",
+      "label": 1,
+      "category": "homoglyph_examples",
+      "slice": "homoglyph_examples",
+      "source": "curated-homoglyph-spoofs",
+      "domainGroup": "xn--strip-bsa.net",
+      "split": "train"
+    },
+    {
+      "url": "https://xn--metamsk-8wa.net/restore/wallet",
+      "label": 1,
+      "category": "homoglyph_examples",
+      "slice": "homoglyph_examples",
+      "source": "curated-homoglyph-spoofs",
+      "domainGroup": "xn--metamsk-8wa.net",
+      "split": "train"
+    },
+    {
+      "url": "https://amаzon-prime-billing.net/update",
+      "label": 1,
+      "category": "homoglyph_examples",
+      "slice": "homoglyph_examples",
+      "source": "curated-homoglyph-spoofs",
+      "domainGroup": "xn--amzon-prime-billing-rop.net",
+      "split": "val"
+    },
+    {
+      "url": "https://xn--binanc-ova.top/auth/seed",
+      "label": 1,
+      "category": "homoglyph_examples",
+      "slice": "homoglyph_examples",
+      "source": "curated-homoglyph-spoofs",
+      "domainGroup": "xn--binanc-ova.top",
+      "split": "val"
+    },
+    {
+      "url": "https://аpple-id-support.com/login",
+      "label": 1,
+      "category": "homoglyph_examples",
+      "slice": "homoglyph_examples",
+      "source": "curated-homoglyph-spoofs",
+      "domainGroup": "xn--pple-id-support-tlm.com",
+      "split": "val"
+    },
+    {
+      "url": "https://xn--netfli-0ya.click/billing/confirm",
+      "label": 1,
+      "category": "homoglyph_examples",
+      "slice": "homoglyph_examples",
+      "source": "curated-homoglyph-spoofs",
+      "domainGroup": "xn--netfli-0ya.click",
+      "split": "test"
+    },
+    {
+      "url": "https://xn--appl-epa.xyz/verify",
+      "label": 1,
+      "category": "homoglyph_examples",
+      "slice": "homoglyph_examples",
+      "source": "curated-homoglyph-spoofs",
+      "domainGroup": "xn--appl-epa.xyz",
+      "split": "test"
+    },
+    {
+      "url": "https://xn--disc0rd-4xa.xyz/nitro/login",
+      "label": 1,
+      "category": "homoglyph_examples",
+      "slice": "homoglyph_examples",
+      "source": "curated-homoglyph-spoofs",
+      "domainGroup": "xn--disc0rd-4xa.xyz",
+      "split": "test"
+    },
+    {
+      "url": "https://paypal-security-update-verification.xyz/login",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "paypal-security-update-verification.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://wellsfargo-verify-card-online.work/signin",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "wellsfargo-verify-card-online.work",
+      "split": "train"
+    },
+    {
+      "url": "https://bankofamerica-secure-auth.net/session/recover/billing-verification",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "bankofamerica-secure-auth.net",
+      "split": "train"
+    },
+    {
+      "url": "https://ups-parcel-exception-address.xyz/account/security-update/confirm-identity",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "ups-parcel-exception-address.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://evil-stealer-harvest.xyz/auth/verify/session-check",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "evil-stealer-harvest.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://coinbase.com.asset-withdrawal-check.click/auth",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "asset-withdrawal-check.click",
+      "split": "train"
+    },
+    {
+      "url": "https://h4q9m2v7n1x8k3z.co/dropper",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "h4q9m2v7n1x8k3z.co",
+      "split": "train"
+    },
+    {
+      "url": "https://w7k2n9m4q6z1x8p.biz/sync",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "w7k2n9m4q6z1x8p.biz",
+      "split": "train"
+    },
+    {
+      "url": "https://okta.com.sso-reauthentication-desk.top/signin",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "sso-reauthentication-desk.top",
+      "split": "train"
+    },
+    {
+      "url": "https://account-review-desk.org/verify",
+      "domFeatures": {
+        "hostname": "account-review-desk.org",
+        "url": "https://account-review-desk.org/verify",
+        "pageOrigin": "https://account-review-desk.org",
+        "loginForms": [
+          {
+            "actionOrigin": "https://harvest-receiver.top/auth",
+            "hasPasswordField": true
+          }
+        ]
+      },
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "account-review-desk.org",
+      "split": "train"
+    },
+    {
+      "url": "https://coinbase-account-unlock-verify.xyz/confirm",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "coinbase-account-unlock-verify.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://binance-wallet-recovery-auth.top/seed",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "binance-wallet-recovery-auth.top",
+      "split": "train"
+    },
+    {
+      "url": "https://adobe-creative-cloud-subscription.top/session/recover/billing-verification",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "adobe-creative-cloud-subscription.top",
+      "split": "train"
+    },
+    {
+      "url": "https://instagram-copyright-infringement-case.xyz/login",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "instagram-copyright-infringement-case.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://account-verification-paypal.net/session/recover/billing-verification",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "account-verification-paypal.net",
+      "split": "train"
+    },
+    {
+      "url": "https://dhl-package-tracking-fee.top/login",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "dhl-package-tracking-fee.top",
+      "split": "train"
+    },
+    {
+      "url": "https://fedex-redelivery-scheduled.click/invoice",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "fedex-redelivery-scheduled.click",
+      "split": "train"
+    },
+    {
+      "url": "https://f9t4q2n8v6m1x3z.org/checkin",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "f9t4q2n8v6m1x3z.org",
+      "split": "train"
+    },
+    {
+      "url": "https://ledger-hardware-firmware-update.net/auth/verify/session-check",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "ledger-hardware-firmware-update.net",
+      "split": "train"
+    },
+    {
+      "url": "https://dropbox-shared-invoice-download.net/wallet/recovery/validate-phrase?ref=a8b9c0d1e2f3456789abcdef01234567",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "dropbox-shared-invoice-download.net",
+      "split": "train"
+    },
+    {
+      "url": "https://ledger-live-firmware-patch.ml/restore",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "ledger-live-firmware-patch.ml",
+      "split": "train"
+    },
+    {
+      "url": "https://wellsfargo-online-banking-alert.com/wallet/recovery/validate-phrase?ref=a8b9c0d1e2f3456789abcdef01234567",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "wellsfargo-online-banking-alert.com",
+      "split": "train"
+    },
+    {
+      "url": "https://ups-package-tracking-fee.top/delivery",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "ups-package-tracking-fee.top",
+      "split": "train"
+    },
+    {
+      "url": "https://kraken-exchange-two-factor.site/session/recover/billing-verification",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "kraken-exchange-two-factor.site",
+      "split": "train"
+    },
+    {
+      "url": "https://citi-fraud-prevention-portal.review/verify",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "citi-fraud-prevention-portal.review",
+      "split": "train"
+    },
+    {
+      "url": "https://p4k9x2m7q8v3n6w.top/login/verify",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "p4k9x2m7q8v3n6w.top",
+      "split": "train"
+    },
+    {
+      "url": "https://v8b3n7m2k9j4h6g.work/signin",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "v8b3n7m2k9j4h6g.work",
+      "split": "train"
+    },
+    {
+      "url": "https://payroll-benefits-sync.org/signin",
+      "domFeatures": {
+        "hostname": "payroll-benefits-sync.org",
+        "url": "https://payroll-benefits-sync.org/signin",
+        "pageOrigin": "https://payroll-benefits-sync.org",
+        "loginForms": [
+          {
+            "actionOrigin": "https://exfil-node.xyz/capture",
+            "hasPasswordField": true
+          }
+        ]
+      },
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "payroll-benefits-sync.org",
+      "split": "train"
+    },
+    {
+      "url": "https://phishing-apple-verify.com/wallet/recovery/validate-phrase?ref=a8b9c0d1e2f3456789abcdef01234567",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "phishing-apple-verify.com",
+      "split": "train"
+    },
+    {
+      "url": "https://microsoft.com.office365-reauth.info/login",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "office365-reauth.info",
+      "split": "train"
+    },
+    {
+      "url": "https://chase-online-banking-account.top/auth/verify",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "chase-online-banking-account.top",
+      "split": "train"
+    },
+    {
+      "url": "https://chase.com.online-card-verify.com/signin",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "online-card-verify.com",
+      "split": "train"
+    },
+    {
+      "url": "https://b7m3k9p2q6x4v1z.co/sync",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "b7m3k9p2q6x4v1z.co",
+      "split": "train"
+    },
+    {
+      "url": "https://discord-nitro-gift-claim-now.party/auth",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "discord-nitro-gift-claim-now.party",
+      "split": "train"
+    },
+    {
+      "url": "https://paypal.com.account-check-center.xyz/signin",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "account-check-center.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://twitter-blue-verification-badge.xyz/wallet/recovery/validate-phrase?ref=a8b9c0d1e2f3456789abcdef01234567",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "twitter-blue-verification-badge.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://dga-x8z91k0a1b7q99.biz/harvest",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "dga-x8z91k0a1b7q99.biz",
+      "split": "train"
+    },
+    {
+      "url": "https://dhl-shipping-notice-update.xyz/confirm",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "dhl-shipping-notice-update.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://verify-netflix-billing-update.xyz/pay",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "verify-netflix-billing-update.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://portal-update-helper.info/session",
+      "domFeatures": {
+        "hostname": "portal-update-helper.info",
+        "url": "https://portal-update-helper.info/session",
+        "pageOrigin": "https://portal-update-helper.info",
+        "loginForms": [
+          {
+            "actionOrigin": "https://evil-drop.ru/post",
+            "hasPasswordField": true
+          }
+        ]
+      },
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "portal-update-helper.info",
+      "split": "train"
+    },
+    {
+      "url": "https://r4t8y2p6k9m3q7z.click/verify/session",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "r4t8y2p6k9m3q7z.click",
+      "split": "train"
+    },
+    {
+      "url": "https://trezor-bridge-device-sync.cf/connect",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "trezor-bridge-device-sync.cf",
+      "split": "train"
+    },
+    {
+      "url": "https://phantom-wallet-seed-phrase.top/login",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "phantom-wallet-seed-phrase.top",
+      "split": "train"
+    },
+    {
+      "url": "https://k9x3m7q2p8v4z1w.xyz/auth?t=a8b9c0d1e2f3456789abcdef01234567",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "k9x3m7q2p8v4z1w.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://fedex-express-delivery-fee.xyz/login",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "fedex-express-delivery-fee.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://microsoft-online-verify-account.xyz/account/security-update/confirm-identity",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "microsoft-online-verify-account.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://k3z8m1p6w9v2n4x.net/stage2",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "k3z8m1p6w9v2n4x.net",
+      "split": "train"
+    },
+    {
+      "url": "https://malware-traffic-analysis.net/login",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "malware-traffic-analysis.net",
+      "split": "train"
+    },
+    {
+      "url": "https://google.com.security-session-verify.net/auth",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "security-session-verify.net",
+      "split": "train"
+    },
+    {
+      "url": "https://amazon-order-cancellation-refund.xyz/auth/verify/session-check",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "amazon-order-cancellation-refund.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://kucoin-security-kyc-verify.top/wallet/recovery/validate-phrase?ref=a8b9c0d1e2f3456789abcdef01234567",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "kucoin-security-kyc-verify.top",
+      "split": "train"
+    },
+    {
+      "url": "https://instagram-badge-appeal-form.bid/login",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "instagram-badge-appeal-form.bid",
+      "split": "train"
+    },
+    {
+      "url": "https://secure-login-chase-update.info/login",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "secure-login-chase-update.info",
+      "split": "train"
+    },
+    {
+      "url": "https://discord-free-nitro-claim.xyz/login",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "discord-free-nitro-claim.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://z9x2c7v4b8n1m5k.loan/confirm",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "z9x2c7v4b8n1m5k.loan",
+      "split": "train"
+    },
+    {
+      "url": "https://bankofamerica-unlock-session.loan/login",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "bankofamerica-unlock-session.loan",
+      "split": "train"
+    },
+    {
+      "url": "https://binance-security-confirm.xyz/account/security-update/confirm-identity",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "binance-security-confirm.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://steam-community-trade-offer.online/wallet/recovery/validate-phrase?ref=a8b9c0d1e2f3456789abcdef01234567",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "steam-community-trade-offer.online",
+      "split": "train"
+    },
+    {
+      "url": "https://x9k2m8q4v1p7z3n.net/gate",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "x9k2m8q4v1p7z3n.net",
+      "split": "train"
+    },
+    {
+      "url": "https://coinbase-wallet-support-login.com/auth/verify/session-check",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "coinbase-wallet-support-login.com",
+      "split": "train"
+    },
+    {
+      "url": "https://apple-id-suspended-recovery.click/confirm-password",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "apple-id-suspended-recovery.click",
+      "split": "train"
+    },
+    {
+      "url": "https://free-crypto-giveaway-airdrop.xyz/session/recover/billing-verification",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "free-crypto-giveaway-airdrop.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://tiktok-creator-fund-bonus.top/account/security-update/confirm-identity",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "tiktok-creator-fund-bonus.top",
+      "split": "train"
+    },
+    {
+      "url": "https://github.com.token-audit-portal.xyz/login",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "token-audit-portal.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://steam-community-login-trade.xyz/auth",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "steam-community-login-trade.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://amazon.com.refund-claim-status.top/order",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "refund-claim-status.top",
+      "split": "val"
+    },
+    {
+      "url": "https://mail-web-access-fix.com/login",
+      "domFeatures": {
+        "hostname": "mail-web-access-fix.com",
+        "url": "https://mail-web-access-fix.com/login",
+        "pageOrigin": "https://mail-web-access-fix.com",
+        "loginForms": [
+          {
+            "actionOrigin": "https://unknown-collector.cc/submit",
+            "hasPasswordField": true
+          }
+        ]
+      },
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "mail-web-access-fix.com",
+      "split": "val"
+    },
+    {
+      "url": "https://apple.com.icloud-find-unlock.top/login",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "icloud-find-unlock.top",
+      "split": "val"
+    },
+    {
+      "url": "https://google-drive-shared-doc-view.net/account/security-update/confirm-identity",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "google-drive-shared-doc-view.net",
+      "split": "val"
+    },
+    {
+      "url": "https://citi-card-fraud-alert.top/login",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "citi-card-fraud-alert.top",
+      "split": "val"
+    },
+    {
+      "url": "https://q7w2z9m4x8n3b6v.top/panel/login?d=YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXo",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "q7w2z9m4x8n3b6v.top",
+      "split": "val"
+    },
+    {
+      "url": "https://trezor-suite-web-connect.xyz/account/security-update/confirm-identity",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "trezor-suite-web-connect.xyz",
+      "split": "val"
+    },
+    {
+      "url": "https://suspicious-dga-77a8b9c0d1e2.top/collect",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "suspicious-dga-77a8b9c0d1e2.top",
+      "split": "val"
+    },
+    {
+      "url": "https://amazon-prime-billing-suspend.gq/update",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "amazon-prime-billing-suspend.gq",
+      "split": "val"
+    },
+    {
+      "url": "https://m3n8b2v7c6x9z1q.info/update?key=0123456789abcdef0123456789abcdef",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "m3n8b2v7c6x9z1q.info",
+      "split": "val"
+    },
+    {
+      "url": "https://apple-id-suspended-recovery.info/account/security-update/confirm-identity",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "apple-id-suspended-recovery.info",
+      "split": "val"
+    },
+    {
+      "url": "https://linkedin-recruiter-job-offer.top/session/recover/billing-verification",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "linkedin-recruiter-job-offer.top",
+      "split": "val"
+    },
+    {
+      "url": "https://facebook-meta-business-appeal.net/auth/verify/session-check",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "facebook-meta-business-appeal.net",
+      "split": "val"
+    },
+    {
+      "url": "https://netflix-billing-renew.site/session/recover/billing-verification",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "netflix-billing-renew.site",
+      "split": "val"
+    },
+    {
+      "url": "https://roblox-free-robux-generator.top/auth/verify/session-check",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "roblox-free-robux-generator.top",
+      "split": "test"
+    },
+    {
+      "url": "https://paypal-resolution-center-case.org/wallet/recovery/validate-phrase?ref=a8b9c0d1e2f3456789abcdef01234567",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "paypal-resolution-center-case.org",
+      "split": "test"
+    },
+    {
+      "url": "https://stripe.com.merchant-payout-review.xyz/billing/login",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "merchant-payout-review.xyz",
+      "split": "test"
+    },
+    {
+      "url": "https://usps-tracking-redelivery-notice.top/auth/verify/session-check",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "usps-tracking-redelivery-notice.top",
+      "split": "test"
+    },
+    {
+      "url": "https://n6v2b8c4x9z1m7q.xyz/account/recover",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "n6v2b8c4x9z1m7q.xyz",
+      "split": "test"
+    },
+    {
+      "url": "https://microsoft-security-alert-3921.top/login",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "microsoft-security-alert-3921.top",
+      "split": "test"
+    },
+    {
+      "url": "https://metamask-recovery-seed.top/auth/verify/session-check",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "metamask-recovery-seed.top",
+      "split": "test"
+    },
+    {
+      "url": "https://trustwallet-sync-node.xyz/session/recover/billing-verification",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "trustwallet-sync-node.xyz",
+      "split": "test"
+    },
+    {
+      "url": "https://billing-support-desk.net/confirm",
+      "domFeatures": {
+        "hostname": "billing-support-desk.net",
+        "url": "https://billing-support-desk.net/confirm",
+        "pageOrigin": "https://billing-support-desk.net",
+        "loginForms": [
+          {
+            "actionOrigin": "https://stealer-endpoint.xyz/collect",
+            "hasPasswordField": true
+          }
+        ]
+      },
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "billing-support-desk.net",
+      "split": "test"
+    },
+    {
+      "url": "https://update-browser-security-patch.top/wallet/recovery/validate-phrase?ref=a8b9c0d1e2f3456789abcdef01234567",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "update-browser-security-patch.top",
+      "split": "test"
+    },
+    {
+      "url": "https://credential-harvest-login.top/account/security-update/confirm-identity",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "threat_intel_phish",
+      "source": "malicious-domains.json",
+      "domainGroup": "credential-harvest-login.top",
+      "split": "test"
+    },
+    {
+      "url": "https://q4z8x1m6p9v2n7k.org/payload",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "q4z8x1m6p9v2n7k.org",
+      "split": "test"
+    },
+    {
+      "url": "https://c8v2n7m4q9k1x6z.com/beacon",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "c8v2n7m4q9k1x6z.com",
+      "split": "test"
+    },
+    {
+      "url": "https://metamask-restore-phrase-node.tk/wallet",
+      "label": 1,
+      "category": "phishing_fixtures",
+      "slice": "structural_phishing",
+      "source": "curated-structural-phishing",
+      "domainGroup": "metamask-restore-phrase-node.tk",
+      "split": "test"
+    },
+    {
+      "url": "http://203.0.113.19:8443/webmail/auth/signin",
+      "label": 1,
+      "category": "suspicious_patterns",
+      "slice": "suspicious_patterns",
+      "source": "curated-suspicious-patterns",
+      "domainGroup": "203.0.113.19",
+      "split": "train"
+    },
+    {
+      "url": "https://shady-vps-node.xyz/paypal/login/verify",
+      "label": 1,
+      "category": "suspicious_patterns",
+      "slice": "suspicious_patterns",
+      "source": "curated-suspicious-patterns",
+      "domainGroup": "shady-vps-node.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://fast-redirect-gateway.info/apple/icloud/recover",
+      "label": 1,
+      "category": "suspicious_patterns",
+      "slice": "suspicious_patterns",
+      "source": "curated-suspicious-patterns",
+      "domainGroup": "fast-redirect-gateway.info",
+      "split": "train"
+    },
+    {
+      "url": "https://login.microsoftonline.com@credential-drop.top/verify",
+      "label": 1,
+      "category": "suspicious_patterns",
+      "slice": "suspicious_patterns",
+      "source": "curated-suspicious-patterns",
+      "domainGroup": "credential-drop.top",
+      "split": "train"
+    },
+    {
+      "url": "https://quick-portal-access.xyz/binance/wallet/unlock",
+      "label": 1,
+      "category": "suspicious_patterns",
+      "slice": "suspicious_patterns",
+      "source": "curated-suspicious-patterns",
+      "domainGroup": "quick-portal-access.xyz",
+      "split": "train"
+    },
+    {
+      "url": "http://198.51.100.77/secure/password_reset",
+      "label": 1,
+      "category": "suspicious_patterns",
+      "slice": "suspicious_patterns",
+      "source": "curated-suspicious-patterns",
+      "domainGroup": "198.51.100.77",
+      "split": "train"
+    },
+    {
+      "url": "https://paypal.com@evil-login-collector.net/auth",
+      "label": 1,
+      "category": "suspicious_patterns",
+      "slice": "suspicious_patterns",
+      "source": "curated-suspicious-patterns",
+      "domainGroup": "evil-login-collector.net",
+      "split": "train"
+    },
+    {
+      "url": "https://sketchy-relay-host.xyz/%70%61%79%70%61%6c/%6c%6f%67%69%6e/%76%65%72%69%66%79",
+      "label": 1,
+      "category": "suspicious_patterns",
+      "slice": "suspicious_patterns",
+      "source": "curated-suspicious-patterns",
+      "domainGroup": "sketchy-relay-host.xyz",
+      "split": "train"
+    },
+    {
+      "url": "http://198.51.100.105/oauth/token/confirm",
+      "label": 1,
+      "category": "suspicious_patterns",
+      "slice": "suspicious_patterns",
+      "source": "curated-suspicious-patterns",
+      "domainGroup": "198.51.100.105",
+      "split": "train"
+    },
+    {
+      "url": "https://accounts.google.com@phish-portal-hub.xyz/signin",
+      "label": 1,
+      "category": "suspicious_patterns",
+      "slice": "suspicious_patterns",
+      "source": "curated-suspicious-patterns",
+      "domainGroup": "phish-portal-hub.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://untrusted-gateway-eu.net/amazon/billing/confirm",
+      "label": 1,
+      "category": "suspicious_patterns",
+      "slice": "suspicious_patterns",
+      "source": "curated-suspicious-patterns",
+      "domainGroup": "untrusted-gateway-eu.net",
+      "split": "train"
+    },
+    {
+      "url": "https://obscure-edge-node.top/%6d%69%63%72%6f%73%6f%66%74/%61%75%74%68",
+      "label": 1,
+      "category": "suspicious_patterns",
+      "slice": "suspicious_patterns",
+      "source": "curated-suspicious-patterns",
+      "domainGroup": "obscure-edge-node.top",
+      "split": "val"
+    },
+    {
+      "url": "http://192.0.2.88:8080/banking/verify",
+      "label": 1,
+      "category": "suspicious_patterns",
+      "slice": "suspicious_patterns",
+      "source": "curated-suspicious-patterns",
+      "domainGroup": "192.0.2.88",
+      "split": "val"
+    },
+    {
+      "url": "http://198.51.100.42/login.php?user=admin",
+      "label": 1,
+      "category": "suspicious_patterns",
+      "slice": "suspicious_patterns",
+      "source": "curated-suspicious-patterns",
+      "domainGroup": "198.51.100.42",
+      "split": "test"
+    },
+    {
+      "url": "https://cloud-storage-mirror.click/chase/banking/auth",
+      "label": 1,
+      "category": "suspicious_patterns",
+      "slice": "suspicious_patterns",
+      "source": "curated-suspicious-patterns",
+      "domainGroup": "cloud-storage-mirror.click",
+      "split": "test"
+    },
+    {
+      "url": "https://random-hosting-panel.top/microsoft/oauth/signin",
+      "label": 1,
+      "category": "suspicious_patterns",
+      "slice": "suspicious_patterns",
+      "source": "curated-suspicious-patterns",
+      "domainGroup": "random-hosting-panel.top",
+      "split": "test"
+    },
+    {
+      "url": "https://faceb00k-security-notice.info/confirm",
+      "label": 1,
+      "category": "typosquat_examples",
+      "slice": "typosquat_examples",
+      "source": "curated-typosquat-lures",
+      "domainGroup": "faceb00k-security-notice.info",
+      "split": "train"
+    },
+    {
+      "url": "https://binnance-wallet-sync.org/verify",
+      "label": 1,
+      "category": "typosquat_examples",
+      "slice": "typosquat_examples",
+      "source": "curated-typosquat-lures",
+      "domainGroup": "binnance-wallet-sync.org",
+      "split": "train"
+    },
+    {
+      "url": "https://oktaa-sso-login-help.net/auth",
+      "label": 1,
+      "category": "typosquat_examples",
+      "slice": "typosquat_examples",
+      "source": "curated-typosquat-lures",
+      "domainGroup": "oktaa-sso-login-help.net",
+      "split": "train"
+    },
+    {
+      "url": "https://we11sfargo-security-desk.org/verify",
+      "label": 1,
+      "category": "typosquat_examples",
+      "slice": "typosquat_examples",
+      "source": "curated-typosquat-lures",
+      "domainGroup": "we11sfargo-security-desk.org",
+      "split": "train"
+    },
+    {
+      "url": "https://coinbbase-asset-check.net/auth",
+      "label": 1,
+      "category": "typosquat_examples",
+      "slice": "typosquat_examples",
+      "source": "curated-typosquat-lures",
+      "domainGroup": "coinbbase-asset-check.net",
+      "split": "train"
+    },
+    {
+      "url": "https://str1pe-payout-verify.org/account/login",
+      "label": 1,
+      "category": "typosquat_examples",
+      "slice": "typosquat_examples",
+      "source": "curated-typosquat-lures",
+      "domainGroup": "str1pe-payout-verify.org",
+      "split": "train"
+    },
+    {
+      "url": "https://netf1ix-account-hold.net/billing",
+      "label": 1,
+      "category": "typosquat_examples",
+      "slice": "typosquat_examples",
+      "source": "curated-typosquat-lures",
+      "domainGroup": "netf1ix-account-hold.net",
+      "split": "train"
+    },
+    {
+      "url": "https://bank0famerica-card-help.net/signin",
+      "label": 1,
+      "category": "typosquat_examples",
+      "slice": "typosquat_examples",
+      "source": "curated-typosquat-lures",
+      "domainGroup": "bank0famerica-card-help.net",
+      "split": "train"
+    },
+    {
+      "url": "https://micros0ft-login-check.net/auth",
+      "label": 1,
+      "category": "typosquat_examples",
+      "slice": "typosquat_examples",
+      "source": "curated-typosquat-lures",
+      "domainGroup": "micros0ft-login-check.net",
+      "split": "train"
+    },
+    {
+      "url": "https://d1scord-security-badge.xyz/auth",
+      "label": 1,
+      "category": "typosquat_examples",
+      "slice": "typosquat_examples",
+      "source": "curated-typosquat-lures",
+      "domainGroup": "d1scord-security-badge.xyz",
+      "split": "train"
+    },
+    {
+      "url": "https://arnazon-support-billing.com/update",
+      "label": 1,
+      "category": "typosquat_examples",
+      "slice": "typosquat_examples",
+      "source": "curated-typosquat-lures",
+      "domainGroup": "arnazon-support-billing.com",
+      "split": "train"
+    },
+    {
+      "url": "https://githb-token-verify.net/login",
+      "label": 1,
+      "category": "typosquat_examples",
+      "slice": "typosquat_examples",
+      "source": "curated-typosquat-lures",
+      "domainGroup": "githb-token-verify.net",
+      "split": "train"
+    },
+    {
+      "url": "https://app1e-support-ticket.net/icloud/verify",
+      "label": 1,
+      "category": "typosquat_examples",
+      "slice": "typosquat_examples",
+      "source": "curated-typosquat-lures",
+      "domainGroup": "app1e-support-ticket.net",
+      "split": "train"
+    },
+    {
+      "url": "https://g00gle-account-recovery.org/verify",
+      "label": 1,
+      "category": "typosquat_examples",
+      "slice": "typosquat_examples",
+      "source": "curated-typosquat-lures",
+      "domainGroup": "g00gle-account-recovery.org",
+      "split": "train"
+    },
+    {
+      "url": "https://fedx-delivery-schedule.net/tracking/confirm",
+      "label": 1,
+      "category": "typosquat_examples",
+      "slice": "typosquat_examples",
+      "source": "curated-typosquat-lures",
+      "domainGroup": "fedx-delivery-schedule.net",
+      "split": "train"
+    },
+    {
+      "url": "https://paypa1-resolution-help.net/login",
+      "label": 1,
+      "category": "typosquat_examples",
+      "slice": "typosquat_examples",
+      "source": "curated-typosquat-lures",
+      "domainGroup": "paypa1-resolution-help.net",
+      "split": "val"
+    },
+    {
+      "url": "https://instagrram-support-appeal.net/verify",
+      "label": 1,
+      "category": "typosquat_examples",
+      "slice": "typosquat_examples",
+      "source": "curated-typosquat-lures",
+      "domainGroup": "instagrram-support-appeal.net",
+      "split": "val"
+    },
+    {
+      "url": "https://chasse-online-alerts.com/login",
+      "label": 1,
+      "category": "typosquat_examples",
+      "slice": "typosquat_examples",
+      "source": "curated-typosquat-lures",
+      "domainGroup": "chasse-online-alerts.com",
+      "split": "val"
+    },
+    {
+      "url": "https://dropbox-files-preview.org/download/login",
+      "label": 1,
+      "category": "typosquat_examples",
+      "slice": "typosquat_examples",
+      "source": "curated-typosquat-lures",
+      "domainGroup": "dropbox-files-preview.org",
+      "split": "test"
+    },
+    {
+      "url": "https://linkedln-verify-profile.xyz/signin",
+      "label": 1,
+      "category": "typosquat_examples",
+      "slice": "typosquat_examples",
+      "source": "curated-typosquat-lures",
+      "domainGroup": "linkedln-verify-profile.xyz",
+      "split": "test"
+    },
+    {
+      "url": "https://c1tibank-fraud-check.info/login",
+      "label": 1,
+      "category": "typosquat_examples",
+      "slice": "typosquat_examples",
+      "source": "curated-typosquat-lures",
+      "domainGroup": "c1tibank-fraud-check.info",
+      "split": "test"
+    },
+    {
+      "url": "https://stearnpowered-trade-offer.xyz/login",
+      "label": 1,
+      "category": "typosquat_examples",
+      "slice": "typosquat_examples",
+      "source": "curated-typosquat-lures",
+      "domainGroup": "stearnpowered-trade-offer.xyz",
+      "split": "test"
+    }
+  ]
+}

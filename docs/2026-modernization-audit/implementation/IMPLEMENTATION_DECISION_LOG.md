@@ -574,6 +574,12 @@
 | DR-053 | Part 11 Cross-Browser Deferral | Record as `DEFERRED_BY_USER`; preserve zero Firefox stubs in Chrome candidate | **ACCEPTED** |
 | DR-054 | Ad Coverage Benchmark Acceptance | 100% block rate (133/133 vectors) with 0 false positives as release gate | **ACCEPTED** |
 | DR-055 | Chrome Release Candidate Approval | Formal release candidate approval (v0.3.0-rc1) with documented MV3 limits | **ACCEPTED** |
+| DR-056 | Monotonic Weight Constraints (`v2.1.0`) | Clamp risk features `>= 0` & `trustedDomainAnchor <= 0` against length padding | **ACCEPTED** |
+| DR-057 | Synchronous Artifact Validation Guard | `validateModelArtifact()` rejects bad types/NaN/out-of-bounds before inference | **ACCEPTED** |
+| DR-058 | Fail-Closed Corrupted Integrity Tier | Map `'corrupted'` artifact status strictly to `'Unknown'` + Tier-1 fallback | **ACCEPTED** |
+| DR-059 | Path Segment PII/Secret Scrubbing | Scrub path emails, JWTs, UUIDs, API keys; block non-HTTP(S) schemes in sanitizer | **ACCEPTED** |
+| DR-060 | Local LLM Prompt & Output Guards | `<untrusted_url_metadata>` fencing + `validateLlmExplanationOutput()` anti-override | **ACCEPTED** |
+| DR-061 | Functional Third-Party CDN Guard | Exempt fonts, public JS CDNs, Stripe, hCaptcha/reCAPTCHA from tracker heuristics | **ACCEPTED** |
 
 ### Decision Record 051: Production Build Key Check Refinement
 - **Context:** During Part 12 verification, `npm run build` with `NODE_ENV=production` failed because `esbuild.mjs` threw an error when finding the string `DEV_VERIFY_KEY_JWK` in `channel.ts`.
@@ -609,5 +615,17 @@
 - **Context:** Release decision required after completing all 10 modernization phases and independent verification.
 - **Decision:** Approve AUVYQ v0.3.0-rc1 as "Ready for Release Candidate with Documented Limitations". Release candidate passes all 36 test suites (318 unit tests, 100% green), 0 TypeScript errors, 0 ESLint warnings, 54 verified resources, and achieves an evidence-based quality score of 96.4 / 100.
 - **Status:** **ACCEPTED**.
+
+---
+
+### Decision Record 056–061: Part 10.3 AI/ML Robustness & Security Hardening (`v2.1.0-int8-lr`)
+- **Context:** Unconstrained L2 training learned negative weights on `urlLength`/`pathLength` (`-29`/`-39`), Punycode `xn--` double-hyphens biased clean European UTF-8 IDNs, `[::ffff:7f00:1]` normalized IPv6 loopback triggered `isRawIp`, and path-segment PII/custom artifacts/LLM outputs/CDN assets lacked strict defensive boundaries.
+- **Decisions:**
+  - **DR-056:** Apply monotonic projected gradient descent during LR training (`w_j >= 0` for risk signals, `w_trusted <= 0`), raising test accuracy to **98.73%** (`0.9977` ROC-AUC) on 503 domain-grouped URLs across 8 categories.
+  - **DR-057 & DR-058:** Validate every model artifact synchronously via `validateModelArtifact()` and fail closed to `'Unknown'` tier + Tier-1 heuristics when integrity is `'corrupted'`.
+  - **DR-059:** Scrub emails, JWTs, UUIDs, prefixed secrets (`sk_live_`, `ghp_`), and reset tokens across URL path segments and block non-HTTP(S) schemes in `sanitizeUrlForInference()`.
+  - **DR-060:** Fence untrusted URL metadata in `<untrusted_url_metadata>` and block hallucinated/injected safe overrides on high-risk sites via `validateLlmExplanationOutput()`.
+  - **DR-061:** Exempt functional fonts/CDNs/Stripe/CAPTCHA origins from heuristic tracker labeling in `tracker-analyzer.ts`.
+- **Status:** **ACCEPTED (344/344 Unit Tests & Chromium E2E Passing)**.
 
 *Proceed to `IMPLEMENTATION_BASELINE.json` for machine-readable verification data.*

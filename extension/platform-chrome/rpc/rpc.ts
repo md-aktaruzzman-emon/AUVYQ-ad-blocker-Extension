@@ -52,7 +52,8 @@ export const PRIVILEGED_MESSAGE_TYPES = new Set([
   'GET_AI_STATUS',
   'ANALYZE_URL_INTELLIGENCE',
   'GET_AI_EXPLANATION',
-  'GET_AI_PRIVACY_ADVICE'
+  'GET_AI_PRIVACY_ADVICE',
+  'GET_AI_INTELLIGENCE_OVERVIEW'
 ]);
 
 export function isPrivilegedSender(sender: chrome.runtime.MessageSender): boolean {

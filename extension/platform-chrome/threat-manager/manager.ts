@@ -92,7 +92,7 @@ export async function assessNavigation(
     return;
   }
 
-  const risk = await classifyWithModel(url, { hostname: host, url });
+  const risk = await classifyWithModel(url, { hostname: host, url }, { aiEnabled: settings.ai?.enabled !== false });
   const threatThreshold = (settings.preset === 'strong' || settings.preset === 'maximum') ? 30 : 40;
   const isThreat = (risk.score >= threatThreshold) || risk.severity === 'high' || risk.severity === 'malicious';
 

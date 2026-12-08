@@ -22,6 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Single Design System & WCAG 2.2 AA Contrast**: Consolidated theme tokens exclusively in `ui/tokens.css`, remediated light/dark status contrast tokens (`>= 4.5:1`), fixed mobile `.privacy-card-gauge` overflow, fixed desktop `.hero-meta` pill stretching and `.threat-status-bar` grids, and synced Privacy Grade thresholds (`A+ >= 95`).
 - **Whitelist Panel & Security Hardening**: Modularized `ui/dashboard/` (`shared.js`, `panels/*.js`), added a Site Exceptions/Whitelist manager, replaced all `.innerHTML` usages across the codebase with safe DOM builders, and enforced a global ESLint ban on `.innerHTML`.
 
+### AI, Machine Learning & Intelligent Privacy (`v2.0.0-int8-lr`)
+- **Int8-Quantized Calibrated Model (`v2.0.0-int8-lr`)**: Replaced hand-tuned static LR weights with a reproducibly trained, domain-grouped L2 logistic regression model compiled directly against canonical `core/ml/features.ts` (20 features), packaged as a SHA-256 verified Int8 artifact (`core/ml/model-artifact.json`) with WebCrypto verification, bounded 512-entry LRU caching, and `0.0` OAuth/SSO false positives.
+- **Privacy-First AI Controls & Query Scrubbing**: Added `core/ml/privacy-minimizer.ts` and `settings.ai` (`enabled`, `localLlmEnabled`, `privacyStrictMode`) toggles in Dashboard Settings so users can opt out of local ML/Prompt API at any time while deterministic security and DNR blocking remain active.
+- **Privacy Advisor, Tracker Insights & False-Positive Assistant**: Added `core/ml/privacy-advisor.ts`, `core/ml/false-positive-advisor.ts`, `GET_AI_INTELLIGENCE_OVERVIEW`, and integrated Website Risk Tiers, Evidence Provenance badges, Smart Recommendations (with manual Apply controls), Observed Tracker Classifications, and False-Positive Rule Diagnostics across Dashboard and Site Report UI.
+
 ## [0.3.1] - 2026-10-15
 
 ### Security

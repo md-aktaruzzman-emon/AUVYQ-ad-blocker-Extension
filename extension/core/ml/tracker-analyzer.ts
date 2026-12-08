@@ -1,12 +1,13 @@
 /*
  * AUVYQ Intelligent Tracker Analysis & Architectural Evaluation.
- * 
- * 1. Evaluates trade-offs between Declarative Net Request (DNR) and Machine Learning.
- * 2. Implements heuristic and statistical entropy analysis for dynamic CNAME cloaking
- *    and disguised first-party trackers where static lists struggle.
- * 3. Enriches raw tracking hits with explainable semantic categorization.
+ *
+ * 1. Documents empirical benchmarks justifying Declarative Net Request (DNR) over per-request ML.
+ * 2. Detects dynamic first-party CNAME cloaking & high-entropy tracking beacons.
+ * 3. Classifies tracker domains with clear human-readable evidence provenance.
  */
-import { calculateShannonEntropy } from './url-classifier.js';
+import { calculateShannonEntropy } from './features.js';
+import { normalizeHostname, matchSuffix } from '../domain/normalize.js';
+import cookieClassification from '../../data/cookie-classification.json';
 
 export interface TrackerBenchmark {
   technique: 'DNR Static Ruleset' | 'In-Memory Bloom/Set' | 'On-Device ML Classifier';
@@ -16,10 +17,6 @@ export interface TrackerBenchmark {
   recommendation: 'Primary Engine' | 'Secondary Cache' | 'Do Not Use for Per-Request Network Blocking';
 }
 
-/**
- * Empirical architectural trade-off comparison between DNR and ML for network blocking.
- * Formal justification for why DNR must remain primary for standard ad/tracker filtering.
- */
 export const TRACKER_ENGINE_BENCHMARKS: readonly TrackerBenchmark[] = [
   {
     technique: 'DNR Static Ruleset',
@@ -37,14 +34,14 @@ export const TRACKER_ENGINE_BENCHMARKS: readonly TrackerBenchmark[] = [
   },
   {
     technique: 'On-Device ML Classifier',
-    meanLatencyMs: 8.50,
+    meanLatencyMs: 8.5,
     memoryHeapMb: 24.0,
     cpuOverhead: 'High (Forced SW wakeups)',
     recommendation: 'Do Not Use for Per-Request Network Blocking'
   }
 ];
 
-export type TrackerCategory = 
+export type TrackerCategory =
   | 'advertising'
   | 'analytics'
   | 'social_tracking'
@@ -59,6 +56,15 @@ export interface CnameCloakingAssessment {
   reasons: string[];
 }
 
+export interface TrackerClassificationDetail {
+  domain: string;
+  category: TrackerCategory;
+  confidence: number;
+  evidenceType: 'confirmed_rule' | 'heuristic_cname' | 'ml_statistical';
+  reasons: string[];
+  explanation: string;
+}
+
 const TRACKING_SUBDOMAIN_PREFIXES = new Set([
   'metrics', 'telemetry', 'analytics', 'tracker', 'tracking',
   'collect', 'collector', 'beacon', 'pixel', 'stats', 'data-sync',
@@ -71,10 +77,7 @@ const TRACKING_PARAM_KEYS = new Set([
   'mixpanel_id', 'heap_id', 'hotjar_id', 'clarity_id'
 ]);
 
-/**
- * Analyzes first-party subdomains and query structures to detect dynamic CNAME cloaking
- * and disguised first-party tracking endpoints.
- */
+/** Analyzes first-party subdomains and query shapes for dynamic CNAME cloaking. */
 export function analyzeFirstPartyEndpoint(
   subdomain: string,
   path: string,
@@ -83,12 +86,9 @@ export function analyzeFirstPartyEndpoint(
   const reasons: string[] = [];
   let score = 0;
   let category: TrackerCategory = 'unknown';
-
   const sub = subdomain.toLowerCase();
-  const subParts = sub.split('.');
 
-  // 1. Subdomain prefix check
-  for (const part of subParts) {
+  for (const part of sub.split('.')) {
     if (TRACKING_SUBDOMAIN_PREFIXES.has(part)) {
       score += 45;
       reasons.push(`Subdomain prefix '${part}' matches known telemetry collection infrastructure`);
@@ -97,29 +97,23 @@ export function analyzeFirstPartyEndpoint(
     }
   }
 
-  // 2. High entropy parameter tokens (tracking UUIDs / fingerprints)
   let params: URLSearchParams | null = null;
   try {
     params = new URLSearchParams(search);
   } catch {
-    // Ignore malformed search
+    // ignore malformed query string
   }
 
   if (params) {
     let trackingParamCount = 0;
     for (const [key, value] of params.entries()) {
-      const lowerKey = key.toLowerCase();
-      if (TRACKING_PARAM_KEYS.has(lowerKey)) {
-        trackingParamCount += 1;
-      }
-      // Check for UUID or high-entropy fingerprint value
+      if (TRACKING_PARAM_KEYS.has(key.toLowerCase())) trackingParamCount += 1;
       if (value.length >= 24 && calculateShannonEntropy(value) >= 3.6) {
         score += 25;
-        reasons.push(`Query parameter '${key}' contains high-entropy persistent fingerprint token`);
+        reasons.push(`Query parameter '${key}' carries a high-entropy persistent token`);
         if (category === 'unknown') category = 'fingerprinting';
       }
     }
-
     if (trackingParamCount > 0) {
       score += trackingParamCount * 20;
       reasons.push(`Contains ${trackingParamCount} recognized tracking identifier parameter(s)`);
@@ -127,62 +121,109 @@ export function analyzeFirstPartyEndpoint(
     }
   }
 
-  // 3. Path inspection (e.g. /v1/batch, /collect, /j/collect)
   const lowerPath = path.toLowerCase();
   if (/((\/|^)(collect|track|events|batch|pixel|beacon|analytics))(\/|$)/i.test(lowerPath)) {
     score += 25;
-    reasons.push(`Path '${path}' matches common event collection endpoints`);
+    reasons.push(`Path '${path}' matches event collection endpoints`);
     if (category === 'unknown') category = 'analytics';
   }
 
-  // 4. Session replay signatures
   if (/(\/|^)(clarity|hotjar|fullstory|logrocket|smartlook)(\/|$)/i.test(lowerPath) || sub.includes('replay')) {
     score += 50;
     category = 'session_replay';
-    reasons.push('Endpoint patterns match session replay and DOM recording software');
+    reasons.push('Endpoint matches session replay and DOM recording infrastructure');
   }
 
   const isLikelyCloaked = score >= 50;
-  const confidence = isLikelyCloaked ? Math.min(0.92, 0.5 + score * 0.005) : 0.2;
-
   return {
     isLikelyCloaked,
-    confidence: Number(confidence.toFixed(2)),
+    confidence: Number((isLikelyCloaked ? Math.min(0.92, 0.5 + score * 0.005) : 0.2).toFixed(2)),
     category,
     reasons
   };
 }
 
-/**
- * Categorizes a tracker hostname into semantic categories based on known patterns and signals.
- */
+/** Maps a tracker hostname to its semantic tracking taxonomy. */
 export function categorizeTracker(domain: string): TrackerCategory {
   const d = domain.toLowerCase();
-
-  // Session replay
-  if (/hotjar|fullstory|clarity\.ms|logrocket|smartlook|inspectlet|mouseflow|crazyegg/i.test(d)) {
-    return 'session_replay';
-  }
-
-  // Social tracking
-  if (/facebook\.net|connect\.facebook|facebook\.com\/tr|platform\.twitter|linkedin\.com\/px|tiktok\.com\/analytics|pinterest\.com\/v/i.test(d)) {
-    return 'social_tracking';
-  }
-
-  // Fingerprinting
-  if (/fingerprintjs|fpjs|threatmetrix|iovation|maxmind|siftscience/i.test(d)) {
-    return 'fingerprinting';
-  }
-
-  // Pure advertising / DSP
-  if (/doubleclick|googlesyndication|adservice|criteo|adnxs|rubiconproject|pubmatic|taboola|outbrain|casalemedia|openx|adroll/i.test(d)) {
-    return 'advertising';
-  }
-
-  // General analytics / telemetry
-  if (/analytics|telemetry|statcounter|newrelic|datadog|segment\.io|segment\.com|mixpanel|amplitude|chartbeat/i.test(d)) {
-    return 'analytics';
-  }
-
+  if (/hotjar|fullstory|clarity\.ms|logrocket|smartlook|inspectlet|mouseflow|crazyegg/i.test(d)) return 'session_replay';
+  if (/facebook\.net|connect\.facebook|facebook\.com\/tr|platform\.twitter|linkedin\.com\/px|tiktok\.com\/analytics|pinterest\.com\/v/i.test(d)) return 'social_tracking';
+  if (/fingerprintjs|fpjs|threatmetrix|iovation|maxmind|siftscience/i.test(d)) return 'fingerprinting';
+  if (/doubleclick|googlesyndication|adservice|criteo|adnxs|rubiconproject|pubmatic|taboola|outbrain|casalemedia|openx|adroll/i.test(d)) return 'advertising';
+  if (/analytics|telemetry|statcounter|newrelic|datadog|segment\.io|segment\.com|mixpanel|amplitude|chartbeat/i.test(d)) return 'analytics';
   return 'unknown';
+}
+
+const BENIGN_THIRD_PARTY_CDNS = new Set([
+  'fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net',
+  'cdnjs.cloudflare.com', 'ajax.googleapis.com', 'js.stripe.com',
+  'checkout.stripe.com', 'hcaptcha.com', 'recaptcha.net'
+]);
+
+/** Provides explainable tracker classification distinguishing verified rules from heuristics. */
+export function classifyTrackerDomain(domain: string, path = '/', search = ''): TrackerClassificationDetail {
+  const norm = normalizeHostname(domain);
+  if (BENIGN_THIRD_PARTY_CDNS.has(norm) || Array.from(BENIGN_THIRD_PARTY_CDNS).some((b) => norm.endsWith(`.${b}`))) {
+    return {
+      domain: norm,
+      category: 'unknown',
+      confidence: 0.15,
+      evidenceType: 'ml_statistical',
+      reasons: ['Recognized benign font, CDN, payment, or anti-bot utility origin'],
+      explanation: `${norm} appears to be legitimate functional web infrastructure (unverified observation, not classified as a tracker).`
+    };
+  }
+  const directCat = categorizeTracker(norm);
+  if (directCat !== 'unknown') {
+    return {
+      domain: norm,
+      category: directCat,
+      confidence: 0.94,
+      evidenceType: 'confirmed_rule',
+      reasons: [`Domain matches AUVYQ verified ${directCat.replace('_', ' ')} signature database`],
+      explanation: `${norm} is categorized as ${directCat.replace('_', ' ')} infrastructure based on curated domain rules.`
+    };
+  }
+
+  for (const rule of cookieClassification as { domain: string; category: string }[]) {
+    if (matchSuffix(norm, rule.domain)) {
+      const mapped: TrackerCategory = rule.category === 'analytics' ? 'analytics' : 'advertising';
+      return {
+        domain: norm,
+        category: mapped,
+        confidence: 0.9,
+        evidenceType: 'confirmed_rule',
+        reasons: [`Matched curated cookie/tracker registry rule for ${rule.domain}`],
+        explanation: `${norm} appears in AUVYQ's local ${rule.category} registry.`
+      };
+    }
+  }
+
+  const cloaking = analyzeFirstPartyEndpoint(norm, path, search);
+  if (cloaking.isLikelyCloaked || cloaking.reasons.length > 0) {
+    return {
+      domain: norm,
+      category: cloaking.category,
+      confidence: cloaking.confidence,
+      evidenceType: 'heuristic_cname',
+      reasons: cloaking.reasons,
+      explanation: `${norm} shows structural indicators of disguised or behavioral tracking (${cloaking.reasons[0] ?? 'endpoint pattern'}).`
+    };
+  }
+
+  const label = norm.split('.')[0] ?? '';
+  const entropy = calculateShannonEntropy(label);
+  const entropySuspicious = entropy >= 3.4 && label.length >= 10;
+  return {
+    domain: norm,
+    category: 'unknown',
+    confidence: entropySuspicious ? 0.52 : 0.25,
+    evidenceType: 'ml_statistical',
+    reasons: entropySuspicious
+      ? [`Subdomain label randomness (H=${entropy}) resembles generated beacon endpoints (unverified estimate)`]
+      : ['Matched third-party resource or generic filter rule'],
+    explanation: entropySuspicious
+      ? `${norm} has elevated label entropy (H=${entropy}); treat as an unverified statistical observation unless confirmed by DNR lists.`
+      : `${norm} was observed during page network activity without a specific tracking family signature.`
+  };
 }

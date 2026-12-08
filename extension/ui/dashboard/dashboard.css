@@ -2459,6 +2459,35 @@ a.auvyq-button {
   margin-bottom: var(--space-5);
 }
 
+.ai-telemetry-bar {
+  margin-top: var(--space-3);
+}
+
+.ai-subblock {
+  margin-top: var(--space-5);
+}
+
+.ai-subblock-title {
+  font-size: 13px;
+  font-weight: var(--font-semibold);
+  color: var(--auvyq-text-secondary);
+  margin: 0 0 var(--space-2);
+}
+
+.ai-rec-title {
+  font-size: 13.5px;
+  color: var(--auvyq-text-primary);
+}
+
+.ai-advisor-empty {
+  padding: var(--space-3) var(--space-4);
+  font-size: 13px;
+  color: var(--auvyq-text-secondary);
+  background: var(--auvyq-surface-secondary);
+  border: 1px dashed var(--auvyq-border);
+  border-radius: var(--radius-md);
+}
+
 .ai-inspect-controls {
   display: flex;
   gap: var(--space-3);

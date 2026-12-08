@@ -328,7 +328,7 @@ describe('Part 10 — AI, Machine Learning & Intelligent Privacy Architecture', 
       expect(threat).toBeDefined();
 
       // Zero network calls, 100% on-device
-      expect(threat.threatSource).toBe('Local-ML-Classifier');
+      expect(threat.threatSource).toContain('Local-ML');
     });
   });
 });

@@ -37,6 +37,7 @@ const REQUIRED_FILES = [
   'ui/dashboard/shared.js',
   'ui/dashboard/panels/activity-rules.js',
   'ui/dashboard/panels/threats-cookies.js',
+  'ui/dashboard/panels/ai-intelligence.js',
   'ui/site-report/report.html',
   'ui/site-report/report.js',
   'ui/site-report/report.css',

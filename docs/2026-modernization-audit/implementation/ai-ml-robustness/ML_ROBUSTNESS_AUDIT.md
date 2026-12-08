@@ -1,0 +1,22 @@
+# AUVYQ Part 10.3 — Independent ML Robustness Audit
+
+## 1. Independent Verification of Active Architecture
+An independent source-level inspection of the active AUVYQ ML stack confirms:
+
+- **Active Algorithm:** L2-Regularized Calibrated Logistic Regression with monotonic non-negative risk-feature constraints and signed Int8 weight quantization (`v2.1.0-int8-lr`), replacing `v2.0.0-int8-lr` (trained via [train-ml-model.mjs](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/tools/train-ml-model.mjs)).
+- **Explicit Clarification:** No `.onnx` binary, WebAssembly runtime, or deep neural network exists anywhere in the repository or `dist/` bundle. Scoring operates strictly via integer-scaled dot products across 20 shared URL/DOM features defined in [features.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/ml/features.ts).
+- **Verified Production Wiring:** Every browser-initiated ML check runs through [classify.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/ml/classify.ts) and [url-classifier.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/ml/url-classifier.ts) inside the MV3 service worker and RPC layer (`GET_AI_INTELLIGENCE_OVERVIEW`, `ANALYZE_URL_INTELLIGENCE` in [handlers-security.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/platform-chrome/rpc/handlers-security.ts)).
+
+## 2. Hardening Issues Discovered & Fixed During Audit
+| Area | Finding | Fix Implemented | File |
+|---|---|---|---|
+| Adversarial Padding Evasion | Unconstrained LR learned negative weights on `urlLength` (`-29`) & `pathLength` (`-39`), letting padded paths suppress risk | Added monotonic gradient constraint (`w_j >= 0` for risk signals, `w_19 <= 0` for `trustedDomainAnchor`) | [train-ml-model.mjs](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/tools/train-ml-model.mjs) |
+| Punycode Double-Hyphen Bias | `xn--` Punycode syntax prefix artificially inflated `hyphenCount` on legitimate European UTF-8 IDNs (`zürich-tourismus.ch`, `café-des-arts.fr`) | Stripped leading `xn--` prefix before counting domain hyphens; decoded percent-encoded paths before brand/keyword extraction | [features.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/ml/features.ts) |
+| IPv4-Mapped IPv6 Loopback | Node/URL parser converts `[::ffff:127.0.0.1]` to `[::ffff:7f00:1]`, bypassing loopback exemption and tripping `isRawIp` | Normalized loopback check in `isLoopbackHost()` to accept `::ffff:7f00:1` | [features.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/ml/features.ts) |
+| Userinfo `@` Brand Spoofing | `https://paypal.com@evil-login-collector.net/auth` evaded `brandImpersonation` feature extraction | Included decoded `parsed.username` in path/brand spoof matching (`trusted === 0`) | [features.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/ml/features.ts) |
+| Path PII Leakage | Path emails, JWTs, UUIDs, and API keys (`sk_live_`, `ghp_`) were preserved in `safeUrl` | Added regex path segment scrubber and non-HTTP(S) scheme fail-safe in `sanitizeUrlForInference` | [privacy-minimizer.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/ml/privacy-minimizer.ts) |
+| Runtime Schema & Injection | Custom/injected artifacts lacked bounds validation; local LLM output lacked anti-override guard | Added synchronous `validateModelArtifact()`, fail-closed `'Unknown'` tier, `<untrusted_url_metadata>` fencing, and output validator | [url-classifier.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/ml/url-classifier.ts), [builtin-ai.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/ml/builtin-ai.ts) |
+| Benign CDN False Trackers | Functional third-party scripts (`fonts.gstatic.com`, `js.stripe.com`, `cdn.jsdelivr.net`, `hcaptcha.com`) risked statistical misclassification | Added explicit functional asset/payment/CAPTCHA guard returning benign `'unknown'` (`confidence: 0.15`) | [tracker-analyzer.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/ml/tracker-analyzer.ts) |
+
+## 3. Scope Honesty & Boundary
+Offline extension builds prohibit live network scraping against Tranco 1M / live OpenPhish / PhishTank feeds. Accordingly, empirical benchmarking reflects an expanded curated **503-URL / 490-domain-group** offline corpus across 8 explicitly stratified categories — never misrepresented as web-scale ground truth.

@@ -2,8 +2,8 @@
 
 **Project:** AUVYQ Browser Extension  
 **Target Release:** 2026 Production Standard  
-**Last Updated:** 2026-11-01  
-**Current Phase:** PART 12 — COMPLETED (Release Candidate Approved)  
+**Last Updated:** 2026-12-08  
+**Current Phase:** PART 10.3 — COMPLETED (v0.4.0 AI/ML Robustness & Hardening Verified)  
 
 ---
 
@@ -23,6 +23,8 @@
 | **Part 10** | **AI, Machine Learning & Intelligent Privacy** | Local statistical ML, Chrome Built-in AI bridge, 0-cloud telemetry | **COMPLETED** | 318/318 tests passing across 36 suites; 100% green |
 | **Part 11** | **Cross-Browser Architecture & Firefox Compatibility** | Manifest translation, Event Pages, CNAME DNS resolve | **DEFERRED_BY_USER** | Formally deferred by user command; roadmap in PART_11_DEFERRED_NOTES.md |
 | **Part 12** | **Complete Verification, QA & Chrome Release Readiness** | Independent audit, bug fixes, 100% test pass, release candidate decision | **COMPLETED** | 318/318 tests green; 133/133 ad block rate; Release Candidate Approved (96.4/100) |
+| **Part 10.2** | **Next-Generation AI/ML & Intelligent Privacy Upgrade** | Shared 20-feature extractor, Int8 LR trainer, advisors, dashboard telemetry | **COMPLETED** | `v2.0.0-int8-lr`, 337/337 tests green; E2E verified |
+| **Part 10.3** | **AI/ML Robustness, Validation & Production Hardening** | Monotonic constraints, 503-URL 8-slice eval, prompt defense, PII scrubbing | **COMPLETED** | `v2.1.0-int8-lr` (98.73% acc, 0.9977 AUC), 344/344 tests, E2E WCAG AA green |
 
 ---
 
@@ -376,3 +378,25 @@ Legend:
 - [X] **Decision Log Updated**: Added DR-051 through DR-055 to `IMPLEMENTATION_DECISION_LOG.md`.
 - [X] **Final Release Decision**: APPROVED FOR RELEASE CANDIDATE (v0.3.0-rc1) with documented MV3 platform limitations.
 - [X] **Part 12 formally completed.**
+
+---
+
+## 11. Next-Generation AI/ML & Intelligent Privacy Upgrade (v0.4.0)
+
+- [X] **AI-NEXT-01:** Audited existing `classify.ts` / `url-classifier.ts` / `builtin-ai.ts` / `tracker-analyzer.ts` (confirmed 0 `.onnx` artifacts and fixed OAuth query-token false positives + orphaned privacy advice).
+- [X] **AI-NEXT-02:** Created canonical shared 20-feature extractor (`extension/core/ml/features.ts`), URL privacy minimizer (`extension/core/ml/privacy-minimizer.ts`), and reproducible L2 trainer + Int8 quantizer (`extension/tools/train-ml-model.mjs`).
+- [X] **AI-NEXT-03:** Exported verified artifact `extension/core/ml/model-artifact.json` (`v2.0.0-int8-lr`, `sha256: b9751503286b13b98f305a3e083c36825e8cceb8d17d24f7243bb0479dcc66a3`) with domain-grouped split evaluation (`100%` held-out test accuracy, `0.00` OAuth FPR, `0.2579 ms` p95 latency) and lazy WebCrypto SHA-256 verification.
+- [X] **AI-NEXT-04:** Implemented Privacy Advisor & Smart Filtering Recommendations (`core/ml/privacy-advisor.ts`), False-Positive Assistant (`core/ml/false-positive-advisor.ts`), Explainable Tracker Taxonomy (`core/ml/tracker-analyzer.ts`), and Evidence Provenance Tags (`core/ml/builtin-ai.ts`).
+- [X] **AI-NEXT-05:** Added user AI controls (`settings.ai`), bounded 512-entry LRU inference cache, `GET_AI_INTELLIGENCE_OVERVIEW`, and upgraded Dashboard/Site Report UI (`panels/ai-intelligence.js`, `report.js`) verified with 38/38 Vitest suites (337 tests), `133/133` ad audit, and Chromium E2E WCAG 2.2 AA QA.
+- [X] **AI-NEXT-06:** Authored all 12 deliverables in [`docs/2026-modernization-audit/implementation/ai-ml-next-generation/`](file:///c:/z%20code%20emon/Extrention%20for%20crome/docs/2026-modernization-audit/implementation/ai-ml-next-generation/AI_FINAL_SUMMARY.md).
+
+---
+
+## 12. Part 10.3: AI/ML Validation, Model Robustness & Production Hardening (`v2.1.0-int8-lr`)
+
+- [X] **ROBUST-01:** Expanded curated domain-grouped dataset (`extension/data/ml/url-dataset.json`) to **503** URLs (`490` unique registrable domain groups, **0** cross-split leakage) spanning all 8 evaluation categories (`normal_benign`, `non_top_benign`, `oauth_saas`, `ecommerce`, `suspicious_patterns`, `phishing_fixtures`, `homoglyph_examples`, `typosquat_examples`).
+- [X] **ROBUST-02:** Eliminated URL-padding evasion (`urlLength`/`pathLength` monotonic non-negativity), fixed `xn--` Punycode double-hyphen inflation on European IDNs, normalized `::ffff:7f00:1` loopback handling, and covered `@`-userinfo brand spoofing in [features.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/ml/features.ts).
+- [X] **ROBUST-03:** Re-trained and Int8-quantized [model-artifact.json](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/ml/model-artifact.json) (`v2.1.0-int8-lr`, `4,812 bytes`, `sha256: d780fa3c30cef19594aa10d14e9c240257a06b915f73af2717ac5931a7cd3b40`): **98.73%** test accuracy (`95% CI [0.9620, 1.0000]`), **0.9977** ROC-AUC, **0.9954** PR-AUC, **0.00%** test FPR (vs `16.36%` Baseline v1), **0.0236** Brier score, **0.0815** 10-bin ECE, and `0.3183 ms` p95 latency.
+- [X] **ROBUST-04:** Hardened path-segment PII/JWT/UUID/API-key redaction in [privacy-minimizer.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/ml/privacy-minimizer.ts), synchronous artifact validation (`validateModelArtifact`) failing closed to `'Unknown'`, `<untrusted_url_metadata>` LLM prompt fencing + `validateLlmExplanationOutput()` in [builtin-ai.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/ml/builtin-ai.ts), and `BENIGN_THIRD_PARTY_CDNS` guard in [tracker-analyzer.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/ml/tracker-analyzer.ts).
+- [X] **ROBUST-05:** Verified with `ai-robustness.test.ts` (7 suites), full `npm --prefix extension run check` (**39/39 files / 344/344 tests**), **133/133** ad audit (0 FPs), and Chromium MV3 `test:e2e` WCAG 2.2 AA QA.
+- [X] **ROBUST-06:** Authored all 13 deliverables under [`docs/2026-modernization-audit/implementation/ai-ml-robustness/`](file:///c:/z%20code%20emon/Extrention%20for%20crome/docs/2026-modernization-audit/implementation/ai-ml-robustness/AI_ML_ROBUSTNESS_FINAL_SUMMARY.md).

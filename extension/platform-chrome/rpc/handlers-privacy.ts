@@ -10,7 +10,7 @@ import { normalizeHostname, matchSuffix } from '../../core/domain/normalize.js';
 import type { createStatsService } from '../../core/stats/snapshot.js';
 import { calculatePrivacyScore } from '../../core/privacy-score/calculator.js';
 import { setSitePause } from '../dnr-adapter/adapter.js';
-import { classifyWithModel } from '../../core/ml/classify.js';
+import { classifyWithModel, clearMlInferenceCache } from '../../core/ml/classify.js';
 import { configureLogging } from '../../core/logging/logger.js';
 import { isKnownTrackingCookie, sweepTrackerCookies } from '../cookie-guard/guard.js';
 import { updateBadge } from '../badge/badge.js';
@@ -141,6 +141,7 @@ export function createPrivacyHandlers(stats: StatsService): Record<string, RpcHa
         if (patchKeys.length > 0) next = applyPatch(next, payload as SettingsPatch);
         await updateSettings(next);
         invalidateCosmeticCaches();
+        clearMlInferenceCache();
         configureLogging(next.developerMode ? 'debug' : 'warn', next.developerMode);
         if (shouldResyncNetwork(current, next)) await syncNetworkBlocking(next.masterEnabled, next);
         void updateBadge(next);
@@ -154,7 +155,11 @@ export function createPrivacyHandlers(stats: StatsService): Record<string, RpcHa
       const host = normalizeHostname(requested.length > 0 ? requested : senderTabHost(sender));
       if (host.length === 0) throw new Error('no host available');
       const counters = await stats.getSiteCounters(host, settings.logRetentionDays);
-      const risk = await classifyWithModel(formatHttpsUrl(host), { hostname: host, url: formatHttpsUrl(host) });
+      const risk = await classifyWithModel(
+        formatHttpsUrl(host),
+        { hostname: host, url: formatHttpsUrl(host) },
+        { aiEnabled: settings.ai?.enabled !== false }
+      );
       const paused = isSitePaused(settings, host);
       const pausedUntil = settings.perSite[host]?.pausedUntil ?? null;
       const remainingSeconds = (paused && typeof pausedUntil === 'number' && pausedUntil > Date.now())

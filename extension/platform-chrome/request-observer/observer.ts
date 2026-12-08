@@ -60,6 +60,7 @@ export function createRequestObserver(stats: StatsService) {
   const pendingSite: { host: string; category: StatEvent['category']; count: number }[] = [];
   let pendingCount = 0;
   const tabTrackerHosts = new Map<number, Set<string>>();
+  const recentTrackerCounts = new Map<string, number>();
   let lastBadgeFlash = 0;
   let badgeFlashTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -128,6 +129,11 @@ export function createRequestObserver(stats: StatsService) {
         const classification = classifyTrackerRequest(requestUrl, initiator);
         if (classification.isTracker) {
           trackTabHost(tabId, host);
+          if (recentTrackerCounts.size >= 100 && !recentTrackerCounts.has(host)) {
+            const first = recentTrackerCounts.keys().next().value;
+            if (first !== undefined) recentTrackerCounts.delete(first);
+          }
+          recentTrackerCounts.set(host, (recentTrackerCounts.get(host) ?? 0) + 1);
         }
       }
     });
@@ -160,12 +166,19 @@ export function createRequestObserver(stats: StatsService) {
     return tabTrackerHosts.get(tabId) ?? new Set<string>();
   }
 
+  function getRecentTrackerHosts(): string[] {
+    return Array.from(recentTrackerCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 25)
+      .map(([host]) => host);
+  }
+
   function noteTabRemoved(tabId: number): void {
     tabTrackerHosts.delete(tabId);
   }
 
   log.info('observer initialized');
-  return { buffer, flush, getTabTrackerHosts, noteTabRemoved };
+  return { buffer, flush, getTabTrackerHosts, getRecentTrackerHosts, noteTabRemoved };
 }
 
 export type RequestObserver = ReturnType<typeof createRequestObserver>;

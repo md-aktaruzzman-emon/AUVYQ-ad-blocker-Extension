@@ -46,7 +46,10 @@ const log = createLogger('sw');
 const stats = createStatsService();
 const observer = createRequestObserver(stats);
 
-const handlers = createRpcHandlers({ stats });
+const handlers = createRpcHandlers({
+  stats,
+  getObservedTrackers: () => observer.getRecentTrackerHosts()
+});
 const router = createRpcRouter(handlers);
 
 // ---------------------------------------------------------------------------

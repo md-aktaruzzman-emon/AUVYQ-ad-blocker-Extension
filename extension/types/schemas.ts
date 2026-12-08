@@ -92,6 +92,11 @@ export interface Settings {
   logRetentionDays: 7 | 30;
   developerMode: boolean;
   theme: 'system' | 'dark' | 'light';
+  ai?: {
+    enabled: boolean;
+    localLlmEnabled: boolean;
+    privacyStrictMode: boolean;
+  };
 }
 
 export type RiskSeverity = 'none' | 'low' | 'medium' | 'high' | 'malicious';

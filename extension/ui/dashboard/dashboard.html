@@ -284,6 +284,23 @@
             </ul>
           </div>
         </div>
+
+        <!-- AI Privacy Advisor & Tracker Insights -->
+        <div class="auvyq-card section-card" id="ai-privacy-advisor-card">
+          <div class="section-card-header">
+            <div>
+              <h2 class="section-title">AI Privacy Advisor &amp; Smart Recommendations</h2>
+              <p class="section-note">Local analysis of protection posture and observed tracking signals. Changes apply only when you confirm.</p>
+            </div>
+            <span class="auvyq-pill auvyq-pill-cyan">LOCAL PRIVACY INTELLIGENCE</span>
+          </div>
+          <ul id="ai-recommendations-list" class="whitelist-list" aria-live="polite"></ul>
+
+          <div class="ai-subblock">
+            <h3 class="ai-subblock-title">Observed Tracker Classifications</h3>
+            <ul id="ai-tracker-insights-list" class="whitelist-list" aria-live="polite"></ul>
+          </div>
+        </div>
       </section>
 
       <!-- Custom Filters & User Rules -->
@@ -360,6 +377,17 @@
               <!-- Dynamically populated -->
             </ul>
           </div>
+        </div>
+
+        <div class="auvyq-card section-card" id="ai-fp-diagnostics-card">
+          <div class="section-card-header">
+            <div>
+              <h2 class="section-title">Smart False-Positive Assistant</h2>
+              <p class="section-note">Detects overly broad rules, auth/payment collisions, and paused-site workarounds without auto-disabling protection.</p>
+            </div>
+            <span class="auvyq-pill auvyq-pill-cyan">DIAGNOSTIC ASSISTANT</span>
+          </div>
+          <ul id="ai-fp-diagnostics-list" class="whitelist-list" aria-live="polite"></ul>
         </div>
       </section>
 
@@ -511,10 +539,11 @@
           <div class="threat-log-header">
             <div>
               <h2 class="section-title">Intelligent URL Risk Inspector</h2>
-              <p class="section-note">Evaluate any address using on-device statistical machine learning (Shannon entropy, lexical feature attribution, and structural risk scoring). 100% private and offline.</p>
+              <p class="section-note">Evaluate any address using AUVYQ's Int8-quantized on-device ML model, SHA-256 integrity checks, and deterministic phishing heuristics. 100% private.</p>
             </div>
             <span class="auvyq-pill auvyq-pill-cyan">ON-DEVICE ML</span>
           </div>
+          <div id="ai-model-telemetry" class="whitelist-badges ai-telemetry-bar" aria-live="polite"></div>
           <div class="ai-inspect-controls">
             <input type="text" id="ai-inspect-input" class="auvyq-input ai-inspect-input" placeholder="e.g. https://paypal-security-update.xyz/login" />
             <button id="ai-inspect-btn" class="auvyq-button auvyq-button-primary">Analyze Risk</button>
@@ -697,6 +726,39 @@
             </div>
           </div>
           <div id="fp-list" class="module-list"></div>
+        </div>
+
+        <div class="auvyq-card section-card" id="ai-settings-card">
+          <div class="section-card-header">
+            <div>
+              <h2 class="section-title">AI &amp; Local Machine Learning Controls</h2>
+              <p class="section-note" id="ai-settings-integrity">100% local processing. No URLs or browsing history are sent to external servers.</p>
+            </div>
+            <span class="auvyq-pill auvyq-pill-cyan">OPTIONAL &amp; LOCAL</span>
+          </div>
+          <div class="module-list">
+            <div class="module-row">
+              <div class="module-info">
+                <span class="module-name">On-Device ML URL &amp; Privacy Intelligence</span>
+                <span class="module-desc">Runs AUVYQ's local Int8 URL classifier and privacy advisor. Core ad blocking and Tier-1 security rules continue even when disabled.</span>
+              </div>
+              <button class="auvyq-switch" role="switch" aria-checked="true" id="ai-enabled-switch" aria-label="On-Device ML Intelligence"><span class="auvyq-knob"></span></button>
+            </div>
+            <div class="module-row">
+              <div class="module-info">
+                <span class="module-name">Chrome Built-in AI Explanations (Prompt API)</span>
+                <span class="module-desc">Uses browser-native Gemini Nano when available on your device, with instant deterministic fallback.</span>
+              </div>
+              <button class="auvyq-switch" role="switch" aria-checked="true" id="ai-llm-switch" aria-label="Local Prompt API Explanations"><span class="auvyq-knob"></span></button>
+            </div>
+            <div class="module-row">
+              <div class="module-info">
+                <span class="module-name">Strict URL Privacy Minimization</span>
+                <span class="module-desc">Strips query tokens, session identifiers, and credentials before local AI feature extraction.</span>
+              </div>
+              <button class="auvyq-switch" role="switch" aria-checked="true" id="ai-privacy-switch" aria-label="Strict URL Privacy Minimization"><span class="auvyq-knob"></span></button>
+            </div>
+          </div>
         </div>
 
         <div class="auvyq-card section-card" id="whitelist-card">

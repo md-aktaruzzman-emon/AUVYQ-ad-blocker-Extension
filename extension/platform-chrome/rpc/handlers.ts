@@ -11,17 +11,18 @@ import { createSystemHandlers } from './handlers-system.js';
 
 export interface RpcContext {
   stats: ReturnType<typeof createStatsService>;
+  getObservedTrackers?: () => string[];
 }
 
 export { senderTabHost, classifyCookieCategory };
 
 /** Creates the unified RPC handler table for the background service worker. */
 export function createRpcHandlers(ctx: RpcContext): Record<string, RpcHandler> {
-  const { stats } = ctx;
+  const { stats, getObservedTrackers } = ctx;
   return {
     ...createPrivacyHandlers(stats),
     ...createFilterHandlers(stats),
-    ...createSecurityHandlers(stats),
+    ...createSecurityHandlers(stats, getObservedTrackers),
     ...createSystemHandlers(stats)
   };
 }

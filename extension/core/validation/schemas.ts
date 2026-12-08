@@ -100,6 +100,13 @@ export function validateSettings(value: unknown): Valid<Settings> {
   }
   const schemaVersion = safeInt(value['schemaVersion'], 1, 99);
   if (schemaVersion === null) return fail('settings: bad schemaVersion');
+  if (value['ai'] !== undefined) {
+    const ai = value['ai'];
+    if (!isRecord(ai) || typeof ai['enabled'] !== 'boolean' ||
+        typeof ai['localLlmEnabled'] !== 'boolean' || typeof ai['privacyStrictMode'] !== 'boolean') {
+      return fail('settings: bad ai config');
+    }
+  }
   return ok(value as unknown as Settings);
 }
 

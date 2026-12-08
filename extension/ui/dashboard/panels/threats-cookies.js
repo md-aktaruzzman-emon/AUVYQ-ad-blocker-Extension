@@ -245,16 +245,29 @@ export function initAiInspector() {
       head.className = 'ai-result-head';
       const title = document.createElement('strong');
       title.className = 'ai-result-title';
-      title.textContent = 'Risk Assessment: ';
+      title.textContent = `${res.riskTier || 'Risk Assessment'}: `;
       const scoreSpan = document.createElement('span');
       scoreSpan.className = scoreClass;
       scoreSpan.textContent = `${res.risk.score}/100 (${String(res.risk.severity).toUpperCase()})`;
       title.appendChild(scoreSpan);
 
+      const metaPills = document.createElement('div');
+      metaPills.className = 'ai-factors-pills';
+      const evidenceLabel = res.explanation?.evidenceClassification || (res.aiEnabled === false ? 'Deterministic Heuristic' : 'Local ML Estimate');
+      const evidencePill = document.createElement('span');
+      evidencePill.className = 'auvyq-pill';
+      evidencePill.textContent = evidenceLabel;
       const entropyPill = document.createElement('span');
       entropyPill.className = 'auvyq-pill auvyq-pill-cyan';
       entropyPill.textContent = `Entropy: ${res.mlScore.features.domainEntropy}`;
-      head.append(title, entropyPill);
+      metaPills.append(evidencePill, entropyPill);
+      if (res.redactedParamCount > 0) {
+        const privacyPill = document.createElement('span');
+        privacyPill.className = 'auvyq-pill auvyq-pill-protected';
+        privacyPill.textContent = `${res.redactedParamCount} param(s) scrubbed`;
+        metaPills.appendChild(privacyPill);
+      }
+      head.append(title, metaPills);
 
       const desc = document.createElement('p');
       desc.className = 'ai-result-desc';

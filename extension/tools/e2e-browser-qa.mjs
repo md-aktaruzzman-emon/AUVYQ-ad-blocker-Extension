@@ -174,11 +174,17 @@ async function verifyDashboard(context, extUrl, userDataDir, attachErrorCollecto
   }
 
   await dash.click('.auvyq-nav-item[data-section="threats"]');
-  await dash.fill('#ai-inspect-input', 'https://paypal-security-update.xyz/login');
+  await dash.waitForFunction(() => (document.getElementById('ai-model-telemetry')?.textContent || '').includes('2.1.0-int8-lr'));
+  await dash.fill('#ai-inspect-input', 'https://paypal-security-update.xyz/login?token=secret12345');
   await dash.click('#ai-inspect-btn');
   await dash.waitForSelector('#ai-inspect-result.is-visible .ai-result-box');
+  await dash.waitForFunction(() => (document.getElementById('ai-inspect-result')?.textContent || '').includes('param(s) scrubbed'));
+
+  await dash.click('.auvyq-nav-item[data-section="activity"]');
+  await dash.waitForSelector('#ai-privacy-advisor-card');
 
   await dash.click('.auvyq-nav-item[data-section="custom-rules"]');
+  await dash.waitForSelector('#ai-fp-diagnostics-card');
   await dash.fill('#custom-rule-pattern', '.e2e-test-banner');
   await dash.click('#save-custom-rule-btn');
   await dash.waitForFunction(() => document.getElementById('custom-rules-list')?.textContent?.includes('.e2e-test-banner'));
@@ -200,12 +206,19 @@ async function verifyDashboard(context, extUrl, userDataDir, attachErrorCollecto
     await dash.click('.auvyq-nav-item[data-section="settings"]');
     await dash.selectOption('#theme-select', theme);
     await dash.waitForFunction((t) => document.documentElement.getAttribute('data-theme') === t, theme);
-    for (const panel of ['overview', 'threats', 'cookies', 'settings']) {
+    for (const panel of ['overview', 'activity', 'custom-rules', 'threats', 'cookies', 'settings']) {
       await dash.click(`.auvyq-nav-item[data-section="${panel}"]`);
       await dash.waitForSelector(`#panel-${panel}.active`);
       await runAxe(dash, `dashboard-${panel}-${theme}`);
     }
   }
+
+  // Toggle AI opt-out switch cleanly in Settings and restore
+  await dash.click('.auvyq-nav-item[data-section="settings"]');
+  await dash.click('#ai-enabled-switch');
+  await dash.waitForSelector('#ai-enabled-switch[aria-checked="false"]');
+  await dash.click('#ai-enabled-switch');
+  await dash.waitForSelector('#ai-enabled-switch[aria-checked="true"]');
 
   // Mobile 375x812 gauge containment check
   await dash.click('.auvyq-nav-item[data-section="overview"]');
