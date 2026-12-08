@@ -28,6 +28,7 @@ import { setSitePause } from './platform-chrome/dnr-adapter/adapter.js';
 import {
   ensureInitialized,
   updateSettings,
+  settingsMutex,
   handleInstalled,
   handleStartup,
   getUpdateState,
@@ -90,15 +91,17 @@ chrome.alarms.onAlarm.addListener((alarm) => {
       case ALARMS.statsFlush: {
         await observer.flush().catch(() => undefined);
         await stats.flush().catch(() => undefined);
-        const settings = await ensureInitialized();
-        const expired = checkExpiredSitePauses(settings);
-        if (expired.expiredHosts.length > 0) {
-          for (const host of expired.expiredHosts) {
-            await setSitePause(host, false);
+        await settingsMutex.run(async () => {
+          const settings = await ensureInitialized();
+          const expired = checkExpiredSitePauses(settings);
+          if (expired.expiredHosts.length > 0) {
+            for (const host of expired.expiredHosts) {
+              await setSitePause(host, false);
+            }
+            await updateSettings(expired.settings);
+            await updateBadge(expired.settings);
           }
-          await updateSettings(expired.settings);
-          await updateBadge(expired.settings);
-        }
+        });
         break;
       }
       case ALARMS.retention: {

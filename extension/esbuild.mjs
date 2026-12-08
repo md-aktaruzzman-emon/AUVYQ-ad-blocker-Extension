@@ -6,7 +6,7 @@
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { mkdir, cp, rm, access } from 'node:fs/promises';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import * as esbuild from 'esbuild';
 import { generateIcons } from './tools/gen-icons.mjs';
 import { writeNoopGif } from './tools/gen-gif.mjs';
@@ -19,6 +19,7 @@ const distDir = path.join(rootDir, 'dist');
 
 const STATIC_ASSETS = [
   'manifest.json',
+  'offscreen.html',
   'assets',
   'content',
   'ui',
@@ -26,7 +27,6 @@ const STATIC_ASSETS = [
   'rules',
   'data',
   'licenses',
-  'vendor',
   '_locales'
 ];
 
@@ -79,6 +79,14 @@ async function buildOnce() {
   });
 
   await copyStatic();
+  if (process.argv.includes('--dev')) {
+    const manifestPath = path.join(distDir, 'manifest.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    if (Array.isArray(manifest.permissions) && !manifest.permissions.includes('declarativeNetRequestFeedback')) {
+      manifest.permissions.push('declarativeNetRequestFeedback');
+      writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+    }
+  }
   validateManifest(distDir);
   validateResources(distDir);
   console.log('AUVYQ build complete: dist/');

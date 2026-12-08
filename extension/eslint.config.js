@@ -28,7 +28,9 @@ export default [
         'error',
         { selector: 'CallExpression[callee.name=Function]', message: 'Function() dynamic code execution is forbidden in AUVYQ.' },
         { selector: 'NewExpression[callee.name=Function]', message: 'new Function is forbidden in AUVYQ.' },
-        { selector: 'MemberExpression[object.name=document][property.name=/^(write|writeln)$/]', message: 'document.write is forbidden in AUVYQ.' }
+        { selector: 'MemberExpression[object.name=document][property.name=/^(write|writeln)$/]', message: 'document.write is forbidden in AUVYQ.' },
+        { selector: 'MemberExpression[property.name="innerHTML"]', message: 'innerHTML is forbidden in AUVYQ; build DOM with createElement/textContent.' },
+        { selector: 'MemberExpression[property.name="outerHTML"]', message: 'outerHTML is forbidden in AUVYQ.' }
       ]
     }
   }

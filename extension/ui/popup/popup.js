@@ -91,9 +91,21 @@ let masterEnabled = false;
 let sitePaused = false;
 let currentHost = '';
 let switching = false;
-let pollTimer = null;
 let recentBlockEvents = [];
 const previousStats = { ads: 0, trackers: 0, threats: 0 };
+
+const brandVersionEl = document.getElementById('brand-version');
+if (brandVersionEl && typeof chrome !== 'undefined' && chrome.runtime?.getManifest) {
+  try {
+    const manifestVersion = chrome.runtime.getManifest().version;
+    if (manifestVersion) {
+      brandVersionEl.textContent = `v${manifestVersion}`;
+      brandVersionEl.setAttribute('aria-label', `Version ${manifestVersion}`);
+    }
+  } catch {
+    // fallback version string in HTML
+  }
+}
 
 function setPill(kind, text) {
   elements.statePill.className = `auvyq-pill auvyq-pill-${kind}`;
@@ -104,12 +116,26 @@ function applyShieldState(state) {
   animateShieldState(elements.shieldStage, state);
 }
 
-function computeGradeClass(score) {
-  if (score >= 90) return { grade: 'A+', class: 'grade-A', label: 'Maximum Protection' };
-  if (score >= 80) return { grade: 'A', class: 'grade-A', label: 'High Protection' };
+function computeGradeClass(score, explicitGrade) {
+  const labelFor = (g) => {
+    switch (g) {
+      case 'A+': return 'Maximum Protection';
+      case 'A': return 'High Protection';
+      case 'B': return 'Good Protection';
+      case 'C': return 'Moderate Shield';
+      case 'D': return 'Low Defense';
+      default: return 'Unprotected';
+    }
+  };
+  const classFor = (g) => (g === 'A+' || g === 'A' ? 'grade-A' : `grade-${g}`);
+  if (typeof explicitGrade === 'string' && ['A+', 'A', 'B', 'C', 'D', 'F'].includes(explicitGrade)) {
+    return { grade: explicitGrade, class: classFor(explicitGrade), label: labelFor(explicitGrade) };
+  }
+  if (score >= 95) return { grade: 'A+', class: 'grade-A', label: 'Maximum Protection' };
+  if (score >= 85) return { grade: 'A', class: 'grade-A', label: 'High Protection' };
   if (score >= 70) return { grade: 'B', class: 'grade-B', label: 'Good Protection' };
-  if (score >= 60) return { grade: 'C', class: 'grade-C', label: 'Moderate Shield' };
-  if (score >= 50) return { grade: 'D', class: 'grade-D', label: 'Low Defense' };
+  if (score >= 55) return { grade: 'C', class: 'grade-C', label: 'Moderate Shield' };
+  if (score >= 40) return { grade: 'D', class: 'grade-D', label: 'Low Defense' };
   return { grade: 'F', class: 'grade-F', label: 'Unprotected' };
 }
 
@@ -149,7 +175,7 @@ function renderSnapshot(data) {
   const rawScore = typeof data.privacyScore === 'number'
     ? data.privacyScore
     : (data.privacyReport?.score ?? (nextMaster && !sitePaused ? 88 : 30));
-  const gradeInfo = computeGradeClass(rawScore);
+  const gradeInfo = computeGradeClass(rawScore, data.privacyReport?.grade);
   if (elements.siteGradeBadge) {
     elements.siteGradeBadge.textContent = gradeInfo.grade;
     elements.siteGradeBadge.className = `privacy-grade-badge ${gradeInfo.class}`;
@@ -298,8 +324,16 @@ blockElementBtn?.addEventListener('click', async () => {
   try {
     await rpc('START_ELEMENT_PICKER');
     window.close();
-  } catch {
-    // non-fatal
+  } catch (err) {
+    let errEl = document.getElementById('popup-inline-error');
+    if (!errEl) {
+      errEl = document.createElement('p');
+      errEl.id = 'popup-inline-error';
+      errEl.className = 'popup-error-banner';
+      errEl.setAttribute('role', 'alert');
+      elements.sweepPanel?.querySelector('.popup-footer')?.prepend(errEl);
+    }
+    errEl.textContent = err instanceof Error ? err.message : 'Element picker requires an open http/https webpage tab.';
   }
 });
 
@@ -378,13 +412,15 @@ if (elements.openDashboard) {
 if (elements.openSiteReport) {
   elements.openSiteReport.addEventListener('click', (event) => {
     event.preventDefault();
-    chrome.tabs.create({ url: chrome.runtime.getURL('ui/site-report/report.html') });
+    const targetUrl = currentHost
+      ? `ui/site-report/report.html?host=${encodeURIComponent(currentHost)}`
+      : 'ui/site-report/report.html';
+    chrome.tabs.create({ url: chrome.runtime.getURL(targetUrl) });
   });
 }
 
 // Cleanup on hide
 window.addEventListener('pagehide', () => {
-  if (pollTimer !== null) clearInterval(pollTimer);
   cancelAll(document);
 });
 

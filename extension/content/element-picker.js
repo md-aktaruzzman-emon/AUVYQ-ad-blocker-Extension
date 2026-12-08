@@ -192,6 +192,12 @@
       transform: translateY(1px);
     }
 
+    .auvyq-btn:focus-visible,
+    .auvyq-selector-input:focus-visible {
+      outline: 2px solid #818CF8;
+      outline-offset: 2px;
+    }
+
     .auvyq-btn-primary {
       background: #4F46E5;
       border-color: #6366F1;
@@ -215,9 +221,18 @@
 
     .auvyq-instructions {
       font-size: 11px;
-      color: #64748B;
+      color: #94A3B8;
       text-align: center;
       margin-top: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .auvyq-highlighter,
+      .auvyq-toolbar,
+      .auvyq-btn {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
     }
   `;
   shadow.appendChild(style);
@@ -230,59 +245,122 @@
   highlighter.appendChild(highlighterTag);
   shadow.appendChild(highlighter);
 
-  // 4. Toolbar DOM Elements
+  // 4. Toolbar DOM Elements (constructed without innerHTML)
+  function svgIcon(paths, size = 14) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', String(size));
+    svg.setAttribute('height', String(size));
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    for (const [tag, attrs] of paths) {
+      const el = document.createElementNS(ns, tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      svg.appendChild(el);
+    }
+    return svg;
+  }
+
   const toolbar = document.createElement('div');
   toolbar.className = 'auvyq-toolbar';
-  toolbar.innerHTML = `
-    <div class="auvyq-toolbar-header">
-      <div class="auvyq-toolbar-title">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-        <span>AUVYQ Element Picker</span>
-        <span class="auvyq-toolbar-badge">Active</span>
-      </div>
-      <button class="auvyq-btn auvyq-btn-danger" id="auvyq-btn-cancel">Cancel (Esc)</button>
-    </div>
+  toolbar.setAttribute('role', 'dialog');
+  toolbar.setAttribute('aria-label', 'AUVYQ Element Picker');
 
-    <div class="auvyq-selector-preview">
-      <input type="text" class="auvyq-selector-input" id="auvyq-selector-input" readonly />
-      <span class="auvyq-match-count" id="auvyq-match-count">0 matches</span>
-    </div>
+  const header = document.createElement('div');
+  header.className = 'auvyq-toolbar-header';
+  const titleWrap = document.createElement('div');
+  titleWrap.className = 'auvyq-toolbar-title';
+  titleWrap.appendChild(svgIcon([['path', { d: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' }]], 15));
+  const titleSpan = document.createElement('span');
+  titleSpan.textContent = 'AUVYQ Element Picker';
+  const titleBadge = document.createElement('span');
+  titleBadge.className = 'auvyq-toolbar-badge';
+  titleBadge.textContent = 'Active';
+  titleWrap.append(titleSpan, titleBadge);
 
-    <div class="auvyq-toolbar-actions">
-      <div class="auvyq-button-group">
-        <button class="auvyq-btn" id="auvyq-btn-parent" title="Select parent container (ArrowUp)">
-          <span>Wider ↑</span>
-        </button>
-        <button class="auvyq-btn" id="auvyq-btn-child" title="Select child element (ArrowDown)">
-          <span>Narrower ↓</span>
-        </button>
-        <button class="auvyq-btn" id="auvyq-btn-preview" title="Preview element removal">
-          <span id="auvyq-preview-text">Preview Hide</span>
-        </button>
-      </div>
+  const btnCancel = document.createElement('button');
+  btnCancel.type = 'button';
+  btnCancel.className = 'auvyq-btn auvyq-btn-danger';
+  btnCancel.id = 'auvyq-btn-cancel';
+  btnCancel.textContent = 'Cancel (Esc)';
+  header.append(titleWrap, btnCancel);
 
-      <button class="auvyq-btn auvyq-btn-primary" id="auvyq-btn-save" title="Save custom cosmetic rule">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-        <span>Block Element</span>
-      </button>
-    </div>
+  const previewRow = document.createElement('div');
+  previewRow.className = 'auvyq-selector-preview';
+  const selectorInput = document.createElement('input');
+  selectorInput.type = 'text';
+  selectorInput.className = 'auvyq-selector-input';
+  selectorInput.id = 'auvyq-selector-input';
+  selectorInput.readOnly = true;
+  selectorInput.setAttribute('aria-label', 'Generated CSS selector');
+  const matchCount = document.createElement('span');
+  matchCount.className = 'auvyq-match-count';
+  matchCount.id = 'auvyq-match-count';
+  matchCount.textContent = '0 matches';
+  previewRow.append(selectorInput, matchCount);
 
-    <div class="auvyq-instructions">
-      Click any element to lock. Press <kbd>Esc</kbd> to exit, <kbd>↑</kbd> to expand, <kbd>Enter</kbd> to save.
-    </div>
-  `;
+  const actionsRow = document.createElement('div');
+  actionsRow.className = 'auvyq-toolbar-actions';
+  const btnGroup = document.createElement('div');
+  btnGroup.className = 'auvyq-button-group';
+
+  const btnParent = document.createElement('button');
+  btnParent.type = 'button';
+  btnParent.className = 'auvyq-btn';
+  btnParent.id = 'auvyq-btn-parent';
+  btnParent.title = 'Select parent container (ArrowUp)';
+  btnParent.textContent = 'Wider ↑';
+
+  const btnChild = document.createElement('button');
+  btnChild.type = 'button';
+  btnChild.className = 'auvyq-btn';
+  btnChild.id = 'auvyq-btn-child';
+  btnChild.title = 'Select child element (ArrowDown)';
+  btnChild.textContent = 'Narrower ↓';
+
+  const btnPreview = document.createElement('button');
+  btnPreview.type = 'button';
+  btnPreview.className = 'auvyq-btn';
+  btnPreview.id = 'auvyq-btn-preview';
+  btnPreview.title = 'Preview element removal';
+  const previewText = document.createElement('span');
+  previewText.id = 'auvyq-preview-text';
+  previewText.textContent = 'Preview Hide';
+  btnPreview.appendChild(previewText);
+  btnGroup.append(btnParent, btnChild, btnPreview);
+
+  const btnSave = document.createElement('button');
+  btnSave.type = 'button';
+  btnSave.className = 'auvyq-btn auvyq-btn-primary';
+  btnSave.id = 'auvyq-btn-save';
+  btnSave.title = 'Save custom cosmetic rule';
+  btnSave.appendChild(svgIcon([['polyline', { points: '20 6 9 17 4 12' }]], 13));
+  const saveLabel = document.createElement('span');
+  saveLabel.textContent = 'Block Element';
+  btnSave.appendChild(saveLabel);
+  actionsRow.append(btnGroup, btnSave);
+
+  const instructions = document.createElement('div');
+  instructions.className = 'auvyq-instructions';
+  instructions.append(
+    document.createTextNode('Click any element to lock. Press '),
+    Object.assign(document.createElement('kbd'), { textContent: 'Esc' }),
+    document.createTextNode(' to exit, '),
+    Object.assign(document.createElement('kbd'), { textContent: '↑' }),
+    document.createTextNode(' to expand, '),
+    Object.assign(document.createElement('kbd'), { textContent: 'Enter' }),
+    document.createTextNode(' to save.')
+  );
+
+  toolbar.append(header, previewRow, actionsRow, instructions);
   shadow.appendChild(toolbar);
 
   document.documentElement.appendChild(hostDiv);
-
-  const selectorInput = shadow.getElementById('auvyq-selector-input');
-  const matchCount = shadow.getElementById('auvyq-match-count');
-  const btnCancel = shadow.getElementById('auvyq-btn-cancel');
-  const btnParent = shadow.getElementById('auvyq-btn-parent');
-  const btnChild = shadow.getElementById('auvyq-btn-child');
-  const btnPreview = shadow.getElementById('auvyq-btn-preview');
-  const previewText = shadow.getElementById('auvyq-preview-text');
-  const btnSave = shadow.getElementById('auvyq-btn-save');
 
   // 5. Intelligent Selector Generation
   function generateCssSelector(element) {
@@ -366,6 +444,14 @@
     return tag;
   }
 
+  function restorePreview() {
+    if (currentTarget && isPreviewHidden) {
+      currentTarget.style.removeProperty('display');
+    }
+    isPreviewHidden = false;
+    previewText.textContent = 'Preview Hide';
+  }
+
   // 6. Update Highlight & Toolbar
   function updateHighlight(element) {
     if (!element || FORBIDDEN_TAGS.has(element.tagName)) {
@@ -373,6 +459,9 @@
       return;
     }
 
+    if (currentTarget && currentTarget !== element) {
+      restorePreview();
+    }
     currentTarget = element;
     const rect = element.getBoundingClientRect();
 
@@ -434,6 +523,9 @@
       e.preventDefault();
       selectChild();
     } else if (e.key === 'Enter' && currentSelector) {
+      const target = e.target;
+      const insidePicker = target === hostDiv || e.composedPath().includes(hostDiv);
+      if (insidePicker) return;
       e.preventDefault();
       saveCustomRule();
     }
@@ -453,10 +545,12 @@
     if (historyIndex > 0) {
       historyIndex--;
       updateHighlight(targetHistory[historyIndex]);
-    } else if (currentTarget.firstElementChild) {
-      const child = currentTarget.firstElementChild;
-      targetHistory.unshift(child);
-      updateHighlight(child);
+      return;
+    }
+    const candidate = Array.from(currentTarget.children).find((c) => !FORBIDDEN_TAGS.has(c.tagName));
+    if (candidate) {
+      targetHistory.unshift(candidate);
+      updateHighlight(candidate);
     }
   }
 
@@ -475,10 +569,7 @@
   }
 
   function closePicker() {
-    // Restore preview state
-    if (currentTarget && isPreviewHidden) {
-      currentTarget.style.removeProperty('display');
-    }
+    restorePreview();
 
     window.removeEventListener('mousemove', onMouseMove, true);
     window.removeEventListener('click', onClick, true);
@@ -521,7 +612,7 @@
       try {
         const hideStyle = document.createElement('style');
         hideStyle.textContent = `${currentSelector} { display: none !important; }`;
-        document.head.appendChild(hideStyle);
+        (document.head || document.documentElement).appendChild(hideStyle);
       } catch {
         // Non-fatal
       }

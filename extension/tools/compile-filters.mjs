@@ -143,6 +143,7 @@ export function compileFilters(targetDir = rootDir) {
   ];
 
   const allGenericCss = [];
+  const genericByBucket = { ads: [], annoyances: [] };
   const allSpecificCosmetic = {};
   const allScriptlets = {};
 
@@ -209,7 +210,13 @@ export function compileFilters(targetDir = rootDir) {
           if (parsed) {
             totalCosmeticRules++;
             if (parsed.isGeneric) {
-              allGenericCss.push(`${parsed.selector}{display:none !important}`);
+              const ruleLine = `${parsed.selector}{display:none !important}`;
+              allGenericCss.push(ruleLine);
+              if (listCfg.outFile.includes('annoyances')) {
+                genericByBucket.annoyances.push(ruleLine);
+              } else {
+                genericByBucket.ads.push(ruleLine);
+              }
             } else {
               for (const d of parsed.domains) {
                 if (!allSpecificCosmetic[d]) allSpecificCosmetic[d] = [];
@@ -276,6 +283,11 @@ export function compileFilters(targetDir = rootDir) {
   // Deduplicate and assemble generic CSS deterministically
   const uniqueGeneric = [...new Set(allGenericCss)].sort();
   writeFileSync(path.join(targetDir, 'data', 'cosmetic', 'generic.css'), uniqueGeneric.join('\n'), 'utf8');
+  const genericBuckets = {
+    ads: [...new Set(genericByBucket.ads)].sort(),
+    annoyances: [...new Set(genericByBucket.annoyances)].sort()
+  };
+  writeFileSync(path.join(targetDir, 'data', 'cosmetic', 'generic.json'), JSON.stringify(genericBuckets, null, 2), 'utf8');
 
   // Specific cosmetic
   for (const d of Object.keys(allSpecificCosmetic)) {
@@ -304,34 +316,52 @@ export function compileFilters(targetDir = rootDir) {
     adsTrackersCount = adsTrackers.length;
   } catch { /* ignore */ }
 
+  const metaPath = path.join(targetDir, 'data', 'filter-metadata.json');
+  let prevMeta = null;
+  if (existsSync(metaPath)) {
+    try {
+      prevMeta = JSON.parse(readFileSync(metaPath, 'utf8'));
+    } catch {
+      prevMeta = null;
+    }
+  }
+
+  const statistics = {
+    totalParsedLines: totalParsed,
+    totalCompiledDnrRules: totalDnrRules + mainRulesCount + adsTrackersCount,
+    staticRulesets: {
+      'rules/easylist.json': listStats.find(s => s.outFile.includes('easylist'))?.dnrCount || 0,
+      'rules/easyprivacy.json': listStats.find(s => s.outFile.includes('easyprivacy'))?.dnrCount || 0,
+      'rules/annoyances.json': listStats.find(s => s.outFile.includes('annoyances'))?.dnrCount || 0,
+      'rules/main.json': mainRulesCount,
+      'rules/ads-trackers.json': adsTrackersCount
+    },
+    cosmeticSelectors: {
+      total: totalCosmeticRules,
+      genericUnique: uniqueGeneric.length,
+      scopedDomains: Object.keys(sortedSpecific).length
+    },
+    scriptletRules: totalScriptletRules,
+    duplicatesEliminated: totalDuplicates,
+    unsupportedSkipped: totalUnsupported,
+    unsupportedBreakdown
+  };
+
+  const forceStamp = process.argv.includes('--stamp');
+  const unchanged = !forceStamp && prevMeta !== null
+    && JSON.stringify(prevMeta.statistics) === JSON.stringify(statistics)
+    && JSON.stringify(prevMeta.sources) === JSON.stringify(sourceDigests)
+    && typeof prevMeta.compiledAt === 'string';
+
   const metadata = {
     version: '2026.11.01',
-    compiledAt: new Date().toISOString(),
+    compiledAt: unchanged ? prevMeta.compiledAt : new Date().toISOString(),
     engine: 'AUVYQ-Declarative-Compiler/3.0.0',
-    statistics: {
-      totalParsedLines: totalParsed,
-      totalCompiledDnrRules: totalDnrRules + mainRulesCount + adsTrackersCount,
-      staticRulesets: {
-        'rules/easylist.json': listStats.find(s => s.outFile.includes('easylist'))?.dnrCount || 0,
-        'rules/easyprivacy.json': listStats.find(s => s.outFile.includes('easyprivacy'))?.dnrCount || 0,
-        'rules/annoyances.json': listStats.find(s => s.outFile.includes('annoyances'))?.dnrCount || 0,
-        'rules/main.json': mainRulesCount,
-        'rules/ads-trackers.json': adsTrackersCount
-      },
-      cosmeticSelectors: {
-        total: totalCosmeticRules,
-        genericUnique: uniqueGeneric.length,
-        scopedDomains: Object.keys(sortedSpecific).length
-      },
-      scriptletRules: totalScriptletRules,
-      duplicatesEliminated: totalDuplicates,
-      unsupportedSkipped: totalUnsupported,
-      unsupportedBreakdown
-    },
+    statistics,
     sources: sourceDigests
   };
 
-  writeFileSync(path.join(targetDir, 'data', 'filter-metadata.json'), JSON.stringify(metadata, null, 2), 'utf8');
+  writeFileSync(metaPath, JSON.stringify(metadata, null, 2), 'utf8');
 
   const perListReport = listStats.map((s) => `  - ${s.outFile} (${s.files}): ${s.dnrCount} DNR rules`).join('\n');
 
@@ -476,6 +506,10 @@ function parseNetworkRule(line, ruleId) {
         resourceTypes.push(mapped);
       }
     }
+  }
+
+  if (action.type === 'redirect' && action.redirect?.transform?.queryTransform && resourceTypes.length === 0) {
+    resourceTypes.push('main_frame');
   }
 
   if (resourceTypes.length > 0) {

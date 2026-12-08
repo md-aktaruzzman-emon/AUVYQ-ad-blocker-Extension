@@ -9,10 +9,14 @@
 </head>
 <body class="auvyq-app">
   <main class="onboarding">
+    <div class="onboarding-topbar">
+      <span id="step-indicator" class="step-indicator" aria-live="polite">Step 1 of 3</span>
+      <button id="skip-onboarding" class="auvyq-button auvyq-button-ghost skip-btn" type="button">Skip setup</button>
+    </div>
     <!-- Step 1: Transparency -->
     <section class="step active" id="step-1" aria-label="Welcome">
       <div class="logo-stage">
-        <svg id="reveal-logo" width="96" height="96" role="img" aria-label="AUVYQ" viewBox="0 0 512 512" aria-hidden="true">
+        <svg id="reveal-logo" width="68" height="68" role="img" aria-label="AUVYQ" viewBox="0 0 512 512" aria-hidden="true">
         <defs>
           <linearGradient id="ob-rev-gl" gradientUnits="userSpaceOnUse" x1="88.9" y1="375.4" x2="346.4" y2="91.4">
             <stop offset="0%" stop-color="#2A17F7"/>

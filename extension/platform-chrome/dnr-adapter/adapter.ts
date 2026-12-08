@@ -19,9 +19,9 @@ export const PRIORITY_RANGES = {
   bundledStatic: { min: 1, max: 999 }
 } as const;
 
-/** Dynamic range managed by this adapter for list/hotfix packs. */
-const PACK_ID_MIN = 1000;
-const PACK_ID_MAX = 8999;
+/** Dynamic range managed by this adapter for list/hotfix packs (28,000 slots, disjoint from user custom 10000-19999). */
+const PACK_ID_MIN = 20000;
+const PACK_ID_MAX = 47999;
 
 const CHUNK_SIZE = 1000;
 
@@ -171,9 +171,10 @@ export async function applyPackDiff(
   });
 }
 
-/** Per-site pause uses a high-priority session allow rule. */
+/** Per-site pause uses the lower half (10000-10498) of session ruleset IDs. */
 export function sitePauseRuleId(host: string): number {
-  const offset = (fnv1a(`pause:${host}`) * 2) % (PRIORITY_RANGES.userSession.max - PRIORITY_RANGES.userSession.min - 4);
+  const span = Math.floor((PRIORITY_RANGES.userSession.max - PRIORITY_RANGES.userSession.min - 8) / 2);
+  const offset = (fnv1a(`pause:${host}`) * 2) % (span - (span % 2));
   return PRIORITY_RANGES.userSession.min + Math.abs(offset);
 }
 
@@ -210,10 +211,12 @@ export async function setSitePause(host: string, paused: boolean): Promise<boole
   });
 }
 
-/** Per-site threat block uses a high-priority session block rule. */
+/** Per-site threat block uses the upper half (10500-10998) of session ruleset IDs. */
 export function siteBlockRuleId(host: string): number {
-  const offset = (fnv1a(`block:${host}`) * 2) % (PRIORITY_RANGES.userSession.max - PRIORITY_RANGES.userSession.min - 4);
-  return PRIORITY_RANGES.userSession.min + Math.abs(offset);
+  const halfStart = PRIORITY_RANGES.userSession.min + 500;
+  const span = PRIORITY_RANGES.userSession.max - halfStart - 2;
+  const offset = (fnv1a(`block:${host}`) * 2) % (span - (span % 2));
+  return halfStart + Math.abs(offset);
 }
 
 export async function setSiteBlock(host: string, blocked: boolean): Promise<boolean> {

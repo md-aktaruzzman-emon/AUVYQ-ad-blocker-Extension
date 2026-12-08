@@ -248,6 +248,9 @@ export function validateRpcEnvelope(value: unknown): Valid<RpcEnvelope> {
 export function validateTabThreatState(value: unknown): Valid<TabThreatState> {
   if (!isRecord(value)) return fail('tab state: not an object');
   if (typeof value['host'] !== 'string' || value['host'].length > 253) return fail('tab state: bad host');
+  if (value['url'] !== undefined && (typeof value['url'] !== 'string' || value['url'].length > 2048 || !/^https?:\/\//i.test(value['url']))) {
+    return fail('tab state: bad url');
+  }
   const risk = validateRiskResult(value['risk']);
   if (!risk.ok) return fail(`tab state: ${risk.error}`);
   if (!['none', 'warned', 'confirmed', 'acknowledged'].includes(value['stage'] as string)) {

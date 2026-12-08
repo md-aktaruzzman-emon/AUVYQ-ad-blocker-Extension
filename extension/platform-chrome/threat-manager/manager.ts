@@ -18,7 +18,10 @@ export function validateTabState(value: unknown): TabThreatState | null {
   if (!risk.ok || typeof value['host'] !== 'string') return null;
   const stage = value['stage'];
   if (stage !== 'none' && stage !== 'warned' && stage !== 'confirmed' && stage !== 'acknowledged') return null;
-  return { host: value['host'], risk: risk.value, stage };
+  const url = typeof value['url'] === 'string' && value['url'].length <= 2048 && /^https?:\/\//i.test(value['url'])
+    ? value['url']
+    : undefined;
+  return url ? { host: value['host'], url, risk: risk.value, stage } : { host: value['host'], risk: risk.value, stage };
 }
 
 export async function getTabThreat(tabId: number): Promise<TabThreatState | null> {
@@ -69,7 +72,7 @@ export async function assessNavigation(
   url: string,
   settings: Settings,
   recordStats?: (events: { category: 'threats'; count: number }[]) => Promise<unknown>,
-  updateBadgeFn?: (settings: Settings, threat?: RiskResult) => void
+  updateBadgeFn?: (settings: Settings, threat?: RiskResult, tabId?: number) => void
 ): Promise<void> {
   if (!settings.masterEnabled || !settings.modules.heuristics) return;
   let parsed: URL;
@@ -97,13 +100,18 @@ export async function assessNavigation(
     const effectiveRisk = (risk.score >= threatThreshold && (risk.severity === 'none' || risk.severity === 'low'))
       ? { ...risk, severity: 'medium' as const }
       : risk;
-    await setTabThreat(tabId, { host, risk: effectiveRisk, stage: previous?.stage ?? 'none' });
+    await setTabThreat(tabId, {
+      host,
+      url: parsed.href.slice(0, 2048),
+      risk: effectiveRisk,
+      stage: previous?.stage ?? 'none'
+    });
     await logThreat(host, effectiveRisk, 'warned', recordStats).catch(() => undefined);
     await chrome.tabs.sendMessage(tabId, { v: 1, type: 'AUVYQ_SHOW_THREAT', risk: effectiveRisk, host }).catch(() => undefined);
-    if (updateBadgeFn) updateBadgeFn(settings, effectiveRisk);
+    if (updateBadgeFn) updateBadgeFn(settings, effectiveRisk, tabId);
   } else if (previous !== null) {
     await setTabThreat(tabId, null);
-    if (updateBadgeFn) updateBadgeFn(settings);
+    if (updateBadgeFn) updateBadgeFn(settings, undefined, tabId);
   }
 }
 
@@ -122,11 +130,8 @@ export async function handleThreatAction(
       await setTabThreat(tabId, null);
       await chrome.tabs.update(tabId, { url: 'about:blank' }).catch(() => undefined);
     } else if (action === 'continue') {
-      const nextStage = state.risk.severity === 'malicious' ? 'confirmed' : (state.stage === 'none' ? 'warned' : 'confirmed');
-      await setTabThreat(tabId, { ...state, stage: nextStage });
-      if (nextStage === 'confirmed') {
-        await logThreat(state.host, state.risk, 'continued', recordStats);
-      }
+      await setTabThreat(tabId, { ...state, stage: 'confirmed' });
+      await logThreat(state.host, state.risk, 'continued', recordStats);
     } else if (action === 'allowlist') {
       if (allowlistFn) {
         await allowlistFn(state.host).catch(() => undefined);
@@ -152,7 +157,7 @@ export async function checkLoginForms(
   tabId: number | undefined,
   settings: Settings,
   recordStats?: (events: { category: 'threats'; count: number }[]) => Promise<unknown>,
-  updateBadgeFn?: (settings: Settings, threat?: RiskResult) => void
+  updateBadgeFn?: (settings: Settings, threat?: RiskResult, tabId?: number) => void
 ): Promise<{ risk: RiskResult }> {
   if (tabId === undefined) {
     return { risk: { score: 0, severity: 'none', reasons: [], confidence: 0 } };
@@ -164,6 +169,10 @@ export async function checkLoginForms(
   if (isSitePaused(settings, pageHost) || isSiteAllowlisted(settings, pageHost)) {
     return { risk: { score: 0, severity: 'none', reasons: [], confidence: 0.5 } };
   }
+  const previous = await getTabThreat(tabId);
+  if (previous && previous.host === pageHost && (previous.stage === 'confirmed' || previous.stage === 'acknowledged')) {
+    return { risk: { score: 0, severity: 'none', reasons: [], confidence: 0.5 } };
+  }
   const parsedForms = forms.slice(0, 20).map((form) => {
     if (!isRecord(form)) return { actionOrigin: '', hasPasswordField: false };
     return {
@@ -172,18 +181,22 @@ export async function checkLoginForms(
     };
   });
   const risk = assessThreat({
-    hostname: hostOfUrl(pageOrigin),
+    hostname: pageHost,
     url: pageOrigin,
     pageOrigin,
     loginForms: parsedForms
   });
   if (risk.severity === 'high' || risk.severity === 'malicious') {
-    const host = hostOfUrl(pageOrigin);
-    const previous = await getTabThreat(tabId);
-    await setTabThreat(tabId, { host, risk, stage: previous?.stage ?? 'none' });
-    await chrome.tabs.sendMessage(tabId, { v: 1, type: 'AUVYQ_SHOW_THREAT', risk, host }).catch(() => undefined);
-    await logThreat(host, risk, 'warned', recordStats).catch(() => undefined);
-    if (updateBadgeFn) updateBadgeFn(settings, risk);
+    const safeUrl = /^https?:\/\//i.test(pageOrigin) ? pageOrigin.slice(0, 2048) : undefined;
+    await setTabThreat(tabId, {
+      host: pageHost,
+      ...(safeUrl ? { url: safeUrl } : {}),
+      risk,
+      stage: previous?.stage ?? 'none'
+    });
+    await chrome.tabs.sendMessage(tabId, { v: 1, type: 'AUVYQ_SHOW_THREAT', risk, host: pageHost }).catch(() => undefined);
+    await logThreat(pageHost, risk, 'warned', recordStats).catch(() => undefined);
+    if (updateBadgeFn) updateBadgeFn(settings, risk, tabId);
   }
   return { risk };
 }

@@ -28,6 +28,20 @@ const PRESETS = [
 
 let selectedPreset = 'balanced';
 
+function applyTheme(theme) {
+  const target = theme || 'system';
+  const resolved = target === 'system'
+    ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+    : target;
+  document.documentElement.setAttribute('data-theme', resolved);
+}
+
+try {
+  chrome?.storage?.local?.get?.('settings', (res) => applyTheme(res?.settings?.theme));
+} catch {
+  applyTheme('system');
+}
+
 function showStep(number) {
   document.querySelectorAll('.step').forEach((step) => step.classList.remove('active'));
   const step = document.getElementById(`step-${number}`);
@@ -35,19 +49,62 @@ function showStep(number) {
   document.querySelectorAll('.progress .dot').forEach((dot, index) => {
     dot.classList.toggle('active', index === number - 1);
   });
+  const indicator = document.getElementById('step-indicator');
+  if (indicator) indicator.textContent = `Step ${number} of 3`;
 }
+
+document.getElementById('skip-onboarding')?.addEventListener('click', async () => {
+  try {
+    await rpc('SET_ONBOARDING_DONE', { done: true });
+  } catch {
+    // non-fatal
+  }
+  try {
+    await chrome.tabs.create({ url: chrome.runtime.getURL('ui/dashboard/dashboard.html') });
+  } catch {
+    // fallback if closed
+  }
+  window.close();
+});
 
 document.querySelectorAll('[data-next]').forEach((button) => {
   button.addEventListener('click', () => showStep(Number(button.dataset.next)));
 });
 
-const PRESET_ICONS = {
-  basic: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
-  balanced: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>',
-  strong: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
-  maximum: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>',
-  expert: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>'
-};
+function buildPresetSvg(key) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('width', '20');
+  svg.setAttribute('height', '20');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  const add = (tag, attrs) => {
+    const el = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    svg.appendChild(el);
+  };
+  if (key === 'basic') {
+    add('polygon', { points: '13 2 3 14 12 14 11 22 21 10 12 10 13 2' });
+  } else if (key === 'strong') {
+    add('rect', { x: '3', y: '11', width: '18', height: '11', rx: '2', ry: '2' });
+    add('path', { d: 'M7 11V7a5 5 0 0 1 10 0v4' });
+  } else if (key === 'maximum') {
+    add('path', { d: 'M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24' });
+    add('line', { x1: '1', y1: '1', x2: '23', y2: '23' });
+  } else if (key === 'expert') {
+    add('polyline', { points: '4 17 10 11 4 5' });
+    add('line', { x1: '12', y1: '19', x2: '20', y2: '19' });
+  } else {
+    add('path', { d: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' });
+    add('polyline', { points: '9 12 11 14 15 10' });
+  }
+  return svg;
+}
 
 function selectPreset(key) {
   selectedPreset = key;
@@ -76,7 +133,7 @@ for (const preset of PRESETS) {
   // Icon wrap
   const iconWrap = document.createElement('div');
   iconWrap.className = `preset-icon-wrap preset-icon-${preset.key}`;
-  iconWrap.innerHTML = PRESET_ICONS[preset.key] || PRESET_ICONS.balanced;
+  iconWrap.appendChild(buildPresetSvg(preset.key));
   option.appendChild(iconWrap);
 
   // Content body
@@ -94,7 +151,10 @@ for (const preset of PRESETS) {
   if (preset.recommended) {
     const rec = document.createElement('span');
     rec.className = 'preset-badge-recommended';
-    rec.innerHTML = '<span class="badge-dot"></span>Recommended';
+    const recDot = document.createElement('span');
+    recDot.className = 'badge-dot';
+    rec.appendChild(recDot);
+    rec.appendChild(document.createTextNode('Recommended'));
     titleRow.appendChild(rec);
   }
   content.appendChild(titleRow);
@@ -108,7 +168,9 @@ for (const preset of PRESETS) {
   // Radio indicator
   const radio = document.createElement('div');
   radio.className = 'preset-radio-indicator';
-  radio.innerHTML = '<span class="preset-radio-inner"></span>';
+  const radioInner = document.createElement('span');
+  radioInner.className = 'preset-radio-inner';
+  radio.appendChild(radioInner);
   option.appendChild(radio);
 
   option.addEventListener('click', () => {

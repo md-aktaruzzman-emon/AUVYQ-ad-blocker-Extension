@@ -4,7 +4,7 @@
  * and crash-resilient dynamic rule pack activation.
  */
 import { createLogger, configureLogging } from '../../core/logging/logger.js';
-import { loadSettings, saveSettings } from '../../core/storage/settings.js';
+import { loadSettings, saveSettings, isSitePaused } from '../../core/storage/settings.js';
 import { STORAGE_KEYS, defaultSettings } from '../../core/storage/schema.js';
 import { validateSettings, isRecord, isFiniteNumber } from '../../core/validation/schemas.js';
 import { compileRulesDetailed } from '../../core/rule-compiler/compiler.js';
@@ -67,6 +67,42 @@ export function resetLifecycleForTesting(): void {
  * (e.g. 5 tabs opening simultaneously on browser startup) trigger initialization
  * exactly once without duplicate runs or race conditions.
  */
+async function syncFastBypassCache(settings: Settings): Promise<void> {
+  try {
+    const now = Date.now();
+    const pausedHosts = Object.entries(settings.perSite || {})
+      .filter(([, entry]) => entry?.paused === true && (typeof entry.pausedUntil !== 'number' || now < entry.pausedUntil))
+      .map(([site]) => site.toLowerCase());
+    await chrome.storage?.local?.set?.({
+      [STORAGE_KEYS.cosmeticBypass]: {
+        masterEnabled: settings.masterEnabled,
+        cosmeticEnabled: settings.modules.ads || settings.modules.annoyances === true,
+        pausedHosts
+      }
+    });
+  } catch {
+    // non-fatal in test mocks
+  }
+}
+
+async function rehydratePackRuleCategories(): Promise<void> {
+  try {
+    const res = await chrome.storage.local.get(STORAGE_KEYS.packRuleCategories);
+    const entries = res[STORAGE_KEYS.packRuleCategories];
+    if (!Array.isArray(entries)) return;
+    const map = new Map<number, 'ads' | 'trackers' | 'params'>();
+    for (const pair of entries) {
+      if (Array.isArray(pair) && typeof pair[0] === 'number' &&
+          (pair[1] === 'ads' || pair[1] === 'trackers' || pair[1] === 'params')) {
+        map.set(pair[0], pair[1]);
+      }
+    }
+    registerPackRuleCategories(map);
+  } catch {
+    // non-fatal
+  }
+}
+
 export async function ensureInitialized(): Promise<Settings> {
   if (lifecyclePromise === null) {
     lifecyclePromise = (async () => {
@@ -76,15 +112,16 @@ export async function ensureInitialized(): Promise<Settings> {
       await chrome.declarativeNetRequest?.setExtensionActionOptions?.({ displayActionCountAsBadgeText: true }).catch?.(() => undefined);
       await syncNetworkBlocking(cachedSettings.masterEnabled, cachedSettings);
 
-      // Re-populate session DNR rules for paused sites (session rules are cleared on browser restart)
+      // Re-populate session DNR rules for active paused sites (session rules are cleared on browser restart)
       if (cachedSettings.perSite) {
-        for (const [site, entry] of Object.entries(cachedSettings.perSite)) {
-          if (entry && entry.paused) {
+        for (const site of Object.keys(cachedSettings.perSite)) {
+          if (isSitePaused(cachedSettings, site)) {
             void setSitePause(site, true).catch(() => undefined);
           }
         }
       }
       void activateDefaultPackIfNeeded();
+      await syncFastBypassCache(cachedSettings);
       void updateBadge(cachedSettings);
     })().catch(async (error) => {
       lifecyclePromise = null;
@@ -102,6 +139,7 @@ export async function updateSettings(next: Settings): Promise<void> {
   await saveSettings(next);
   cachedSettings = next;
   invalidateCosmeticCaches();
+  await syncFastBypassCache(next);
 }
 
 /** Idempotently registers all MV3 alarms. */
@@ -258,7 +296,10 @@ export async function activatePackFromListText(
     }
     registerPackRuleCategories(categories);
 
-    await chrome.storage.local.set({ [STORAGE_KEYS.pack]: pack });
+    await chrome.storage.local.set({
+      [STORAGE_KEYS.pack]: pack,
+      [STORAGE_KEYS.packRuleCategories]: Array.from(categories.entries())
+    });
     invalidateCosmeticCaches();
     log.info(`pack applied: +${report.added} -${report.removed}, demoted ${quota.stats.demotedToCosmetic}, dropped ${quota.dropped}`);
     return { activated: true, stats: pack.stats };
@@ -278,7 +319,10 @@ export async function activateDefaultPackIfNeeded(): Promise<void> {
   try {
     const result = await chrome.storage.local.get(STORAGE_KEYS.pack);
     const pack = result[STORAGE_KEYS.pack];
-    if (isRecord(pack) && isFiniteNumber(pack['version'])) return;
+    if (isRecord(pack) && isFiniteNumber(pack['version'])) {
+      await rehydratePackRuleCategories();
+      return;
+    }
     const response = await fetch(chrome.runtime.getURL(DEFAULT_LIST_URL));
     if (!response.ok) throw new Error(`fetch failed: ${response.status}`);
     const text = await response.text();

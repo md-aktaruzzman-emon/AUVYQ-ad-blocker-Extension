@@ -221,8 +221,39 @@
     window.addEventListener('pagehide', () => tamperObserver.disconnect(), { once: true });
   }
 
-  // Synchronously inject builtin cosmetic CSS to prevent first-paint ad flashes
-  tryInjectBuiltin();
+  // Check local bypass cache first so paused/disabled sites do not flash hidden elements
+  let initialBypassCheckDone = false;
+  let authoritativeRpcEnabled = false;
+  function maybeStartBuiltin(bypass) {
+    if (initialBypassCheckDone || authoritativeRpcEnabled) return;
+    initialBypassCheckDone = true;
+    const pausedHosts = Array.isArray(bypass?.pausedHosts) ? bypass.pausedHosts : [];
+    const normalizedHost = host.toLowerCase().replace(/\.$/, '');
+    const isLocallyBypassed = bypass && (
+      bypass.masterEnabled === false ||
+      bypass.cosmeticEnabled === false ||
+      pausedHosts.includes(normalizedHost)
+    );
+    if (isLocallyBypassed) {
+      removeStyles();
+      return;
+    }
+    tryInjectBuiltin();
+  }
+
+  try {
+    if (typeof chrome !== 'undefined' && chrome.storage?.local?.get) {
+      chrome.storage.local.get('auvyq_cosmetic_bypass', (res) => {
+        if (!isProtectionActive) return;
+        maybeStartBuiltin(res?.auvyq_cosmetic_bypass);
+      });
+    } else {
+      tryInjectBuiltin();
+    }
+  } catch {
+    tryInjectBuiltin();
+  }
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', setupStyleTamperDefense, { once: true });
   } else {
@@ -440,6 +471,8 @@
       return;
     }
 
+    authoritativeRpcEnabled = true;
+    isProtectionActive = true;
     tryInjectBuiltin();
     injectPackCss(data && typeof data.css === 'string' ? data.css : '');
 

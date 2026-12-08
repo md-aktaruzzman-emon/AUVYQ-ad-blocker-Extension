@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AUVYQ — Security Warning</title>
+  <link rel="stylesheet" href="../tokens.css" />
+  <link rel="stylesheet" href="../motion.css" />
+  <link rel="stylesheet" href="warning.css" />
+</head>
+<body class="auvyq-app">
+  <main class="warning-shell">
+    <section class="auvyq-card warning-card" aria-labelledby="tw-title">
+      <div class="warning-head">
+        <div class="warning-icon-wrap" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+        </div>
+        <div>
+          <span id="tw-badge" class="auvyq-pill auvyq-pill-threat">Threat Detected</span>
+          <h1 id="tw-title" class="warning-title">Suspicious Destination Blocked for Review</h1>
+        </div>
+      </div>
+
+      <p id="tw-host" class="warning-host">Unknown host</p>
+      <p id="tw-desc" class="warning-desc">AUVYQ evaluated this page locally on your device. Review the detected signals below before deciding how to proceed.</p>
+
+      <div class="signals-box">
+        <h2 class="signals-heading">Detection Signals</h2>
+        <ul id="tw-signals" class="signals-list" aria-live="polite"></ul>
+      </div>
+
+      <div id="tw-confirm-box" class="confirm-box" hidden>
+        <label class="confirm-label" for="tw-confirm-input">Confirmed threat: type <strong>CONTINUE</strong> to proceed for this session</label>
+        <input id="tw-confirm-input" class="auvyq-input" type="text" autocomplete="off" placeholder="CONTINUE" />
+      </div>
+
+      <p id="tw-status" class="warning-status" role="status" aria-live="polite"></p>
+
+      <div class="warning-actions">
+        <button id="tw-leave" class="auvyq-button auvyq-button-primary" type="button">Leave Site (Recommended)</button>
+        <button id="tw-block" class="auvyq-button auvyq-button-danger" type="button">Block This Site</button>
+        <button id="tw-continue" class="auvyq-button auvyq-button-secondary" type="button">Continue for Session</button>
+        <button id="tw-allowlist" class="auvyq-button auvyq-button-secondary" type="button">Always Allow Domain</button>
+        <button id="tw-report" class="auvyq-button auvyq-button-ghost" type="button">Report False Positive</button>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="warning.js"></script>
+</body>
+</html>

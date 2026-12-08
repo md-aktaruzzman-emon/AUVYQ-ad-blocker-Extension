@@ -29,12 +29,28 @@ export type SettingsPatch = Partial<Omit<Settings, 'modules' | 'fpShields'>> & {
 
 /** Applies a validated partial patch; returns the next settings value with derived preset. */
 export function applyPatch(current: Settings, patch: SettingsPatch): Settings {
-  const next: Settings = { ...current, modules: { ...current.modules }, fpShields: { ...current.fpShields } };
+  const next: Settings = { ...current, modules: { ...current.modules }, fpShields: { ...current.fpShields }, perSite: { ...current.perSite } };
   if (typeof patch.masterEnabled === 'boolean') next.masterEnabled = patch.masterEnabled;
+  if (typeof patch.autoDeclineCookies === 'boolean') next.autoDeclineCookies = patch.autoDeclineCookies;
   if (typeof patch.telemetryOptIn === 'boolean') next.telemetryOptIn = patch.telemetryOptIn;
   if (typeof patch.developerMode === 'boolean') next.developerMode = patch.developerMode;
   if (patch.logRetentionDays === 7 || patch.logRetentionDays === 30) next.logRetentionDays = patch.logRetentionDays;
   if (patch.theme === 'system' || patch.theme === 'dark' || patch.theme === 'light') next.theme = patch.theme;
+
+  if (patch.perSite !== undefined) {
+    for (const [rawHost, sitePatch] of Object.entries(patch.perSite)) {
+      const host = normalizeHostname(rawHost);
+      if (host.length === 0) continue;
+      if (!sitePatch) continue;
+      const existing = next.perSite[host] ?? { paused: false, allowlist: [] };
+      const updated = { ...existing };
+      if (typeof sitePatch.paused === 'boolean') updated.paused = sitePatch.paused;
+      if (Array.isArray(sitePatch.allowlist)) updated.allowlist = sitePatch.allowlist.slice(0, 32);
+      if (sitePatch.pausedUntil === null || typeof sitePatch.pausedUntil === 'number') updated.pausedUntil = sitePatch.pausedUntil;
+      if (typeof sitePatch.disableCookieAssistant === 'boolean') updated.disableCookieAssistant = sitePatch.disableCookieAssistant;
+      next.perSite[host] = updated;
+    }
+  }
 
   let modulesChanged = false;
   if (patch.modules !== undefined) {

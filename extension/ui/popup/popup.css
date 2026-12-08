@@ -1,10 +1,8 @@
 /**
  * AUVYQ Modern Popup Stylesheet
- * Optimized for 365px width, responsive layout, sub-600px height.
+ * Optimized for 365px width, zero-scroll compact layout under Chrome's 600px clamp.
  * Full token integration with WCAG 2.2 AA compliant contrast.
  */
-
-@import url('../tokens.css');
 
 html, body {
   margin: 0;
@@ -44,10 +42,10 @@ html, body {
 }
 
 .popup-shell {
-  padding: 14px 16px;
+  padding: 10px 14px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   width: 100%;
 }
 
@@ -63,7 +61,7 @@ html, body {
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--auvyq-border);
   border-radius: var(--radius-lg);
-  padding: 8px 12px;
+  padding: 6px 10px;
   box-shadow: var(--auvyq-shadow-sm);
 }
 
@@ -131,36 +129,60 @@ html, body {
 [data-theme="light"] .theme-icon-dark { display: none; }
 
 /* ---------------------------------------------------------------------------
- * Hero Section
+ * Hero Section (Compact zero-scroll status strip)
  * ------------------------------------------------------------------------ */
 .hero {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto auto;
   align-items: center;
-  padding: 12px 10px 8px;
+  column-gap: 12px;
+  row-gap: 3px;
+  padding: 10px 12px;
   position: relative;
+  background: var(--auvyq-surface-primary);
+  border: 1px solid var(--auvyq-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--auvyq-shadow-sm);
 }
 
 .auvyq-shield-stage {
+  grid-row: 1 / 3;
   position: relative;
-  width: 90px;
-  height: 90px;
+  width: 52px;
+  height: 52px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 8px;
+  margin-bottom: 0;
+}
+
+.auvyq-shield-stage .auvyq-shield {
+  width: 50px;
+  height: 50px;
 }
 
 .hero-status-row {
-  margin-bottom: 4px;
+  grid-column: 2;
+  grid-row: 1;
+  margin-bottom: 0;
+  align-self: end;
 }
 
 .hero-text {
-  font-size: 14px;
+  grid-column: 2;
+  grid-row: 2;
+  font-size: 13.5px;
   font-weight: var(--font-bold);
   color: var(--auvyq-text-primary);
-  margin: 0 0 10px 0;
-  text-align: center;
+  margin: 0;
+  text-align: left;
+  align-self: start;
+}
+
+.hero .auvyq-switch {
+  grid-column: 3;
+  grid-row: 1 / 3;
 }
 
 /* Master Switch (Large, prominent) */
@@ -346,11 +368,12 @@ html, body {
 }
 
 .stat-number {
-  font-size: 20px;
+  font-size: 19px;
   font-weight: var(--font-extrabold);
+  font-variant-numeric: tabular-nums;
   line-height: var(--leading-none);
   color: var(--auvyq-text-primary);
-  margin-bottom: 4px;
+  margin-bottom: 3px;
 }
 
 .stat-label {
@@ -371,7 +394,7 @@ html, body {
   background: var(--auvyq-surface-primary);
   border: 1px solid var(--auvyq-border);
   border-radius: var(--radius-lg);
-  padding: 10px 12px;
+  padding: 9px 11px;
   box-shadow: var(--auvyq-shadow-sm);
 }
 
@@ -379,13 +402,13 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
-  padding-bottom: 6px;
+  margin-bottom: 7px;
+  padding-bottom: 5px;
   border-bottom: 1px solid var(--auvyq-border-subtle);
 }
 
 .quick-controls-title {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: var(--font-bold);
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -399,8 +422,8 @@ html, body {
 }
 
 .quick-toggle-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -408,7 +431,11 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
+  padding: 6px 8px;
+  background: var(--auvyq-surface-secondary);
+  border: 1px solid var(--auvyq-border-subtle);
+  border-radius: var(--radius-md);
 }
 
 .quick-toggle-label {
@@ -418,14 +445,17 @@ html, body {
 }
 
 .quick-toggle-name {
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: var(--font-semibold);
   color: var(--auvyq-text-primary);
 }
 
 .quick-toggle-desc {
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--auvyq-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Small Switches */
@@ -468,8 +498,17 @@ html, body {
 .popup-footer {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-top: 4px;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.popup-error-banner {
+  font-size: 11.5px;
+  color: var(--auvyq-danger);
+  background: var(--auvyq-danger-soft);
+  border: 1px solid var(--auvyq-danger);
+  border-radius: var(--radius-sm);
+  padding: 5px 8px;
 }
 
 .dashboard-link {

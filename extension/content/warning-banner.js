@@ -87,6 +87,29 @@
     '@media (prefers-reduced-motion: reduce){.banner{transition-duration:.01ms}.banner.shake{animation-duration:.01ms}}'
   ].join('\n');
 
+  function buildWarningTriangleSvg(document_) {
+    const svg = document_.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', '14');
+    svg.setAttribute('height', '14');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', '#F59E0B');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document_.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z');
+    const line1 = document_.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line1.setAttribute('x1', '12'); line1.setAttribute('y1', '9'); line1.setAttribute('x2', '12'); line1.setAttribute('y2', '13');
+    const line2 = document_.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line2.setAttribute('x1', '12'); line2.setAttribute('y1', '17'); line2.setAttribute('x2', '12.01'); line2.setAttribute('y2', '17');
+    svg.appendChild(path);
+    svg.appendChild(line1);
+    svg.appendChild(line2);
+    return svg;
+  }
+
   function buildShieldSvg(document_) {
     const svg = document_.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 512 512');
@@ -198,7 +221,6 @@
     leave.className = 'leave';
     leave.textContent = 'Leave site (Recommended)';
     leave.addEventListener('click', () => {
-      rpc('THREAT_ACTION', { action: 'leave' }).catch(() => undefined);
       window.location.href = 'about:blank';
     });
 
@@ -206,10 +228,11 @@
     block.className = 'block';
     block.textContent = 'Block this site';
     block.addEventListener('click', () => {
-      rpc('THREAT_ACTION', { action: 'block' }).catch(() => undefined);
-      note.textContent = 'Site permanently blocked. Reloading to leave...';
+      note.textContent = 'Opening security review to confirm site block...';
       block.disabled = true;
-      setTimeout(() => { window.location.href = 'about:blank'; }, 500);
+      rpc('OPEN_THREAT_INTERSTITIAL', { intent: 'block' }).catch(() => {
+        window.location.href = 'about:blank';
+      });
     });
 
     const optionsBtn = document.createElement('button');
@@ -262,7 +285,10 @@
     for (const r of reasonList) {
       const pill = document.createElement('div');
       pill.className = 'signal-pill';
-      pill.textContent = `⚠️ ${safeText(r, 160)}`;
+      pill.appendChild(buildWarningTriangleSvg(document));
+      const labelSpan = document.createElement('span');
+      labelSpan.textContent = safeText(r, 160);
+      pill.appendChild(labelSpan);
       section.appendChild(pill);
     }
     card.appendChild(section);
@@ -275,22 +301,17 @@
     reportBtn.className = 'ghost';
     reportBtn.textContent = 'Report False Positive';
     reportBtn.addEventListener('click', () => {
-      rpc('THREAT_ACTION', { action: 'report_false_positive' }).catch(() => undefined);
-      reportBtn.textContent = 'Reported! Bypassing...';
+      reportBtn.textContent = 'Opening review...';
       reportBtn.disabled = true;
-      setTimeout(() => {
-        modal.remove();
-        removeBanner();
-      }, 700);
+      rpc('OPEN_THREAT_INTERSTITIAL', { intent: 'report_false_positive' }).catch(() => undefined);
     });
 
     const allowlistBtn = document.createElement('button');
     allowlistBtn.className = 'ghost';
     allowlistBtn.textContent = 'Always Allow Domain';
     allowlistBtn.addEventListener('click', () => {
-      rpc('THREAT_ACTION', { action: 'allowlist' }).catch(() => undefined);
-      modal.remove();
-      removeBanner();
+      allowlistBtn.disabled = true;
+      rpc('OPEN_THREAT_INTERSTITIAL', { intent: 'allowlist' }).catch(() => undefined);
     });
 
     const continueBtn = document.createElement('button');
@@ -302,7 +323,7 @@
         showTypedConfirmation(shadow, banner, bannerNote);
         return;
       }
-      rpc('THREAT_ACTION', { action: 'continue' }).catch(() => undefined);
+      rpc('OPEN_THREAT_INTERSTITIAL', { intent: 'continue' }).catch(() => undefined);
       modal.remove();
       removeBanner();
     });
@@ -354,7 +375,7 @@
     });
     confirm.addEventListener('click', () => {
       if (input.value !== 'CONTINUE') return;
-      rpc('THREAT_ACTION', { action: 'continue' }).catch(() => undefined);
+      rpc('OPEN_THREAT_INTERSTITIAL', { intent: 'continue' }).catch(() => undefined);
       modal.remove();
       removeBanner();
     });

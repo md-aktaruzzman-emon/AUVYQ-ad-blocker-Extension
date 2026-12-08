@@ -162,33 +162,51 @@
     }
   }
 
-  // Initial check
-  evaluateConsent();
+  function startConsentAssistant() {
+    evaluateConsent();
 
-  // MutationObserver for late-injected banners
-  if (!handled && typeof MutationObserver !== 'undefined') {
-    let timeoutId = null;
-    const observer = new MutationObserver(() => {
-      if (handled) {
-        observer.disconnect();
-        return;
-      }
-      if (timeoutId) clearTimeout(timeoutId);
-      timeoutId = setTimeout(() => {
-        evaluateConsent();
-        if (handled) observer.disconnect();
-      }, 250);
-    });
-
-    try {
-      observer.observe(document.body || document.documentElement, {
-        childList: true,
-        subtree: true
+    // MutationObserver for late-injected banners
+    if (!handled && typeof MutationObserver !== 'undefined') {
+      let timeoutId = null;
+      const observer = new MutationObserver(() => {
+        if (handled) {
+          observer.disconnect();
+          return;
+        }
+        if (timeoutId) clearTimeout(timeoutId);
+        timeoutId = setTimeout(() => {
+          evaluateConsent();
+          if (handled) observer.disconnect();
+        }, 250);
       });
-      // Safety disconnect after 8 seconds to free observer resources
-      setTimeout(() => observer.disconnect(), 8000);
-    } catch {
-      // non-fatal
+
+      try {
+        observer.observe(document.body || document.documentElement, {
+          childList: true,
+          subtree: true
+        });
+        // Safety disconnect after 8 seconds to free observer resources
+        setTimeout(() => observer.disconnect(), 8000);
+      } catch {
+        // non-fatal
+      }
     }
+  }
+
+  // Respect per-site pause, annoyances module, and disableCookieAssistant settings
+  try {
+    const reqId = `ca-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    chrome.runtime.sendMessage({
+      v: 1,
+      type: 'GET_CONSENT_CONFIG',
+      requestId: reqId,
+      payload: { host: location.hostname || '' }
+    }).then((response) => {
+      if (response && response.success === true && response.data && response.data.enabled === true) {
+        startConsentAssistant();
+      }
+    }).catch(() => undefined);
+  } catch {
+    // non-fatal when extension runtime is unavailable
   }
 })();

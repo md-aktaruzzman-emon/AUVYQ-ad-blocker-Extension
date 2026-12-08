@@ -177,6 +177,8 @@
   --auvyq-primary:        #6366F1;
   --auvyq-primary-hover:  #4F46E5;
   --auvyq-primary-active: #4338CA;
+  --auvyq-btn-primary-bg: #4F46E5; /* >= 4.5:1 with #FFFFFF text */
+  --auvyq-btn-danger-bg:  #DC2626; /* >= 4.5:1 with #FFFFFF text */
   --auvyq-primary-soft:   rgba(99, 102, 241, 0.15);
   --auvyq-text-accent:    #818CF8;
   --auvyq-indigo:         #6366F1;
@@ -186,14 +188,14 @@
   /* Toggle Switch Off */
   --auvyq-toggle-off: #334155;
 
-  /* Status Colors */
-  --auvyq-protected:      #10B981; /* Emerald */
+  /* Status Colors (WCAG 2.2 AA >= 4.5:1 on #111827 & soft fills) */
+  --auvyq-protected:      #34D399; /* Emerald 400 (9.1:1 on dark surface) */
   --auvyq-protected-soft: rgba(16, 185, 129, 0.14);
-  --auvyq-warning:         #F59E0B; /* Amber */
+  --auvyq-warning:         #FBBF24; /* Amber 400 */
   --auvyq-warning-soft:    rgba(245, 158, 11, 0.14);
-  --auvyq-danger:          #EF4444; /* Rose */
+  --auvyq-danger:          #F87171; /* Red 400 (5.97:1 on #111827) */
   --auvyq-danger-soft:     rgba(239, 68, 68, 0.14);
-  --auvyq-info:            #06B6D4; /* Cyan */
+  --auvyq-info:            #22D3EE; /* Cyan 400 */
   --auvyq-info-soft:       rgba(6, 182, 212, 0.14);
 
   /* Typography Colors (WCAG 2.2 AA compliant against #070B14 and #111827) */
@@ -265,23 +267,25 @@
   --auvyq-primary:        #4F46E5; /* Indigo 600 */
   --auvyq-primary-hover:  #4338CA;
   --auvyq-primary-active: #3730A3;
+  --auvyq-btn-primary-bg: #4F46E5;
+  --auvyq-btn-danger-bg:  #DC2626;
   --auvyq-primary-soft:   rgba(79, 70, 229, 0.10);
   --auvyq-text-accent:    #4F46E5;
   --auvyq-indigo:         #4F46E5;
-  --auvyq-blue:           #2563EB;
-  --auvyq-cyan:           #0284C7;
+  --auvyq-blue:           #1D4ED8;
+  --auvyq-cyan:           #075985;
 
   /* Toggle Switch Off */
   --auvyq-toggle-off: #CBD5E1;
 
-  /* Status Colors */
-  --auvyq-protected:      #059669; /* Emerald 600 (4.5:1 on white) */
+  /* Status Colors (WCAG 2.2 AA >= 4.5:1 on #FFFFFF, #F8FAFC, and -soft fills) */
+  --auvyq-protected:      #065F46; /* Emerald 800 (6.89:1+ on white & soft) */
   --auvyq-protected-soft: rgba(5, 150, 105, 0.12);
-  --auvyq-warning:         #D97706; /* Amber 600 (4.5:1 on white) */
+  --auvyq-warning:         #92400E; /* Amber 800 (6.47:1+ on white & soft) */
   --auvyq-warning-soft:    rgba(217, 119, 6, 0.12);
-  --auvyq-danger:          #DC2626; /* Rose 600 (4.7:1 on white) */
+  --auvyq-danger:          #B91C1C; /* Red 700 (5.92:1+ on white & soft) */
   --auvyq-danger-soft:     rgba(220, 38, 38, 0.12);
-  --auvyq-info:            #0284C7; /* Cyan/Sky 600 (4.5:1 on white) */
+  --auvyq-info:            #075985; /* Sky 800 (6.84:1+ on white & soft) */
   --auvyq-info-soft:       rgba(2, 132, 199, 0.12);
 
   /* Typography Colors (WCAG 2.2 AA compliant against #FFFFFF and #F8FAFC) */
@@ -368,7 +372,7 @@
 }
 
 .auvyq-btn-primary {
-  background: var(--auvyq-primary);
+  background: var(--auvyq-btn-primary-bg);
   color: #FFFFFF;
   box-shadow: 0 2px 8px var(--auvyq-primary-soft);
 }
@@ -395,7 +399,7 @@
 }
 
 .auvyq-btn-danger {
-  background: var(--auvyq-danger);
+  background: var(--auvyq-btn-danger-bg);
   color: #FFFFFF;
 }
 .auvyq-btn-danger:hover:not(:disabled) {
@@ -524,9 +528,9 @@
   border: 1px solid var(--auvyq-protected);
 }
 .privacy-grade-badge.grade-B {
-  background: rgba(59, 130, 246, 0.15);
-  color: #3B82F6;
-  border: 1px solid #3B82F6;
+  background: var(--auvyq-info-soft);
+  color: var(--auvyq-info);
+  border: 1px solid var(--auvyq-info);
 }
 .privacy-grade-badge.grade-C {
   background: var(--auvyq-warning-soft);

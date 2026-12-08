@@ -21,8 +21,8 @@ import { classifyRuleSafety, protectUserRules, SAFE_DYNAMIC_CAPACITY, UNSAFE_DYN
 export const USER_RULE_ID_MIN = 10000;
 export const USER_RULE_ID_MAX = 19999;
 export const DYNAMIC_RULE_ID_MIN = 20000;
-export const DYNAMIC_RULE_ID_MAX = 28999;
-export const SESSION_RULE_ID_MIN = 30000;
+export const DYNAMIC_RULE_ID_MAX = 47999;
+export const SESSION_RULE_ID_MIN = 10000;
 export const MASTER_ALLOW_RULE_ID = 30000;
 
 export interface UserFilterRule {

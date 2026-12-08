@@ -252,6 +252,7 @@ describe('Scriptlet Engine Dispatch Resolution', () => {
 
   it('throws an error if pack rules count exceeds the available pack ID range', async () => {
     const { assignPackIds } = await import('../platform-chrome/dnr-adapter/adapter.js');
+    const { SAFE_DYNAMIC_CAPACITY } = await import('../core/quota-manager/quota.js');
     const dummyRule = {
       key: 'test',
       rule: {
@@ -261,7 +262,7 @@ describe('Scriptlet Engine Dispatch Resolution', () => {
         condition: { urlFilter: 'test' }
       }
     };
-    const oversizedRules = new Array(8001).fill(dummyRule);
+    const oversizedRules = new Array(SAFE_DYNAMIC_CAPACITY + 1).fill(dummyRule);
     expect(() => assignPackIds(oversizedRules)).toThrow(/Too many pack rules/);
   });
 });

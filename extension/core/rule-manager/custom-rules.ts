@@ -7,6 +7,7 @@
  */
 import { LIMITS } from '../validation/schemas.js';
 import { STORAGE_KEYS } from '../storage/schema.js';
+import { normalizeHostname } from '../domain/normalize.js';
 import { compileUserRule, USER_RULE_ID_MIN, USER_RULE_ID_MAX } from './rule-manager.js';
 
 export type CustomRuleType = 'cosmetic' | 'network';
@@ -62,9 +63,14 @@ export function validateCosmeticSelector(selector: string): ValidationResult {
     return { valid: false, error: 'Unbalanced parentheses in selector' };
   }
 
-  // Reject control characters or script injection attempts
-  if (/[\x00-\x1f\x7f<{};]/.test(trimmed)) {
-    return { valid: false, error: 'Selector contains forbidden control characters or braces' };
+  // Reject control characters, script injection attempts, CSS comment starts, or unbalanced quotes
+  if (/[\x00-\x1f\x7f<{};]/.test(trimmed) || trimmed.includes('/*')) {
+    return { valid: false, error: 'Selector contains forbidden control characters, comments, or braces' };
+  }
+  const singleQuotes = (trimmed.match(/'/g) || []).length;
+  const doubleQuotes = (trimmed.match(/"/g) || []).length;
+  if (singleQuotes % 2 !== 0 || doubleQuotes % 2 !== 0) {
+    return { valid: false, error: 'Unbalanced quotes in selector' };
   }
 
   // If DOM is available (e.g. browser context or test jsdom), test querySelector
@@ -207,7 +213,10 @@ export function importCustomRules(payload: string): { imported: CustomRule[]; er
           if (typeof item === 'object' && item !== null) {
             const rawText = String(item.rawText || '');
             const type = item.type === 'network' ? 'network' : 'cosmetic';
-            const domain = typeof item.domain === 'string' ? item.domain : undefined;
+            const domainRaw = typeof item.domain === 'string' && item.domain.trim().length > 0
+              ? normalizeHostname(item.domain)
+              : undefined;
+            const domain = domainRaw && domainRaw.length > 0 ? domainRaw : undefined;
             const validation = validateCustomRuleInput(rawText, type, domain);
             if (validation.valid) {
               imported.push({

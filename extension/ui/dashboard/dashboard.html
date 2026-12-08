@@ -38,7 +38,7 @@
         </g>
       </svg>
         <span class="brand-name">AUVYQ</span>
-        <span class="brand-badge">v0.3.0</span>
+        <span class="brand-badge">v0.4.0</span>
       </div>
       <nav class="sidebar-nav" id="sidebar-nav">
         <button class="auvyq-nav-item active" data-section="overview">
@@ -418,7 +418,7 @@
           <p class="section-note">Autonomous client-side detection analyzing deceptive lookalikes, cross-origin credential harvesting, and suspicious redirects in real-time.</p>
         </div>
 
-        <div class="threat-status-bar">
+        <div class="threat-status-bar threat-status-bar--4">
           <div class="threat-status-card">
             <div class="status-indicator-icon success">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
@@ -507,7 +507,7 @@
         </div>
 
         <!-- Intelligent URL Inspector -->
-        <div class="auvyq-card section-card" id="ai-inspector-section" style="margin-bottom: var(--space-5);">
+        <div class="auvyq-card section-card ai-inspector-card" id="ai-inspector-section">
           <div class="threat-log-header">
             <div>
               <h2 class="section-title">Intelligent URL Risk Inspector</h2>
@@ -515,11 +515,11 @@
             </div>
             <span class="auvyq-pill auvyq-pill-cyan">ON-DEVICE ML</span>
           </div>
-          <div style="display: flex; gap: var(--space-3); margin-top: 14px; flex-wrap: wrap;">
-            <input type="text" id="ai-inspect-input" class="auvyq-input" placeholder="e.g. https://paypal-security-update.xyz/login" style="flex: 1; min-width: 260px;" />
-            <button id="ai-inspect-btn" class="auvyq-btn auvyq-btn-primary">Analyze Risk</button>
+          <div class="ai-inspect-controls">
+            <input type="text" id="ai-inspect-input" class="auvyq-input ai-inspect-input" placeholder="e.g. https://paypal-security-update.xyz/login" />
+            <button id="ai-inspect-btn" class="auvyq-button auvyq-button-primary">Analyze Risk</button>
           </div>
-          <div id="ai-inspect-result" style="display: none; margin-top: 16px;"></div>
+          <div id="ai-inspect-result" class="ai-inspect-result"></div>
         </div>
 
         <div class="auvyq-card section-card threat-log-container">
@@ -699,6 +699,16 @@
           <div id="fp-list" class="module-list"></div>
         </div>
 
+        <div class="auvyq-card section-card" id="whitelist-card">
+          <div class="section-card-header">
+            <div>
+              <h2 class="section-title">Site Exceptions, Pauses &amp; Allowlist</h2>
+              <p class="section-note">Manage temporarily paused websites, permanently allowlisted threat exceptions, and cookie assistant opt-outs.</p>
+            </div>
+          </div>
+          <ul id="whitelist-sites-list" class="whitelist-list" aria-live="polite"></ul>
+        </div>
+
         <div class="auvyq-card section-card">
           <h2 class="section-title">Encrypted backup & migration</h2>
           <p class="section-note">Export or import your rules and whitelist securely encrypted with AES-256-GCM.</p>
@@ -731,7 +741,7 @@
               <span>Copy JSON</span>
             </button>
           </div>
-          <pre id="diagnostics" class="diagnostics">Loading…</pre>
+          <pre id="diagnostics" class="diagnostics" tabindex="0" aria-label="Runtime diagnostics JSON">Loading…</pre>
         </div>
 
         <div class="auvyq-card section-card danger-zone">
@@ -781,11 +791,11 @@
             <div class="about-brand-info">
               <div class="about-brand-row">
                 <h2 class="about-brand-title">AUVYQ</h2>
-                <span class="about-badge" id="about-version-badge">v0.3.0</span>
+                <span class="about-badge" id="about-version-badge">v0.4.0</span>
                 <span class="about-chip-pill">Local-First</span>
               </div>
               <p class="about-brand-subtitle">Autonomous privacy, tracker neutralization, network-layer ad filtering, and client-side browser threat defense.</p>
-              <p class="about-version-detail" id="about-version">Version 0.3.0 — Manifest V3, local-first.</p>
+              <p class="about-version-detail" id="about-version">Version 0.4.0 — Manifest V3, local-first.</p>
             </div>
           </div>
           <div class="about-hero-stats">
@@ -888,11 +898,11 @@
             <div class="spec-item-list">
               <div class="spec-item">
                 <span class="spec-item-name">Static DNR Network Rules</span>
-                <span class="spec-item-val highlight">159 Native Rules</span>
+                <span class="spec-item-val highlight" id="about-static-rules">Native Rules</span>
               </div>
               <div class="spec-item">
                 <span class="spec-item-name">Cosmetic Hiding Selectors</span>
-                <span class="spec-item-val highlight">130 Injected Selectors</span>
+                <span class="spec-item-val highlight" id="about-cosmetic-rules">Injected Selectors</span>
               </div>
               <div class="spec-item">
                 <span class="spec-item-name">Heuristic Typosquatting</span>

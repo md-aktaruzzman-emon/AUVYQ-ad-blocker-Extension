@@ -33,9 +33,15 @@ export interface PrivacyAdvice {
   source: 'chrome-gemini-nano' | 'deterministic-fallback';
 }
 
-// Global declaration for TypeScript when running in extension or browser context
 declare global {
   interface Window {
+    LanguageModel?: {
+      availability?(): Promise<'available' | 'downloadable' | 'downloading' | 'unavailable'>;
+      create(options?: { initialPrompts?: Array<{ role: string; content: string }>; systemPrompt?: string }): Promise<{
+        prompt(text: string): Promise<string>;
+        destroy(): void;
+      }>;
+    };
     ai?: {
       languageModel?: {
         capabilities(): Promise<{ available: BuiltInAiAvailability }>;
@@ -53,12 +59,36 @@ declare global {
   }
 }
 
+function mapChrome138Availability(raw: string): BuiltInAiAvailability {
+  if (raw === 'available' || raw === 'readily') return 'readily';
+  if (raw === 'downloadable' || raw === 'downloading' || raw === 'after-download') return 'after-download';
+  return 'no';
+}
+
+function getAiGlobal(): Window & typeof globalThis {
+  return (typeof window !== 'undefined' ? window : globalThis) as unknown as Window & typeof globalThis;
+}
+
 /**
- * Checks availability of Chrome Built-in AI (Gemini Nano) using modern feature detection.
+ * Checks availability of Chrome Built-in AI (Gemini Nano) using Chrome 138+ LanguageModel
+ * and legacy Prompt API shapes.
  */
 export async function checkBuiltInAiAvailability(): Promise<BuiltInAiStatus> {
-  // Check globalThis or window
-  const globalObj = typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? (globalThis as unknown as { ai?: Window['ai'] }) : {});
+  const globalObj = getAiGlobal();
+
+  if (globalObj.LanguageModel?.availability) {
+    try {
+      const avail = mapChrome138Availability(await globalObj.LanguageModel.availability());
+      return {
+        available: avail,
+        supported: avail !== 'no',
+        engine: avail === 'readily' ? 'chrome-builtin-ai' : 'deterministic-template-fallback',
+        modelName: 'Gemini Nano (Chrome LanguageModel)'
+      };
+    } catch {
+      // Fall through to legacy checks
+    }
+  }
 
   if (globalObj.ai?.languageModel) {
     try {
@@ -137,15 +167,22 @@ export async function generateThreatExplanation(
  * Internal call to Chrome Built-in Gemini Nano using Prompt API.
  */
 async function promptGeminiNanoForThreat(host: string, risk: RiskResult): Promise<ThreatExplanation | null> {
-  const globalObj = typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? (globalThis as unknown as { ai?: Window['ai'] }) : {});
-
-  if (!globalObj.ai?.languageModel) return null;
+  const globalObj = getAiGlobal();
+  const sysPrompt = 'You are AUVYQ, an expert privacy and web security assistant. Explain why a website URL or threat assessment is dangerous in 2 simple, calm, accessible sentences for a non-technical user. Do not use markdown headers or jargon.';
 
   let session: { prompt(text: string): Promise<string>; destroy(): void } | null = null;
   try {
-    session = await globalObj.ai.languageModel.create({
-      systemPrompt: 'You are AUVYQ, an expert privacy and web security assistant. Explain why a website URL or threat assessment is dangerous in 2 simple, calm, accessible sentences for a non-technical user. Do not use markdown headers or jargon.'
-    });
+    if (globalObj.LanguageModel?.create) {
+      session = await globalObj.LanguageModel.create({
+        initialPrompts: [{ role: 'system', content: sysPrompt }]
+      });
+    } else if (globalObj.ai?.languageModel) {
+      session = await globalObj.ai.languageModel.create({
+        systemPrompt: sysPrompt
+      });
+    } else {
+      return null;
+    }
 
     const promptText = `Website domain: "${host}"\nRisk Score: ${risk.score}/100 (${risk.severity})\nPrimary Reasons: ${risk.reasons.slice(0, 3).join('; ')}\nExplain this threat and recommend a safe action:`;
 

@@ -10,11 +10,13 @@ export const STORAGE_KEYS = {
   threatLog: 'threatLog',
   pack: 'pack',
   packRuleIds: 'packRuleIds',
+  packRuleCategories: 'packRuleCategories',
   telemetryQueue: 'telemetryQueue',
   onboardingDone: 'onboardingDone',
   updateState: 'updateState',
   tabThreats: 'tabThreats',
-  customRules: 'customRules'
+  customRules: 'customRules',
+  cosmeticBypass: 'auvyq_cosmetic_bypass'
 } as const;
 
 export type ModuleToggles = Pick<Settings['modules'], 'ads' | 'trackers' | 'cookies' | 'heuristics' | 'fingerprintShields' | 'annoyances'>;

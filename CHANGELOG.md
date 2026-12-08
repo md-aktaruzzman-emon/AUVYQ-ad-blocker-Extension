@@ -5,6 +5,23 @@ All notable changes to the AUVYQ extension project will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-08
+
+### Fixed
+- **Offscreen Backup Packaging & Eviction Recovery**: Included `offscreen.html` in `esbuild.mjs` and `validate-resources.mjs` so encrypted backup export/import works in unpacked `dist/`, and re-checked `chrome.offscreen.hasDocument()` on every `ensureOffscreen()` call.
+- **DNR Request Observer Schema**: Fixed `MatchedRuleInfo` in `types/chrome.d.ts` and `observer.ts` to read Chrome MV3 `info.rule.ruleId`, `info.rule.rulesetId`, and `info.request.*`, indexed all 5 static rulesets by `${rulesetId}:${ruleId}`, and removed the unpermitted `webRequest` listener.
+- **Compiled Generic Cosmetic Rules**: Generated `data/cosmetic/generic.json` (ads vs. annoyances buckets) and wired it into `GET_COSMETIC` so all 126 compiled generic rules apply at runtime; added local bypass cache (`auvyq_cosmetic_bypass`) to avoid first-paint flicker on paused/disabled sites.
+- **Per-Site Cookie Assistant Gating**: Gated `consent-assistant.js` via `GET_CONSENT_CONFIG` respecting `autoDeclineCookies` and `perSite[host].disableCookieAssistant` (with `applyPatch` persistence).
+- **Threat Action Privilege Flow**: Preserved strict deny-by-default privilege isolation on `THREAT_ACTION` while routing banner escalations safely to the new privileged `ui/threat-warning/warning.html` interstitial (`OPEN_THREAT_INTERSTITIAL`), and scoped threat badges per tab (`tabId`).
+- **Dynamic Pack ID Capacity & Collision Fix**: Aligned `PACK_ID_MIN..MAX` (`20000..47999`) with `SAFE_DYNAMIC_CAPACITY = 28000` (disjoint from user custom rules `10000..19999`), and split pause vs. threat session rule IDs.
+- **Site Privacy Report & Element Picker Targeting**: Passed `?host=` cleanly from Popup/Dashboard to `report.html` and routed Dashboard element picker triggers to open HTTP(S) website tabs.
+- **Compiler Determinism & `$removeparam` Scoping**: Restricted compiled `$removeparam` rules to `main_frame` by default and preserved `compiledAt` timestamps in `data/filter-metadata.json` when sources and outputs are unchanged.
+
+### UI/UX & Accessibility
+- **Compact Zero-Scroll Popup**: Streamlined popup hero & 2×2 quick-shield layout to fit comfortably below Chrome's 600px vertical limit with footer always visible.
+- **Single Design System & WCAG 2.2 AA Contrast**: Consolidated theme tokens exclusively in `ui/tokens.css`, remediated light/dark status contrast tokens (`>= 4.5:1`), fixed mobile `.privacy-card-gauge` overflow, fixed desktop `.hero-meta` pill stretching and `.threat-status-bar` grids, and synced Privacy Grade thresholds (`A+ >= 95`).
+- **Whitelist Panel & Security Hardening**: Modularized `ui/dashboard/` (`shared.js`, `panels/*.js`), added a Site Exceptions/Whitelist manager, replaced all `.innerHTML` usages across the codebase with safe DOM builders, and enforced a global ESLint ban on `.innerHTML`.
+
 ## [0.3.1] - 2026-10-15
 
 ### Security

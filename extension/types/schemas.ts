@@ -160,6 +160,7 @@ export type BannerStage = 'none' | 'warned' | 'confirmed' | 'acknowledged';
 
 export interface TabThreatState {
   host: string;
+  url?: string;
   risk: RiskResult;
   stage: BannerStage;
 }

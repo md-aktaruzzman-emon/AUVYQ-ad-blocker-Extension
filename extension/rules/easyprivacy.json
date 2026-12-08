@@ -1343,6 +1343,9 @@
     "condition": {
       "requestDomains": [
         "facebook.com"
+      ],
+      "resourceTypes": [
+        "main_frame"
       ]
     }
   },
@@ -1364,6 +1367,9 @@
     "condition": {
       "requestDomains": [
         "instagram.com"
+      ],
+      "resourceTypes": [
+        "main_frame"
       ]
     }
   },
@@ -1385,6 +1391,9 @@
     "condition": {
       "requestDomains": [
         "google.com"
+      ],
+      "resourceTypes": [
+        "main_frame"
       ]
     }
   },
@@ -1406,6 +1415,9 @@
     "condition": {
       "requestDomains": [
         "bing.com"
+      ],
+      "resourceTypes": [
+        "main_frame"
       ]
     }
   },
@@ -1427,6 +1439,9 @@
     "condition": {
       "requestDomains": [
         "twitter.com"
+      ],
+      "resourceTypes": [
+        "main_frame"
       ]
     }
   },
@@ -1448,6 +1463,9 @@
     "condition": {
       "requestDomains": [
         "tiktok.com"
+      ],
+      "resourceTypes": [
+        "main_frame"
       ]
     }
   },
@@ -1469,6 +1487,9 @@
     "condition": {
       "requestDomains": [
         "linkedin.com"
+      ],
+      "resourceTypes": [
+        "main_frame"
       ]
     }
   },
@@ -1490,6 +1511,9 @@
     "condition": {
       "requestDomains": [
         "mailchimp.com"
+      ],
+      "resourceTypes": [
+        "main_frame"
       ]
     }
   },
@@ -1511,6 +1535,9 @@
     "condition": {
       "requestDomains": [
         "yandex.com"
+      ],
+      "resourceTypes": [
+        "main_frame"
       ]
     }
   },
@@ -1532,6 +1559,9 @@
     "condition": {
       "requestDomains": [
         "pinterest.com"
+      ],
+      "resourceTypes": [
+        "main_frame"
       ]
     }
   }

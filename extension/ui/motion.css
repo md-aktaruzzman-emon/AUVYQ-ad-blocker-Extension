@@ -1,207 +1,10 @@
 @import url('./tokens.css');
 /*
- * AUVYQ shared theme + motion system.
- * "Midnight Protection" dark theme is primary; light theme is an equal citizen.
- * All colors flow through these tokens — components never hard-code theme values.
+ * AUVYQ shared surface & motion primitives.
+ * All color, spacing, radius, and timing tokens come exclusively from tokens.css.
  */
 
-:root,
-[data-theme="dark"] {
-  /* backgrounds */
-  --auvyq-bg-primary: #070B14;
-  --auvyq-bg-secondary: #0D1322;
-  --auvyq-bg-tertiary: #131B2E;
-
-  /* surfaces (depth layers) */
-  --auvyq-surface-primary: #111827;   /* Card / Module Background */
-  --auvyq-surface-secondary: #162032; /* Nested Background (input fields, inner cards) */
-  --auvyq-surface-hover: #1E2A42;     /* Hover Background */
-  --auvyq-surface-active: rgba(99, 102, 241, 0.18); /* Primary Accent Soft Active Background */
-
-  /* primary brand & interactive */
-  --auvyq-primary: #6366F1;          /* Electric Indigo Accent */
-  --auvyq-primary-hover: #4F46E5;
-  --auvyq-primary-active: #4338CA;
-  --auvyq-primary-soft: rgba(99, 102, 241, 0.15);
-  --auvyq-text-accent: #818CF8;      /* Primary Accent Text */
-  --auvyq-indigo: #6366F1;
-  --auvyq-blue: #3B82F6;
-  --auvyq-cyan: #06B6D4;
-
-  /* toggle switch */
-  --auvyq-toggle-off: #334155;
-
-  /* security & status states */
-  --auvyq-protected: #10B981;        /* Emerald Protected */
-  --auvyq-protected-soft: rgba(16, 185, 129, 0.14);
-  --auvyq-warning: #F59E0B;          /* Amber Warning */
-  --auvyq-warning-soft: rgba(245, 158, 11, 0.14);
-  --auvyq-danger: #EF4444;           /* Rose Threat */
-  --auvyq-danger-soft: rgba(239, 68, 68, 0.14);
-  --auvyq-info: #0EA5E9;             /* Info / Diagnostic */
-  --auvyq-info-soft: rgba(14, 165, 233, 0.14);
-
-  /* text & typography */
-  --auvyq-text-primary: #F8FAFC;     /* Crisp High Contrast Text */
-  --auvyq-text-secondary: #94A3B8;   /* Balanced Secondary Text */
-  --auvyq-text-muted: #64748B;       /* Captions / Meta Text */
-  --auvyq-text-disabled: #475569;
-
-  /* borders & dividers */
-  --auvyq-border: rgba(255, 255, 255, 0.08);
-  --auvyq-border-hover: rgba(255, 255, 255, 0.18);
-  --auvyq-border-active: #6366F1;
-  --auvyq-border-subtle: rgba(255, 255, 255, 0.05);
-
-  /* focus */
-  --auvyq-focus: #6366F1;
-  --auvyq-focus-ring: rgba(99, 102, 241, 0.35);
-
-  /* shadows */
-  --auvyq-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
-  --auvyq-shadow-md: 0 8px 24px -4px rgba(0, 0, 0, 0.5);
-  --auvyq-shadow-lg: 0 16px 48px -8px rgba(0, 0, 0, 0.65);
-
-  /* brand glows */
-  --auvyq-glow-violet: 0 0 24px rgba(99, 102, 241, 0.25);
-  --auvyq-glow-cyan: 0 0 20px rgba(6, 182, 212, 0.20);
-  --auvyq-glow-green: 0 0 20px rgba(16, 185, 129, 0.22);
-  --auvyq-glow-amber: 0 0 20px rgba(245, 158, 11, 0.22);
-
-  /* glass */
-  --auvyq-surface-glass: rgba(17, 24, 39, 0.85);
-
-  /* presets & active selection */
-  --auvyq-preset-selected-bg: linear-gradient(145deg, rgba(99, 102, 241, 0.16) 0%, rgba(17, 24, 39, 0.95) 100%);
-  --auvyq-preset-selected-border: #6366F1;
-  --auvyq-preset-selected-shadow: 0 4px 24px -2px rgba(99, 102, 241, 0.35);
-
-  /* preset status banner */
-  --auvyq-banner-bg: rgba(99, 102, 241, 0.08);
-  --auvyq-banner-border: rgba(99, 102, 241, 0.24);
-
-  /* toast notifications */
-  --auvyq-toast-bg: #162032;
-  --auvyq-toast-border: rgba(99, 102, 241, 0.35);
-  --auvyq-toast-text: var(--auvyq-text-primary);
-  --auvyq-toast-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-  --auvyq-toast-error-bg: #221115;
-  --auvyq-toast-error-border: rgba(239, 68, 68, 0.45);
-  --auvyq-toast-error-text: #FCA5A5;
-
-  color-scheme: dark;
-}
-
-[data-theme="light"] {
-  --auvyq-bg-primary: #F8FAFC;
-  --auvyq-bg-secondary: #F1F5F9;
-  --auvyq-bg-tertiary: #E2E8F0;
-
-  --auvyq-surface-primary: #FFFFFF;
-  --auvyq-surface-secondary: #F8FAFC;
-  --auvyq-surface-hover: #F1F5F9;
-  --auvyq-surface-active: rgba(99, 102, 241, 0.12);
-
-  --auvyq-primary: #4F46E5;
-  --auvyq-primary-hover: #4338CA;
-  --auvyq-primary-active: #3730A3;
-  --auvyq-primary-soft: rgba(79, 70, 229, 0.10);
-  --auvyq-text-accent: #4F46E5;
-  --auvyq-indigo: #4F46E5;
-  --auvyq-blue: #2563EB;
-  --auvyq-cyan: #0284C7;
-
-  --auvyq-toggle-off: #CBD5E1;
-
-  --auvyq-protected: #16A34A;
-  --auvyq-protected-soft: rgba(22, 163, 74, 0.10);
-  --auvyq-warning: #D97706;
-  --auvyq-warning-soft: rgba(217, 119, 6, 0.10);
-  --auvyq-danger: #DC2626;
-  --auvyq-danger-soft: rgba(220, 38, 38, 0.10);
-  --auvyq-info: #0284C7;
-  --auvyq-info-soft: rgba(2, 132, 199, 0.10);
-
-  --auvyq-text-primary: #0F172A;
-  --auvyq-text-secondary: #475569;
-  --auvyq-text-muted: #64748B;
-  --auvyq-text-disabled: #94A3B8;
-
-  --auvyq-border: #E2E8F0;
-  --auvyq-border-hover: #CBD5E1;
-  --auvyq-border-active: #4F46E5;
-  --auvyq-border-subtle: #F1F5F9;
-
-  --auvyq-focus: #4F46E5;
-  --auvyq-focus-ring: rgba(79, 70, 229, 0.25);
-
-  --auvyq-shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
-  --auvyq-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
-  --auvyq-shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.12);
-
-  --auvyq-glow-violet: 0 0 24px rgba(79, 70, 229, 0.15);
-  --auvyq-glow-cyan: 0 0 20px rgba(2, 132, 199, 0.10);
-  --auvyq-glow-green: 0 0 20px rgba(22, 163, 74, 0.10);
-  --auvyq-glow-amber: 0 0 20px rgba(217, 119, 6, 0.10);
-
-  /* glass & subtle borders */
-  --auvyq-surface-glass: rgba(255, 255, 255, 0.88);
-  --auvyq-border-subtle: rgba(0, 0, 0, 0.06);
-
-  /* presets & active selection */
-  --auvyq-preset-selected-bg: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
-  --auvyq-preset-selected-border: #2563EB;
-  --auvyq-preset-selected-shadow: 0 4px 16px -2px rgba(37, 99, 235, 0.18);
-
-  /* preset status banner */
-  --auvyq-banner-bg: #EFF6FF;
-  --auvyq-banner-border: #BFDBFE;
-
-  /* toast notifications */
-  --auvyq-toast-bg: #FFFFFF;
-  --auvyq-toast-border: rgba(37, 99, 235, 0.25);
-  --auvyq-toast-text: #0F172A;
-  --auvyq-toast-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
-  --auvyq-toast-error-bg: #FEF2F2;
-  --auvyq-toast-error-border: #FECACA;
-  --auvyq-toast-error-text: #991B1B;
-
-  color-scheme: light;
-}
-
-/* spacing */
-:root {
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-10: 40px;
-  --space-12: 48px;
-
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
-  --radius-pill: 999px;
-
-  --auvyq-brand-gradient: linear-gradient(135deg, #818CF8 0%, #6366F1 50%, #4F46E5 100%);
-
-  /* motion tokens (exact) */
-  --t-micro: 120ms;
-  --t-base: 200ms;
-  --t-emph: 320ms;
-  --t-narr: 480ms;
-  --e-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --e-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --e-snap: cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* ---------------------------------------------------------------------------
- * App atmosphere: deep, subtle, static
- * ------------------------------------------------------------------------ */
+/* App atmosphere: deep, subtle, static */
 .auvyq-app {
   background:
     radial-gradient(ellipse 70% 50% at 20% -5%, rgba(99, 102, 241, 0.14), transparent 60%),
@@ -276,13 +79,13 @@
   outline: 2px solid var(--auvyq-focus);
   outline-offset: 2px;
 }
-.auvyq-button-primary { background: var(--auvyq-primary); color: #FFFFFF; }
+.auvyq-button-primary { background: var(--auvyq-btn-primary-bg, #4F46E5); color: #FFFFFF; }
 .auvyq-button-primary:hover { background: var(--auvyq-primary-hover); }
 .auvyq-button-secondary { background: transparent; color: var(--auvyq-text-primary); border-color: var(--auvyq-border); }
 .auvyq-button-secondary:hover { background: var(--auvyq-surface-hover); border-color: var(--auvyq-border-hover); }
 .auvyq-button-ghost { background: transparent; color: var(--auvyq-text-secondary); }
 .auvyq-button-ghost:hover { background: var(--auvyq-surface-hover); color: var(--auvyq-text-primary); }
-.auvyq-button-danger { background: var(--auvyq-danger); color: #fff; }
+.auvyq-button-danger { background: var(--auvyq-btn-danger-bg, #DC2626); color: #FFFFFF; }
 
 /* press pop (animation 1) — applied via motion.js class toggle */
 .auvyq-press-pop { animation: auvyq-press-pop var(--t-micro) var(--e-pop); }
@@ -443,8 +246,10 @@
 }
 .auvyq-pill-protected { color: var(--auvyq-protected); background: var(--auvyq-protected-soft); }
 .auvyq-pill-paused { color: var(--auvyq-warning); background: var(--auvyq-warning-soft); }
-.auvyq-pill-threat { color: var(--auvyq-danger); background: var(--auvyq-danger-soft); }
-.auvyq-pill-updating { color: var(--auvyq-cyan); background: var(--auvyq-info-soft); }
+.auvyq-pill-threat,
+.auvyq-pill-danger { color: var(--auvyq-danger); background: var(--auvyq-danger-soft); }
+.auvyq-pill-updating,
+.auvyq-pill-cyan { color: var(--auvyq-info); background: var(--auvyq-info-soft); }
 .auvyq-pill-disabled { color: var(--auvyq-text-muted); background: var(--auvyq-surface-active); }
 .auvyq-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
 .auvyq-pill:not(:has(.auvyq-dot))::before {

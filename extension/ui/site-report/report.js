@@ -71,16 +71,22 @@ let host = '';
 let paused = false;
 
 async function load() {
+  const queryHost = safeHostFromUrl(`https://${new URLSearchParams(window.location.search).get('host') || ''}`);
   let data = null;
   try {
-    data = await rpc('GET_SITE_REPORT', {});
-    host = typeof data.host === 'string' ? data.host : '';
+    data = await rpc('GET_SITE_REPORT', queryHost.length > 0 ? { host: queryHost } : {});
+    host = typeof data.host === 'string' ? data.host : queryHost;
     if (host.length === 0) throw new Error('empty host');
     paused = data.paused === true;
   } catch {
-    // fall back to the active tab's hostname, validated locally
-    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-    const tabHost = tabs[0] && tabs[0].url !== undefined ? safeHostFromUrl(tabs[0].url) : '';
+    // fall back to active or last HTTP(S) tab
+    const activeTabs = await chrome.tabs.query({ active: true, currentWindow: true });
+    let tabHost = activeTabs[0] && activeTabs[0].url !== undefined ? safeHostFromUrl(activeTabs[0].url) : '';
+    if (tabHost.length === 0) {
+      const webTabs = await chrome.tabs.query({ url: ['http://*/*', 'https://*/*'] }).catch(() => []);
+      const candidate = webTabs.find((t) => t.active) || webTabs[0];
+      tabHost = candidate && candidate.url !== undefined ? safeHostFromUrl(candidate.url) : '';
+    }
     if (tabHost.length === 0) {
       $('report-host').textContent = 'Open a website to see its report.';
       return;

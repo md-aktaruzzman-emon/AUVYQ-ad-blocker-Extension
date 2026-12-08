@@ -12,6 +12,7 @@ declare namespace chrome {
   namespace runtime {
     interface MessageSender {
       tab?: { id?: number | undefined; url?: string | undefined; incognito?: boolean | undefined };
+      frameId?: number | undefined;
       id?: string | undefined;
       url?: string | undefined;
       origin?: string | undefined;
@@ -142,11 +143,14 @@ declare namespace chrome {
       condition: RuleCondition;
     }
     interface MatchedRuleInfo {
-      requestId: string;
-      rule: Rule;
-      tabId?: number;
-      url: string;
-      initiator?: string;
+      rule: { ruleId: number; rulesetId: string };
+      request: {
+        requestId: string;
+        url: string;
+        tabId: number;
+        initiator?: string;
+        type?: ResourceType;
+      };
     }
     function getDynamicRules(): Promise<Rule[]>;
     function updateDynamicRules(options: { addRules?: Rule[]; removeRuleIds?: number[] }): Promise<void>;
