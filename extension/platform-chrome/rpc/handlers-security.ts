@@ -2,10 +2,10 @@
  * AUVYQ threat detection, login-form inspection, consent-gating, and local AI RPC handlers.
  */
 import type { RpcHandler } from '../../types/messages.js';
-import type { RiskResult, ThreatLogEntry } from '../../types/schemas.js';
+import type { ThreatLogEntry } from '../../types/schemas.js';
 import { STORAGE_KEYS, DEFAULT_AI_SETTINGS } from '../../core/storage/schema.js';
 import { isSitePaused, setSiteAllowlisted } from '../../core/storage/settings.js';
-import { validateHostnameInput, isRecord } from '../../core/validation/schemas.js';
+import { validateHostnameInput, validateRiskResult, isRecord } from '../../core/validation/schemas.js';
 import { normalizeHostname } from '../../core/domain/normalize.js';
 import type { createStatsService } from '../../core/stats/snapshot.js';
 import { calculatePrivacyScore } from '../../core/privacy-score/calculator.js';
@@ -156,14 +156,26 @@ export function createSecurityHandlers(
       const settings = await ensureInitialized();
       const builtIn = await checkBuiltInAiAvailability();
       const model = getActiveRiskModel();
+      if (model instanceof LocalUrlRiskClassifier) {
+        await model.verifyModelIntegrity().catch(() => undefined);
+      }
       const health = getModelHealthStatus();
+      const perfMem = (globalThis.performance as (Performance & { memory?: { usedJSHeapSize?: number } }) | undefined)?.memory;
+      const jsHeapUsedBytes = typeof perfMem?.usedJSHeapSize === 'number' && Number.isFinite(perfMem.usedJSHeapSize)
+        ? perfMem.usedJSHeapSize
+        : null;
       return {
-        localMlActive: model !== null && settings.ai?.enabled !== false,
+        localMlActive: model !== null && settings.ai?.enabled !== false && health.integrityStatus !== 'corrupted',
         localMlVersion: health.version,
         modelHealth: health,
         aiSettings: settings.ai ?? DEFAULT_AI_SETTINGS,
         builtInAiStatus: builtIn,
-        memoryHeapEstimatedKb: 42
+        memoryTelemetry: {
+          artifactBytes: health.artifactBytes,
+          jsHeapUsedBytes,
+          available: jsHeapUsedBytes !== null,
+          method: jsHeapUsedBytes !== null ? 'performance.memory.usedJSHeapSize' : 'unavailable-in-runtime'
+        }
       };
     },
 
@@ -207,8 +219,9 @@ export function createSecurityHandlers(
       if (!isRecord(payload) || typeof payload['host'] !== 'string') throw new Error('invalid host payload');
       const host = normalizeHostname(payload['host']);
       const settings = await ensureInitialized();
-      const risk = isRecord(payload['risk']) && typeof payload['risk']['score'] === 'number'
-        ? (payload['risk'] as unknown as RiskResult)
+      const checkedRisk = payload['risk'] !== undefined ? validateRiskResult(payload['risk']) : null;
+      const risk = checkedRisk?.ok
+        ? checkedRisk.value
         : await classifyWithModel(formatHttpsUrl(host), { hostname: host, url: formatHttpsUrl(host) }, {
           aiEnabled: settings.ai?.enabled !== false
         });

@@ -646,4 +646,49 @@
   - **DR-067:** Formally **`REJECT`** candidate `cand-1` after single-use holdout evaluation (`test` FPR `0.72%`, Brier `0.2086`, 14/15 gates passed) solely on `regression-guard` (`chased.com/about` scored `91`), executing `--rollback` to retain verified `v2.1.0-int8-lr` without post-holdout tuning.
 - **Status:** **ACCEPTED (40/40 Vitest Files / 351/351 Tests & Chromium E2E Passing)**.
 
+---
+
+### Decision Record 068–071: Phase A Lean Production Build, Dead Code & Strict TS Quality (`2026-12-09`)
+- **Context:** Unrestricted copying in `esbuild.mjs` bundled `45.34 MB` of offline ML training corpora and `2.11 MB` of documentation banners into `extension/dist/` (`48.66 MB` total); `popup.html` flashed stale `v0.3.0`; `tsconfig.json` lacked `noUnusedLocals`/`noUnusedParameters`; and `npm audit` flagged 9 dev-only advisories.
+- **Decisions:**
+  - **DR-068:** Replace recursive `assets/` and `data/` copies in `esbuild.mjs` with explicit `RUNTIME_ASSETS` and `RUNTIME_DATA` allowlists (`dist/` reduced to `1,124,118` bytes / `1.07 MiB`) while leaving source datasets intact in `extension/data/ml/` and enforcing `1 MiB` file ceilings + exclusion checks in `validate-resources.mjs`.
+  - **DR-069:** Eliminate verified dead exports in `core/rule-manager/rule-manager.ts` (`syncDynamicRulesAtomically`, `createSitePauseSessionRule`, unused `quota.js` imports) and unused symbols across runtime and test TS modules, enabling `"noUnusedLocals": true` and `"noUnusedParameters": true` permanently in `tsconfig.json`. Keep `$important` accepted cleanly in `parser.ts` until Phase C priority wiring.
+  - **DR-070:** Replace stale `v0.3.0` / duplicate HTML version literals with `data-version-template` placeholders stamped from `manifest.json` during `esbuild.mjs` and verified in `validate-manifest.mjs`.
+  - **DR-071:** Defer major `vitest`/`esbuild` upgrades (`9` non-shipping `devDependencies` advisories) to a separate maintenance PR rather than mixing breaking test-runner changes with Phase A build optimization.
+- **Status:** **ACCEPTED (41/41 Vitest Files / 354/354 Tests, 133/133 Ad Audit & Chromium E2E Passing)**.
+
+---
+
+### Decision Record 072–075: Phase B Scriptlet Trust Boundary, Factory Reset & AI Schema Hardening (`2026-12-09`)
+- **Context:** Audit findings flagged (1) page-visible `authNonce` / `CustomEvent` handshakes in `scriptlet-dispatch.js` and `fp-shields.js` permitting synchronous page interception or forged re-configuration, (2) incomplete cleanup & silent error masking in `CLEAR_AUVYQ_DATA` alongside single-click destructive reset confirmation in Dashboard Settings, and (3) unchecked `as unknown as RiskResult` casting on `GET_AI_EXPLANATION`.
+- **Decisions:**
+  - **DR-072:** Eliminate all static `MAIN`-world `content_scripts`, `CustomEvent` listeners/broadcasts, and `authNonce` generation; rewrite `scriptlet-dispatch.js` and `fp-shields.js` as pure self-contained ESM entrypoints (`applyScriptletsMainWorld`, `applyFpShieldsMainWorld`) injected strictly by the Service Worker via `chrome.scripting.executeScript({ target: { tabId, frameIds }, world: 'MAIN', injectImmediately: true, func, args })` from `main-world-bridge.ts`, deduplicated per `documentId` across `webNavigation.onCommitted` and `GET_COSMETIC` fallback.
+  - **DR-073:** Execute `CLEAR_AUVYQ_DATA` atomically under `settingsMutex`, deleting every `STORAGE_KEYS` entry (`customRules` & `cosmeticBypass` included), `chrome.storage.session`, IndexedDB `'kv'`, user DNR rules (`10000..19999`), pack rules, and AUVYQ-only session rules (`isAuvyqSessionRuleId`), resetting pending `stats`, `request-observer`, `main-world-bridge`, cosmetic caches, and ML LRU caches cleanly, while failing honestly on storage/DNR errors and leaving browser cookies and unrelated rules untouched.
+  - **DR-074:** Upgrade `#clear-data-dialog` with explicit affected-category breakdown (deleted / restored / untouched), backup reminder, and `#confirm-clear-ack` acknowledgement gating `#confirm-clear-btn.disabled`, refreshing all dashboard panels post-reset.
+  - **DR-075:** Enforce `validateRiskResult(payload['risk'])` inside `GET_AI_EXPLANATION` (`handlers-security.ts`) instead of an unsafe type cast.
+- **Status:** **ACCEPTED (43/43 Vitest Files / 362/362 Tests, 133/133 Ad Audit, `1,229,051`-byte `dist/`, & Chromium E2E Passing)**.
+
+---
+
+### Decision Record 076–079: Phase C Smart Cookie Guardian, `$important` DNR Priority, Cosmetic Perf & Popup Timer (`2026-12-09`)
+- **Context:** Audit findings highlighted (1) unrestricted `chrome.cookies.getAll({})` fallback inside `cleanupForTab()`, missing pause checks (`isSitePausedForCookie`), `onChanged` re-entrancy, and divergent cookie classifiers across `guard.ts` and `handlers-privacy.ts`, (2) discarded `$important` options in `parser.ts` / `compiler.ts`, (3) `100`-iteration whole-DOM `document.querySelectorAll()` scans triggered from `cosmetic-injector.js` `MutationObserver`, and (4) missing `pausedUntil` / `remainingSeconds` data in `GET_SNAPSHOT` preventing popup pause countdown display.
+- **Decisions:**
+  - **DR-076:** Centralize cookie classification into [`core/cookie-classifier/classifier.ts`](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/cookie-classifier/classifier.ts) (`8` granular categories prioritizing security/authentication/shopping protection), constrain `cleanupForTab()` strictly to observed tracker domains (skipping when empty), enforce `getDomainCandidates()` + `isSitePaused()` expiration checks on every deletion candidate + `tabHost`, and add `inFlightCookieOps` / `2000ms` TTL guards per `(storeId, domainScope, name, path)`.
+  - **DR-077:** Preserve `important?: boolean` in `FilterIR` and map 4 disjoint priority tiers (`normal block < normal allow < $important block < @@$important allow`) cleanly inside dynamic packs (`1000..6999 < 7000..7499 < 7500..7749 < 7750..7999`), user rules (`9000 < 9500 < 9700 < 9900`), and static rules (`1 < 2 < 3 < 4`).
+  - **DR-078:** Replace 100-query `countHidden()` calls in [`cosmetic-injector.js`](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/content/cosmetic-injector.js) with pre-validated combined selector chunks (`<= 25`), lazy `requestIdleCallback` initial counting (`6` chunks), `0` whole-DOM scans on `MutationObserver` via ancestor-deduplicated subtree collapsing (`WeakSet`), and deterministic teardown.
+  - **DR-079:** Expose authoritative `pausedUntil` and `remainingSeconds` on `GET_SNAPSHOT`, render live countdown + single-shot expiry refresh in [`popup.js`](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/ui/popup/popup.js), and clear the interval on resume, disable, host change, and `pagehide`.
+- **Status:** **ACCEPTED (47/47 Vitest Files / 379/379 Tests, 133/133 Ad Audit, `1,243,852`-byte `dist/`, `113.1ms` Chromium Cosmetic Benchmark, & E2E Passing)**.
+
+---
+
+### Decision Record 080–084: Phase D Threat Feed Wiring, Log Deduplication, Chrome AI Cancellation, Model Telemetry & Filter Validation (`2026-12-09`)
+- **Context:** Audit findings highlighted (1) disconnected `feed-validator.ts` with static-only threat intel lookup, (2) repeated identical `'warned'` entries in `threatLog` across reloads/SPAs, (3) missing `AbortSignal` cancellation in `builtin-ai.ts`, (4) hardcoded `memoryHeapEstimatedKb: 42` in `GET_AI_STATUS`, and (5) missing PCRE RE2 checks + incomplete provenance in static filter compilation.
+- **Decisions:**
+  - **DR-080:** Connect `validateThreatFeed()` / `applyThreatFeedUpdate()` (enforcing `APPROVED_FEED_SOURCES` & `EXECUTABLE_PAYLOAD_RE`) to runtime storage (`STORAGE_KEYS.threatFeed`), `runUpdateCheck()` (`pkg.id === 'threat-feed'`), `lifecycle.ts` startup hydration, `handlers-system.ts` reset, and `checkMaliciousIntelligence()` atomic overlay with rollback preservation.
+  - **DR-081:** Deduplicate repeated identical `'warned'` entries inside `logThreat()` over a persisted 10-minute window keyed on `(displayHost, severity, reason)` while preserving severity/evidence escalations, user actions, and bounded `LIMITS.threatLogEntries` retention.
+  - **DR-082:** Wire `AbortController` (`timeoutMs` + caller `AbortSignal`) into `LanguageModel.create` and `session.prompt`, single-flight concurrent duplicate calls cleanly, and always `session.destroy()` in `finally` with deterministic fallback.
+  - **DR-083:** Eliminate hardcoded `memoryHeapEstimatedKb: 42`; expose real serialized `artifactBytes`, runtime `performance.memory.usedJSHeapSize` (or `null` cleanly when unsupported), and integrity-checked `localMlActive` in `GET_AI_STATUS` + `ai-intelligence.js`.
+  - **DR-084:** Record maintainer/verifiedAt/updateStrategy in `vendor/sources.json`, enforce RE2 lookaround/backreference rejection (`regex:invalid-re2`) and unsupported conversion reporting + Chrome DNR `30,000` quota tracking in `compile-filters.mjs`.
+- **Status:** **ACCEPTED (51/51 Vitest Files / 391/391 Tests, 133/133 Ad Audit, `1,258,327`-byte `dist/`, `112.8ms` Chromium Cosmetic Benchmark, & E2E Passing)**.
+
 *Proceed to `IMPLEMENTATION_BASELINE.json` for machine-readable verification data.*

@@ -171,6 +171,10 @@ export async function applyPackDiff(
   });
 }
 
+export function isAuvyqSessionRuleId(id: number): boolean {
+  return (id >= PRIORITY_RANGES.userSession.min && id <= PRIORITY_RANGES.userSession.max) || id === 30000;
+}
+
 /** Per-site pause uses the lower half (10000-10498) of session ruleset IDs. */
 export function sitePauseRuleId(host: string): number {
   const span = Math.floor((PRIORITY_RANGES.userSession.max - PRIORITY_RANGES.userSession.min - 8) / 2);

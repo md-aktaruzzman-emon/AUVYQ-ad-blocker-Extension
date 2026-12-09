@@ -336,3 +336,21 @@ export async function syncCustomNetworkRules(rules: CustomRule[]): Promise<void>
   }).catch(() => undefined);
 }
 
+/**
+ * Strictly clears ONLY AUVYQ-owned user custom DNR rule IDs (USER_RULE_ID_MIN..USER_RULE_ID_MAX)
+ * and surfaces errors instead of silently ignoring DNR failures during factory reset.
+ */
+export async function clearAllCustomNetworkRulesStrict(): Promise<number> {
+  if (typeof chrome === 'undefined' || !chrome.declarativeNetRequest?.getDynamicRules || !chrome.declarativeNetRequest?.updateDynamicRules) {
+    return 0;
+  }
+  const currentRules = await chrome.declarativeNetRequest.getDynamicRules();
+  const removeRuleIds = currentRules
+    .filter((r) => r.id >= USER_RULE_ID_MIN && r.id <= USER_RULE_ID_MAX)
+    .map((r) => r.id);
+  if (removeRuleIds.length > 0) {
+    await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds });
+  }
+  return removeRuleIds.length;
+}
+

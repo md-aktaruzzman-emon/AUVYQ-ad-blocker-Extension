@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   classifyTrackerRequest,
-  isThirdPartyHost,
-  TRACKER_REGISTRY
+  isThirdPartyHost
 } from '../core/tracker-registry/classifier.js';
 
 describe('Advanced Tracker Protection & Request Classification', () => {

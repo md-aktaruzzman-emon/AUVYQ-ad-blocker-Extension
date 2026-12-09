@@ -34,8 +34,10 @@ describe('Fingerprint Shields Code Integrity & Privacy', () => {
     expect(content).toContain('Math.round(originalNow.call(this) * 10) / 10');
   });
 
-  it('listens for auvyq-fp-config CustomEvent with defensive validation', () => {
-    expect(content).toContain("window.addEventListener('auvyq-fp-config'");
-    expect(content).toContain("typeof flags !== 'object'");
+  it('executes via validated SW executeScript entry with zero DOM CustomEvent control channel', () => {
+    expect(content).toContain('export function applyFpShieldsMainWorld(rawFlags)');
+    expect(content).toContain("typeof rawFlags !== 'object'");
+    expect(content).not.toContain('auvyq-fp-config');
+    expect(content).not.toContain('auvyq-fp-ready');
   });
 });

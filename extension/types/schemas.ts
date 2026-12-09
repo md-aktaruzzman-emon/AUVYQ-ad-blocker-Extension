@@ -21,6 +21,7 @@ export interface FilterIR {
       isRegexValidRE2: boolean;
     };
     action: 'block' | 'allow' | 'redirect' | 'modifyQuery';
+    important?: boolean;
     redirectTarget?: string;
     removeParams?: string[];
   };

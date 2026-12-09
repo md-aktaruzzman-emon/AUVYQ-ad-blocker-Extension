@@ -6,7 +6,7 @@
 import { createLogger, configureLogging } from '../../core/logging/logger.js';
 import { loadSettings, saveSettings, isSitePaused } from '../../core/storage/settings.js';
 import { STORAGE_KEYS, defaultSettings } from '../../core/storage/schema.js';
-import { validateSettings, isRecord, isFiniteNumber } from '../../core/validation/schemas.js';
+import { isRecord, isFiniteNumber } from '../../core/validation/schemas.js';
 import { compileRulesDetailed } from '../../core/rule-compiler/compiler.js';
 import { applyQuota, SAFE_DYNAMIC_CAPACITY } from '../../core/quota-manager/quota.js';
 import { applyPackDiff, setSitePause, dnrMutex, assignPackIds } from '../dnr-adapter/adapter.js';
@@ -15,6 +15,7 @@ import { defaultUpdateState } from '../../core/update-channel/channel.js';
 import { registerPackRuleCategories } from '../request-observer/observer.js';
 import { updateBadge } from '../badge/badge.js';
 import { invalidateCosmeticCaches } from '../../core/cosmetic-engine/cache.js';
+import { hydrateThreatFeedFromStorage } from '../../core/threat-intelligence/intel.js';
 import type { Settings, UpdateState } from '../../types/schemas.js';
 
 const log = createLogger('lifecycle');
@@ -107,6 +108,7 @@ export async function ensureInitialized(): Promise<Settings> {
   if (lifecyclePromise === null) {
     lifecyclePromise = (async () => {
       cachedSettings = await loadSettings();
+      await hydrateThreatFeedFromStorage().catch(() => false);
       configureLogging(cachedSettings.developerMode ? 'debug' : 'warn', cachedSettings.developerMode);
       await ensureAlarms();
       await chrome.declarativeNetRequest?.setExtensionActionOptions?.({ displayActionCountAsBadgeText: true }).catch?.(() => undefined);

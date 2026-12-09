@@ -134,10 +134,10 @@ describe('Website Compatibility & Safe Stripping Suite', () => {
 
     // Simulate History API interception pattern used in cosmetic-injector.js
     const mockHistory = {
-      pushState: (state: unknown, title: string, url: string) => {
+      pushState: (_state: unknown, _title: string, url: string) => {
         navigationEvents.push(`push:${url}`);
       },
-      replaceState: (state: unknown, title: string, url: string) => {
+      replaceState: (_state: unknown, _title: string, url: string) => {
         navigationEvents.push(`replace:${url}`);
       }
     };

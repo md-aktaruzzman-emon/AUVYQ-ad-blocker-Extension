@@ -184,6 +184,9 @@ export function validateFilterIR(value: unknown): Valid<FilterIR> {
     if (action !== 'block' && action !== 'allow' && action !== 'redirect' && action !== 'modifyQuery') {
       return fail('ir: bad network action');
     }
+    if (network['important'] !== undefined && typeof network['important'] !== 'boolean') {
+      return fail('ir: bad network important flag');
+    }
   }
   return ok(value as unknown as FilterIR);
 }

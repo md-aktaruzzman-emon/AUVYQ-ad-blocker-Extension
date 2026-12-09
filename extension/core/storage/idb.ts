@@ -7,6 +7,7 @@ export interface IdbStore {
   get<T>(store: string, key: string): Promise<T | undefined>;
   put<T>(store: string, key: string, value: T): Promise<void>;
   delete(store: string, key: string): Promise<void>;
+  clear(store: string): Promise<void>;
   getAll<T>(store: string, limit: number): Promise<T[]>;
 }
 
@@ -42,9 +43,19 @@ export function getIdb(): Promise<IdbStore> {
       delete: async (store: string, key: string) => {
         await run(store, 'readwrite', (os) => os.delete(key));
       },
+      clear: async (store: string) => {
+        await run(store, 'readwrite', (os) => os.clear());
+      },
       getAll: <T>(store: string, limit: number) =>
         run<T[]>(store, 'readonly', (os) => os.getAll(null, limit) as IDBRequest<T[]>)
     };
   });
   return dbPromise;
+}
+
+/** Clears AUVYQ IndexedDB object stores when running in a browser context. */
+export async function clearDatabaseStores(): Promise<void> {
+  if (typeof indexedDB === 'undefined') return;
+  const db = await getIdb();
+  await db.clear('kv');
 }

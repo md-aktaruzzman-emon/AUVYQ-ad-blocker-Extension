@@ -30,8 +30,6 @@ export interface DetailedCompileResult {
   rules: CompiledRule[];
 }
 
-const CATEGORY_ORDER: Record<PackCategory, number> = { hotfix: 0, trackers: 1, ads: 2 };
-
 /** Dynamic list rules live in the 1000-7999 range (user/hotfix ranges are managed by the adapter). */
 export const DYNAMIC_PRIORITY_BASE = 1000;
 export const DYNAMIC_PRIORITY_CAP = 7999;
@@ -75,7 +73,7 @@ export function compileRulesDetailed(irs: FilterIR[]): DetailedCompileResult {
   validIrs.sort((a, b) => canonicalKey(a).localeCompare(canonicalKey(b)));
 
   // ---- Pass 3: convert ----
-  const converted: { key: string; category: PackCategory; rule: DnrRule; demotableTo: string | null }[] = [];
+  const converted: { key: string; category: PackCategory; rule: DnrRule; important: boolean; demotableTo: string | null }[] = [];
   const cosmeticIrs: FilterIR[] = [];
   const scriptlets = new Map<string, { name: string; args: (string | number)[] }[]>();
 
@@ -113,40 +111,47 @@ export function compileRulesDetailed(irs: FilterIR[]): DetailedCompileResult {
       dropped.push(result);
       continue;
     }
-    converted.push({ key: canonicalKey(ir), category: categoryOf(ir), rule: result.rule, demotableTo: result.cosmeticFallback });
+    converted.push({
+      key: canonicalKey(ir),
+      category: categoryOf(ir),
+      rule: result.rule,
+      important: ir.network.important === true,
+      demotableTo: result.cosmeticFallback
+    });
   }
 
-  // ---- Pass 4: deterministic priorities + allow-rule elevation ----
-  const conditionKey = (r: DnrRule): string => {
-    const c = r.condition;
-    return [
-      c.urlFilter ?? '',
-      c.regexFilter ?? '',
-      (c.requestDomains ?? []).slice().sort().join(','),
-      (c.excludedRequestDomains ?? []).slice().sort().join(','),
-      (c.resourceTypes ?? []).slice().sort().join(',')
-    ].join('|');
-  };
-
+  // ---- Pass 4: deterministic 4-tier priorities (normal block < normal allow < $important block < @@$important allow) ----
   const BLOCK_PRIORITY_BASE = 1000;
   const BLOCK_PRIORITY_CAP = 6999;
   const ALLOW_PRIORITY_BASE = 7000;
-  const ALLOW_PRIORITY_CAP = 7999;
+  const ALLOW_PRIORITY_CAP = 7499;
+  const IMPORTANT_BLOCK_BASE = 7500;
+  const IMPORTANT_BLOCK_CAP = 7749;
+  const IMPORTANT_ALLOW_BASE = 7750;
+  const IMPORTANT_ALLOW_CAP = 7999;
 
-  converted.forEach((entry, idx) => {
-    if (entry.rule.action.type === 'allow') return;
-    const priority = BLOCK_PRIORITY_BASE + (idx % (BLOCK_PRIORITY_CAP - BLOCK_PRIORITY_BASE + 1));
-    entry.rule.priority = priority;
-  });
-
+  let blockIdx = 0;
   let allowIdx = 0;
-  converted.forEach((entry) => {
-    if (entry.rule.action.type !== 'allow') return;
-    // Allow rules are guaranteed to sit strictly above all block rules in priority (7000-7999 range)
-    const priority = ALLOW_PRIORITY_BASE + (allowIdx % (ALLOW_PRIORITY_CAP - ALLOW_PRIORITY_BASE + 1));
-    entry.rule.priority = priority;
-    allowIdx += 1;
-  });
+  let importantBlockIdx = 0;
+  let importantAllowIdx = 0;
+
+  for (const entry of converted) {
+    if (entry.rule.action.type === 'allow') {
+      if (entry.important) {
+        entry.rule.priority = IMPORTANT_ALLOW_BASE + (importantAllowIdx % (IMPORTANT_ALLOW_CAP - IMPORTANT_ALLOW_BASE + 1));
+        importantAllowIdx += 1;
+      } else {
+        entry.rule.priority = ALLOW_PRIORITY_BASE + (allowIdx % (ALLOW_PRIORITY_CAP - ALLOW_PRIORITY_BASE + 1));
+        allowIdx += 1;
+      }
+    } else if (entry.important) {
+      entry.rule.priority = IMPORTANT_BLOCK_BASE + (importantBlockIdx % (IMPORTANT_BLOCK_CAP - IMPORTANT_BLOCK_BASE + 1));
+      importantBlockIdx += 1;
+    } else {
+      entry.rule.priority = BLOCK_PRIORITY_BASE + (blockIdx % (BLOCK_PRIORITY_CAP - BLOCK_PRIORITY_BASE + 1));
+      blockIdx += 1;
+    }
+  }
 
   // ---- Assemble ----
   const cosmetic = buildCosmeticCss(cosmeticIrs);

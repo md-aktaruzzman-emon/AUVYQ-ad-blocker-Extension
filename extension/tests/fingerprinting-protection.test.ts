@@ -63,10 +63,12 @@ describe('Fingerprinting Protection & Non-Identifying Normalization', () => {
   });
 
   describe('Strict Configuration Isolation', () => {
-    it('isolates shields behind auvyq-fp-config event listeners with runtime validation', () => {
-      expect(content).toContain("window.addEventListener('auvyq-fp-config'");
-      expect(content).toContain("typeof flags !== 'object'");
-      expect(content).toContain('window.dispatchEvent(new CustomEvent(\'auvyq-fp-ready\'))');
+    it('exports SW-invoked MAIN-world runner with zero page-visible CustomEvent config listeners', () => {
+      expect(content).toContain('export function applyFpShieldsMainWorld(rawFlags)');
+      expect(content).toContain("typeof rawFlags !== 'object'");
+      expect(content).not.toContain('auvyq-fp-config');
+      expect(content).not.toContain('auvyq-fp-ready');
+      expect(content).not.toContain('CustomEvent');
     });
   });
 });

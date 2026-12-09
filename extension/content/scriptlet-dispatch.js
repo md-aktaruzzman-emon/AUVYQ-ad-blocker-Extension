@@ -1,19 +1,31 @@
 /*
- * AUVYQ scriptlet dispatcher — MAIN world, document_start.
- * Pipeline: filter -> parse -> validate -> compile -> dispatch. NEVER eval.
- * Entries arrive via the 'auvyq-scriptlets' DOM event from the ISOLATED-world
- * injector (they were already validated by the service worker; this layer
- * re-validates independently — defense in depth). Only the 15 fixed, allowlisted
- * implementations below can ever run; each is isolated so one failure cannot
- * affect the others.
+ * AUVYQ scriptlet dispatcher — invoked strictly via chrome.scripting.executeScript({ world: 'MAIN' })
+ * from the trusted background service worker.
+ *
+ * Security Invariants:
+ *   - ZERO page-visible DOM event channels, ZERO exposed tokens, ZERO eval/Function.
+ *   - 100% self-contained function body so Chrome serializes applyScriptletsMainWorld safely.
+ *   - Per-document idempotent non-enumerable guard prevents duplicate scriptlet wrapping.
+ *   - Independent allowlist + dangerous-token + prototype-chain defense in depth.
  */
-(() => {
-  const DISPATCH_GUARD = '__dispatch_guard_init__';
-  if (Object.prototype.hasOwnProperty.call(window, DISPATCH_GUARD)) return;
-  try {
-    Object.defineProperty(window, DISPATCH_GUARD, { value: 1, writable: false, enumerable: false, configurable: false });
-  } catch {
-    // non-fatal
+
+export function applyScriptletsMainWorld(rawEntries) {
+  if (!Array.isArray(rawEntries) || rawEntries.length === 0) return;
+
+  const APPLIED_PROP = '__dispatch_applied_keys__';
+  let appliedKeys = Object.prototype.hasOwnProperty.call(window, APPLIED_PROP) ? window[APPLIED_PROP] : null;
+  if (!(appliedKeys instanceof Set)) {
+    appliedKeys = new Set();
+    try {
+      Object.defineProperty(window, APPLIED_PROP, {
+        value: appliedKeys,
+        writable: false,
+        enumerable: false,
+        configurable: false
+      });
+    } catch {
+      // Fall through using local Set if window property definition is blocked
+    }
   }
 
   const NAMES = new Set([
@@ -23,10 +35,11 @@
     'prevent-eval-if', 'trusted-suppress-console'
   ]);
   const FORBIDDEN = ['<', '>', '`', '"', "'", '\\', '}', '{', ';', '(', ')', '=>'];
+  const FORBIDDEN_SEGMENTS = new Set(['__proto__', 'prototype', 'constructor', 'self', 'window', 'document', 'globalthis']);
   const MAX_ARG = 256;
 
   function validateEntry(entry) {
-    if (typeof entry !== 'object' || entry === null) return null;
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) return null;
     if (typeof entry.name !== 'string' || !NAMES.has(entry.name)) return null;
     if (!Array.isArray(entry.args) || entry.args.length > 8) return null;
     const args = [];
@@ -46,9 +59,6 @@
     return { name: entry.name, args };
   }
 
-  // ---- shared helpers (fixed code) -----------------------------------------
-
-  const FORBIDDEN_SEGMENTS = new Set(['__proto__', 'prototype', 'constructor', 'self', 'window', 'document', 'globalthis']);
   function resolvePath(path) {
     if (typeof path !== 'string' || !/^[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*){0,7}$/.test(path)) return null;
     const segments = path.split('.');
@@ -56,7 +66,7 @@
     let target = window;
     for (let i = 0; i < segments.length - 1; i++) {
       const next = target[segments[i]];
-      if (typeof next !== 'object' && typeof next !== 'function' || next === null) return null;
+      if ((typeof next !== 'object' && typeof next !== 'function') || next === null) return null;
       target = next;
     }
     return { target, key: segments[segments.length - 1] };
@@ -74,17 +84,12 @@
     return String(raw);
   }
 
-  // ---- the 15 fixed implementations ----------------------------------------
-
   const implementations = {
     'noop-callback': (args) => {
       if (args.length === 1) {
         const resolved = resolvePath(args[0]);
         if (resolved) resolved.target[resolved.key] = function noop() {};
-        return;
       }
-      // no arg: safe return without leaking named global
-      return;
     },
 
     'json-prune-lite': (args) => {
@@ -128,30 +133,23 @@
       if (typeof Response !== 'undefined' && Response.prototype && typeof Response.prototype.json === 'function') {
         const originalResponseJson = Response.prototype.json;
         Response.prototype.json = function json() {
-          return originalResponseJson.call(this).then((data) => {
-            return pruneObj(data);
-          });
+          return originalResponseJson.call(this).then((data) => pruneObj(data));
         };
       }
 
-      // Safe trap for video player response globals (e.g. ytInitialPlayerResponse)
       try {
         let currentYtInitial = window.ytInitialPlayerResponse;
         if (currentYtInitial && typeof currentYtInitial === 'object') {
           pruneObj(currentYtInitial);
         }
         Object.defineProperty(window, 'ytInitialPlayerResponse', {
-          get() {
-            return currentYtInitial;
-          },
-          set(val) {
-            currentYtInitial = (typeof val === 'object' && val !== null) ? pruneObj(val) : val;
-          },
+          get() { return currentYtInitial; },
+          set(val) { currentYtInitial = (typeof val === 'object' && val !== null) ? pruneObj(val) : val; },
           configurable: true,
           enumerable: true
         });
       } catch {
-        // non-fatal if already defined non-configurable
+        // non-fatal
       }
     },
 
@@ -162,7 +160,7 @@
       try {
         Object.defineProperty(resolved.target, resolved.key, {
           get() { return value; },
-          set() { /* hold the constant */ },
+          set() {},
           configurable: true,
           enumerable: true
         });
@@ -186,7 +184,7 @@
           const source = Function.prototype.toString.call(callback);
           if (needle.length > 0 && source.includes(needle)) return 0;
         } else if (typeof callback === 'string' && callback.includes(needle)) {
-          return 0; // string callbacks are the page's own doing; refusing is the point
+          return 0;
         }
         return original(callback, delay, ...rest);
       };
@@ -248,7 +246,7 @@
       try {
         Object.defineProperty(resolved.target, resolved.key, {
           get() { throw new Error('AUVYQ: property read aborted'); },
-          set() { /* swallow */ },
+          set() {},
           configurable: true
         });
       } catch { /* non-fatal */ }
@@ -312,55 +310,18 @@
     }
   };
 
-  const executedKeys = new Set();
-  function dispatch(entries) {
-    if (!Array.isArray(entries) || entries.length === 0) return;
-    for (const raw of entries.slice(0, 32)) {
-      const entry = validateEntry(raw);
-      if (entry === null) continue;
-      const key = `${entry.name}:${JSON.stringify(entry.args)}`;
-      if (executedKeys.has(key)) continue;
-      executedKeys.add(key);
-      const impl = implementations[entry.name];
-      if (typeof impl !== 'function') continue;
-      try {
-        impl(entry.args);
-      } catch {
-        // isolated failure: other scriptlets are unaffected
-      }
-    }
-  }
-
-  // Cryptographic nonce generated at document_start to ensure only AUVYQ isolated world can dispatch scriptlets
-  let authNonce = null;
-  try {
-    const buf = new Uint32Array(4);
-    (crypto || window.crypto).getRandomValues(buf);
-    authNonce = Array.from(buf).map((b) => b.toString(36)).join('-');
-  } catch {
-    authNonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
-  }
-
-  function handleScriptlets(event) {
-    const detail = event && event.detail;
-    if (!detail) return;
-    if (authNonce !== null && detail.nonce !== authNonce) {
-      return; // Reject unauthorized dispatch attempt
-    }
+  for (const raw of rawEntries.slice(0, 32)) {
+    const entry = validateEntry(raw);
+    if (entry === null) continue;
+    const key = `${entry.name}:${JSON.stringify(entry.args)}`;
+    if (appliedKeys.has(key)) continue;
+    appliedKeys.add(key);
+    const impl = implementations[entry.name];
+    if (typeof impl !== 'function') continue;
     try {
-      if (typeof event.stopImmediatePropagation === 'function') {
-        event.stopImmediatePropagation();
-      }
-    } catch { /* ignore */ }
-    window.removeEventListener('auvyq-scriptlets', handleScriptlets, true);
-    dispatch(Array.isArray(detail.entries) ? detail.entries : detail);
+      impl(entry.args);
+    } catch {
+      // isolated failure: other scriptlets remain unaffected
+    }
   }
-
-  window.addEventListener('auvyq-scriptlets', handleScriptlets, true);
-
-  try {
-    window.dispatchEvent(new CustomEvent('auvyq-scriptlet-ready', { detail: { nonce: authNonce } }));
-  } catch {
-    // non-fatal
-  }
-})();
+}

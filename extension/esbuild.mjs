@@ -20,14 +20,36 @@ const distDir = path.join(rootDir, 'dist');
 const STATIC_ASSETS = [
   'manifest.json',
   'offscreen.html',
-  'assets',
   'content',
   'ui',
   'resources',
   'rules',
-  'data',
   'licenses',
   '_locales'
+];
+
+const RUNTIME_ASSETS = [
+  'assets/icon16.png',
+  'assets/icon32.png',
+  'assets/icon48.png',
+  'assets/icon128.png',
+  'assets/logo.svg',
+  'assets/logo-light.svg',
+  'assets/logo-dark.svg',
+  'assets/logo-mono.svg',
+  'assets/wordmark.svg'
+];
+
+const RUNTIME_DATA = [
+  'data/cosmetic',
+  'data/scriptlets',
+  'data/cookie-classification.json',
+  'data/default-filters.txt',
+  'data/filter-metadata.json',
+  'data/malicious-domains.json',
+  'data/scriptlet-map.json',
+  'data/top-domains.json',
+  'data/tracking-params.json'
 ];
 
 async function exists(p) {
@@ -40,10 +62,22 @@ async function exists(p) {
 }
 
 async function copyStatic() {
-  for (const entry of STATIC_ASSETS) {
+  for (const entry of [...STATIC_ASSETS, ...RUNTIME_ASSETS, ...RUNTIME_DATA]) {
     const src = path.join(rootDir, entry);
     if (!(await exists(src))) throw new Error(`Required static asset missing: ${entry}`);
     await cp(src, path.join(distDir, entry), { recursive: true });
+  }
+}
+
+function stampDistVersions(version) {
+  for (const relHtml of ['ui/popup/popup.html', 'ui/dashboard/dashboard.html']) {
+    const filePath = path.join(distDir, relHtml);
+    const html = readFileSync(filePath, 'utf8');
+    const stamped = html.replace(
+      /(<[^>]*data-version-template="([^"]+)"[^>]*>)([^<]*)(<\/[^>]+>)/g,
+      (_match, openTag, template, _inner, closeTag) => `${openTag}${template.replaceAll('{version}', version)}${closeTag}`
+    );
+    writeFileSync(filePath, stamped, 'utf8');
   }
 }
 
@@ -79,6 +113,8 @@ async function buildOnce() {
   });
 
   await copyStatic();
+  const manifestData = JSON.parse(readFileSync(path.join(distDir, 'manifest.json'), 'utf8'));
+  stampDistVersions(manifestData.version);
   if (process.argv.includes('--dev')) {
     const manifestPath = path.join(distDir, 'manifest.json');
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));

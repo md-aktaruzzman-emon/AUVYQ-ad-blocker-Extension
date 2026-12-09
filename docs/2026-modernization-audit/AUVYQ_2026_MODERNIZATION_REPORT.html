@@ -505,7 +505,7 @@
         <div class="qa-box">
           <div class="qa-header"><span>!</span> Architectural Verdict</div>
           <div class="qa-body">
-            <strong>Modernization Complete:</strong> AUVYQ has been upgraded from a fragile 217-rule prototype into a production-grade Manifest V3 browser extension. With 815 static DNR rules, dynamic quota management, 100% test ad coverage with 0 false positives, a 172-line SW orchestrator, 318 unit tests passing 100%, and WCAG 2.2 AA compliance, AUVYQ v0.3.0-rc1 is verified and approved for release candidate deployment. Part 11 (Firefox / Safari cross-browser) is recorded as DEFERRED_BY_USER.
+            <strong>Modernization Complete (Phases A–D Verified 2026-12-09):</strong> AUVYQ has progressed through Phases A–D into a lean, hardened Chrome Manifest V3 browser extension (`dist/` `1,258,327` bytes / ~`1.26 MB`, `815` compiled static DNR rules with `$important` 4-tier priority, `100%` ad coverage with `0` false positives, SW `chrome.scripting` MAIN-world bridge, unified Cookie Guardian, validated runtime threat-feed updates, deduplicated threat logging, `AbortSignal` Chrome AI fallback, honest artifact telemetry, `51/51` Vitest suites / `391/391` tests passing, and Chromium `axe-core` WCAG 2.2 AA E2E verification). Part 11 (Firefox / Safari cross-browser) remains DEFERRED_BY_USER.
           </div>
         </div>
       </section>
@@ -924,7 +924,7 @@
         <div class="qa-box">
           <div class="qa-header"><span>AI</span> Practical, Local-First Machine Learning</div>
           <div class="qa-body">
-            Replaced theoretical 180KB ONNX claim with a verified 17-feature statistical classifier running locally in &lt;0.1ms with &lt;45KB heap overhead. Coupled with an on-device Chrome Built-in AI (Prompt API / Gemini Nano) bridge with a 4-second timeout and deterministic template fallback, maintaining 100% user privacy and zero data leakage.
+            Replaced theoretical 180KB ONNX claim with an Int8 quantized 20-feature Logistic Regression URL classifier (<code>v2.1.0-int8-lr</code>, SHA-256 verified, real serialized artifact size reported via <code>GET_AI_STATUS</code> alongside honest runtime heap availability) coupled with Chrome Built-in AI (<code>LanguageModel</code> / Prompt API) using <code>AbortSignal</code> timeout cancellation and deterministic template fallbacks with 100% local privacy.
           </div>
         </div>
       </section>
@@ -967,7 +967,7 @@
         <div class="qa-box">
           <div class="qa-header"><span>QA</span> Multi-Tier Quality Assurance Pyramid</div>
           <div class="qa-body">
-            Expand the existing 127 Vitest unit tests to include automated Playwright browser tests verifying 50 real-world websites, memory leak stress tests, and automated anti-adblock detection probes.
+            Automated Vitest suite expanded to 51 test files (391/391 tests passing), complemented by headless Chromium Playwright + <code>axe-core</code> WCAG 2.2 AA end-to-end verification and the 133-element ad-coverage audit (0 false positives).
           </div>
         </div>
       </section>

@@ -13,6 +13,7 @@ declare namespace chrome {
     interface MessageSender {
       tab?: { id?: number | undefined; url?: string | undefined; incognito?: boolean | undefined };
       frameId?: number | undefined;
+      documentId?: string | undefined;
       id?: string | undefined;
       url?: string | undefined;
       origin?: string | undefined;
@@ -192,6 +193,7 @@ declare namespace chrome {
       tabId: number;
       url: string;
       frameId: number;
+      documentId?: string;
       transitionType: string;
       transitionQualifiers?: string[];
     }

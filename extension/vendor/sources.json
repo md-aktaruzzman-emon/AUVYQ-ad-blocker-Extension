@@ -1,46 +1,58 @@
 {
-  "version": "2026.11.01",
-  "updatedAt": "2026-11-01T13:30:00Z",
+  "version": "2026.12.09",
+  "updatedAt": "2026-12-09T12:00:00Z",
   "sources": [
     {
       "id": "easylist",
       "name": "EasyList Core Pinned Snapshot",
       "category": "ads",
+      "maintainer": "The EasyList Authors",
       "upstreamUrl": "https://easylist.to/easylist/easylist.txt",
       "localFile": "vendor/lists/easylist.txt",
       "license": "GPLv3 / CC BY-SA 3.0",
       "licenseFile": "licenses/EASYLIST-LICENSE.txt",
-      "attribution": "Copyright (C) EasyList authors and contributors (https://easylist.to)"
+      "attribution": "Copyright (C) EasyList authors and contributors (https://easylist.to)",
+      "verifiedAt": "2026-12-09",
+      "updateStrategy": "signed-offline-curated-snapshot"
     },
     {
       "id": "easyprivacy",
       "name": "EasyPrivacy Core Pinned Snapshot",
       "category": "trackers",
+      "maintainer": "The EasyList / EasyPrivacy Authors",
       "upstreamUrl": "https://easylist.to/easylist/easyprivacy.txt",
       "localFile": "vendor/lists/easyprivacy.txt",
       "license": "GPLv3 / CC BY-SA 3.0",
       "licenseFile": "licenses/EASYPRIVACY-LICENSE.txt",
-      "attribution": "Copyright (C) EasyList / EasyPrivacy authors and contributors (https://easylist.to)"
+      "attribution": "Copyright (C) EasyList / EasyPrivacy authors and contributors (https://easylist.to)",
+      "verifiedAt": "2026-12-09",
+      "updateStrategy": "signed-offline-curated-snapshot"
     },
     {
       "id": "peter-lowe",
       "name": "Peter Lowe's Ad and Tracking Server List",
       "category": "ads-trackers",
+      "maintainer": "Peter Lowe (pgl@yoyo.org)",
       "upstreamUrl": "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=0&mimetype=plaintext",
       "localFile": "vendor/lists/peter-lowe.txt",
       "license": "CC BY 3.0",
       "licenseFile": "licenses/PETER-LOWE-LICENSE.txt",
-      "attribution": "Copyright (C) Peter Lowe (pgl@yoyo.org - https://pgl.yoyo.org/adservers/)"
+      "attribution": "Copyright (C) Peter Lowe (pgl@yoyo.org - https://pgl.yoyo.org/adservers/)",
+      "verifiedAt": "2026-12-09",
+      "updateStrategy": "signed-offline-curated-snapshot"
     },
     {
       "id": "annoyances",
       "name": "Community Annoyances & Cookie Consent List",
       "category": "annoyances",
+      "maintainer": "Fanboy / EasyList Contributors",
       "upstreamUrl": "https://easylist.to/easylist/fanboy-annoyance.txt",
       "localFile": "vendor/lists/annoyances.txt",
       "license": "GPLv3 / CC BY-SA 3.0",
       "licenseFile": "licenses/EASYLIST-LICENSE.txt",
-      "attribution": "Copyright (C) Fanboy / EasyList contributors (https://easylist.to)"
+      "attribution": "Copyright (C) Fanboy / EasyList contributors (https://easylist.to)",
+      "verifiedAt": "2026-12-09",
+      "updateStrategy": "signed-offline-curated-snapshot"
     }
   ]
 }

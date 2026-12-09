@@ -5,20 +5,18 @@ import type { RpcHandler } from '../../types/messages.js';
 import type { Settings } from '../../types/schemas.js';
 import { STORAGE_KEYS } from '../../core/storage/schema.js';
 import { isSitePaused } from '../../core/storage/settings.js';
-import { validateHostnameInput, isRecord, LIMITS } from '../../core/validation/schemas.js';
+import { validateHostnameInput, isRecord } from '../../core/validation/schemas.js';
 import { normalizeHostname, getDomainCandidates } from '../../core/domain/normalize.js';
 import type { createStatsService } from '../../core/stats/snapshot.js';
 import { ensureInitialized, AsyncMutex } from '../lifecycle/lifecycle.js';
+import { deployMainWorldForFrame } from '../scripting/main-world-bridge.js';
 import {
   cosmeticCache,
-  dispatchCache,
   createCosmeticKey,
-  createDispatchKey,
   invalidateCosmeticCaches
 } from '../../core/cosmetic-engine/cache.js';
 import staticSpecificCosmetic from '../../data/cosmetic/specific.json';
 import staticGenericCosmetic from '../../data/cosmetic/generic.json';
-import staticScriptletDispatch from '../../data/scriptlets/dispatch.json';
 import {
   loadStoredCustomRules,
   saveStoredCustomRules,
@@ -84,59 +82,26 @@ function collectDomainCss(
   }
 }
 
-function collectDispatchEntries(
-  candidates: string[],
-  dynamicMap: Record<string, unknown>,
-  staticMap: Record<string, unknown>
-): { name: string; args: (string | number)[] }[] {
-  const seen = new Set<string>();
-  const entries: { name: string; args: (string | number)[] }[] = [];
-  for (const candidate of candidates) {
-    for (const list of [dynamicMap[candidate], staticMap[candidate]]) {
-      if (!Array.isArray(list)) continue;
-      for (const item of list) {
-        if (!isRecord(item) || typeof item['name'] !== 'string') continue;
-        const args = Array.isArray(item['args']) ? item['args'] as (string | number)[] : [];
-        const key = `${item['name']}:${JSON.stringify(args)}`;
-        if (!seen.has(key)) {
-          seen.add(key);
-          entries.push({ name: item['name'], args });
-        }
-      }
-    }
-  }
-  return entries.slice(0, LIMITS.dispatchEntriesPerHost);
-}
-
-/** Creates cosmetic, dispatch, custom rule, and element picker RPC handlers. */
+/** Creates cosmetic, custom rule, and element picker RPC handlers. */
 export function createFilterHandlers(stats: StatsService): Record<string, RpcHandler> {
   return {
-    GET_DISPATCH: async (payload) => {
+    GET_COSMETIC: async (payload, sender) => {
       if (!isRecord(payload)) throw new Error('bad payload');
       const host = validateHostnameInput(payload['host']);
       if (!host.ok) throw new Error(host.error);
       const settings = await ensureInitialized();
-      const isPaused = isSitePaused(settings, host.value);
-      if (!settings.masterEnabled || !settings.modules.ads || isPaused) return { entries: [] };
-
-      const cacheKey = createDispatchKey(host.value, settings.modules.ads, isPaused);
-      const cached = dispatchCache.get(cacheKey);
-      if (cached !== undefined) return cached;
-
-      const result = await chrome.storage.local.get(STORAGE_KEYS.pack);
-      const pack = result[STORAGE_KEYS.pack];
-      const staticMap = isRecord(staticScriptletDispatch) ? staticScriptletDispatch : {};
-      const dynamicMap = isRecord(pack) && isRecord(pack['scriptletDispatch']) ? pack['scriptletDispatch'] : {};
-      const response = { entries: collectDispatchEntries([...getDomainCandidates(host.value), '(generic)'], dynamicMap, staticMap) };
-      dispatchCache.set(cacheKey, response);
-      return response;
-    },
-
-    GET_COSMETIC: async (payload) => {
-      if (!isRecord(payload)) throw new Error('bad payload');
-      const host = validateHostnameInput(payload['host']);
-      if (!host.ok) throw new Error(host.error);
-      const settings = await ensureInitialized();
+      if (sender.tab?.id !== undefined && sender.frameId !== undefined) {
+        const frameUrl = sender.url ?? sender.tab.url ?? '';
+        if (frameUrl.length > 0) {
+          void deployMainWorldForFrame({
+            tabId: sender.tab.id,
+            frameId: sender.frameId,
+            url: frameUrl,
+            settings,
+            documentId: sender.documentId
+          });
+        }
+      }
       const isPaused = isSitePaused(settings, host.value);
       if (!settings.masterEnabled || (!settings.modules.ads && !settings.modules.annoyances) || isPaused) {
         return { css: '', selectors: [], enabled: false };

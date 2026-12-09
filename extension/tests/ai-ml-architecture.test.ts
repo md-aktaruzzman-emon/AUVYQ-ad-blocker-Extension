@@ -1,12 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
   LocalUrlRiskClassifier,
-  calculateShannonEntropy,
-  FEATURE_WEIGHTS,
-  MODEL_INTERCEPT
+  calculateShannonEntropy
 } from '../core/ml/url-classifier.js';
 import {
-  classify,
   classifyWithModel,
   activeRiskModel,
   setActiveRiskModel,
@@ -15,7 +12,6 @@ import {
 import {
   checkBuiltInAiAvailability,
   generateThreatExplanation,
-  generateDeterministicExplanation,
   generatePrivacyAdvice
 } from '../core/ml/builtin-ai.js';
 import {
@@ -23,7 +19,7 @@ import {
   categorizeTracker,
   TRACKER_ENGINE_BENCHMARKS
 } from '../core/ml/tracker-analyzer.js';
-import type { RiskResult, DomFeatures } from '../types/schemas.js';
+import type { RiskResult } from '../types/schemas.js';
 
 describe('Part 10 — AI, Machine Learning & Intelligent Privacy Architecture', () => {
   const classifier = new LocalUrlRiskClassifier();

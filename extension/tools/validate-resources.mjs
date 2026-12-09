@@ -2,7 +2,7 @@
  * Resource validator for AUVYQ.
  * Verifies all bundled static assets, brand SVG/PNG files, rules, and scripts exist.
  */
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 const REQUIRED_FILES = [
@@ -72,6 +72,22 @@ const REQUIRED_FILES = [
   '_locales/en/messages.json'
 ];
 
+const MAX_DIST_FILE_BYTES = 1024 * 1024; // 1 MiB ceiling per shipped file
+const FORBIDDEN_DIST_PREFIXES = ['data/ml', 'assets/banner.png', 'assets/banner.svg'];
+
+function walkFiles(dir, baseDir = dir) {
+  const out = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...walkFiles(full, baseDir));
+    } else {
+      out.push({ full, rel: path.relative(baseDir, full).replace(/\\/g, '/') });
+    }
+  }
+  return out;
+}
+
 export function validateResources(targetDir) {
   for (const relPath of REQUIRED_FILES) {
     const fullPath = path.join(targetDir, relPath);
@@ -83,6 +99,26 @@ export function validateResources(targetDir) {
       throw new Error(`Required file is empty: ${relPath}`);
     }
   }
+
+  // Enforce lean production bundle hygiene when inspecting a dist/ directory.
+  if (path.basename(path.resolve(targetDir)) === 'dist') {
+    if (existsSync(path.join(targetDir, 'data', 'ml'))) {
+      throw new Error('Forbidden offline ML directory data/ml found inside dist/');
+    }
+    for (const file of walkFiles(targetDir)) {
+      if (FORBIDDEN_DIST_PREFIXES.some((prefix) => file.rel === prefix || file.rel.startsWith(`${prefix}/`))) {
+        throw new Error(`Forbidden non-runtime asset in dist/: ${file.rel}`);
+      }
+      if (file.rel.endsWith('.local.json')) {
+        throw new Error(`Forbidden local artifact in dist/: ${file.rel}`);
+      }
+      const stat = statSync(file.full);
+      if (stat.size > MAX_DIST_FILE_BYTES) {
+        throw new Error(`Asset in dist/ exceeds maximum 1 MiB size limit (${stat.size} bytes): ${file.rel}`);
+      }
+    }
+  }
+
   return true;
 }
 

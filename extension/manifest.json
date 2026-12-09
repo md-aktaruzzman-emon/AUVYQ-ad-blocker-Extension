@@ -38,20 +38,6 @@
     },
     {
       "matches": ["<all_urls>"],
-      "js": ["content/scriptlet-dispatch.js"],
-      "run_at": "document_start",
-      "world": "MAIN",
-      "all_frames": true
-    },
-    {
-      "matches": ["<all_urls>"],
-      "js": ["content/fp-shields.js"],
-      "run_at": "document_start",
-      "world": "MAIN",
-      "all_frames": true
-    },
-    {
-      "matches": ["<all_urls>"],
       "js": ["content/warning-banner.js"],
       "run_at": "document_idle",
       "world": "ISOLATED",

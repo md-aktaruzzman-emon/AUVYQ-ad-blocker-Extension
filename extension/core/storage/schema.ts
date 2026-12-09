@@ -8,6 +8,7 @@ export const STORAGE_KEYS = {
   snapshots: 'snapshots',
   siteStats: 'siteStats',
   threatLog: 'threatLog',
+  threatFeed: 'threatFeed',
   pack: 'pack',
   packRuleIds: 'packRuleIds',
   packRuleCategories: 'packRuleCategories',

@@ -38,7 +38,7 @@
         </g>
       </svg>
         <span class="brand-name">AUVYQ</span>
-        <span class="brand-badge">v0.4.0</span>
+        <span class="brand-badge" data-version-template="v{version}"></span>
       </div>
       <nav class="sidebar-nav" id="sidebar-nav">
         <button class="auvyq-nav-item active" data-section="overview">
@@ -853,11 +853,11 @@
             <div class="about-brand-info">
               <div class="about-brand-row">
                 <h2 class="about-brand-title">AUVYQ</h2>
-                <span class="about-badge" id="about-version-badge">v0.4.0</span>
+                <span class="about-badge" id="about-version-badge" data-version-template="v{version}"></span>
                 <span class="about-chip-pill">Local-First</span>
               </div>
               <p class="about-brand-subtitle">Autonomous privacy, tracker neutralization, network-layer ad filtering, and client-side browser threat defense.</p>
-              <p class="about-version-detail" id="about-version">Version 0.4.0 — Manifest V3, local-first.</p>
+              <p class="about-version-detail" id="about-version" data-version-template="Version {version} — Manifest V3, local-first.">Manifest V3, local-first.</p>
             </div>
           </div>
           <div class="about-hero-stats">
@@ -1027,11 +1027,20 @@
     <div class="auvyq-dialog-window">
       <h2 id="clear-dialog-title" class="auvyq-dialog-title">Reset All AUVYQ Data?</h2>
       <p id="clear-dialog-desc" class="auvyq-dialog-body">
-        This action will permanently reset your settings, block counters, threat logs, and custom rules back to factory defaults. Your regular browser bookmarks, passwords, and history outside of AUVYQ will not be modified.
+        Review the exact scope below before resetting AUVYQ back to factory defaults. Export an encrypted backup in Settings first if you want to keep custom rules or preferences.
       </p>
+      <ul class="clear-reset-breakdown">
+        <li><strong>Will be deleted:</strong> Settings, protection preset choices, custom filter rules, block/activity statistics, threat logs, temporary site pauses, and transient ML cache.</li>
+        <li><strong>Will be restored:</strong> Factory default <em>Balanced</em> protection profile and built-in static rulesets.</li>
+        <li><strong>Untouched:</strong> Browser cookies, browsing history, saved passwords, bookmarks, and unrelated extensions.</li>
+      </ul>
+      <label class="clear-ack-row" for="confirm-clear-ack">
+        <input type="checkbox" id="confirm-clear-ack" />
+        <span>I understand that my custom rules and AUVYQ preferences will be permanently erased.</span>
+      </label>
       <div class="auvyq-dialog-actions">
         <button id="cancel-clear-btn" class="auvyq-button auvyq-button-secondary" type="button">Cancel</button>
-        <button id="confirm-clear-btn" class="auvyq-button auvyq-button-danger" type="button">Reset All Data</button>
+        <button id="confirm-clear-btn" class="auvyq-button auvyq-button-danger" type="button" disabled>Reset All Data</button>
       </div>
     </div>
   </div>

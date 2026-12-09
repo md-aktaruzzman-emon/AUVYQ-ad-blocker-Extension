@@ -5,7 +5,7 @@ import { validateSettings } from '../core/validation/schemas.js';
 import trackingParams from '../data/tracking-params.json';
 import mainRules from '../rules/main.json';
 import annoyancesRules from '../rules/annoyances.json';
-import { createRpcRouter, CONTENT_SCRIPT_ALLOWED_TYPES, PRIVILEGED_MESSAGE_TYPES } from '../platform-chrome/rpc/rpc.js';
+import { createRpcRouter, CONTENT_SCRIPT_ALLOWED_TYPES } from '../platform-chrome/rpc/rpc.js';
 
 describe('Phase 1 Feature Enhancements & Preset Differentiation', () => {
   it('differentiates Strong from Balanced with explicit Annoyance blocking', () => {

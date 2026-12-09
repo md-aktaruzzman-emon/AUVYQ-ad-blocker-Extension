@@ -33,16 +33,26 @@ function renderTelemetrySummary(data) {
       ? 'Gemini Nano Downloadable'
       : 'Deterministic Fallback';
 
+  const telemetry = data?.memoryTelemetry;
+  const artifactBytes = typeof telemetry?.artifactBytes === 'number' ? telemetry.artifactBytes : health?.artifactBytes;
+  const artifactLabel = typeof artifactBytes === 'number' && artifactBytes > 0
+    ? `${(artifactBytes / 1024).toFixed(1)} KB artifact`
+    : 'Artifact unavailable';
+  const memLabel = telemetry?.available && typeof telemetry.jsHeapUsedBytes === 'number'
+    ? `${(telemetry.jsHeapUsedBytes / (1024 * 1024)).toFixed(1)} MB JS heap`
+    : `${artifactLabel} (heap telemetry unavailable)`;
+
   telemetryBar.replaceChildren(
     createPill(aiEnabled ? `Model: ${health?.version || 'v2.0.0'}` : 'ML Inference Off', aiEnabled ? 'auvyq-pill-cyan' : 'auvyq-pill-paused'),
     createPill(integrityText, health?.integrityStatus === 'corrupted' ? 'auvyq-pill-threat' : 'auvyq-pill-protected'),
     createPill(`Features: ${health?.featureCount || 20} (Int8)`),
+    createPill(artifactLabel),
     createPill(`Local Assistant: ${llmLabel}`)
   );
 
   const integrityNote = $('ai-settings-integrity');
   if (integrityNote) {
-    integrityNote.textContent = `Active Artifact: ${health?.version || '2.1.0-int8-lr'} • ${health?.architecture || 'Int8 Calibrated LR'} • Integrity: ${integrityText} • Zero external API requests.`;
+    integrityNote.textContent = `Active Artifact: ${health?.version || '2.1.0-int8-lr'} • ${health?.architecture || 'Int8 Calibrated LR'} • Integrity: ${integrityText} • Footprint: ${memLabel} • Zero external API requests.`;
   }
 }
 

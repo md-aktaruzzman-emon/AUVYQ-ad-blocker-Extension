@@ -1,10 +1,17 @@
 {
   "version": "2026.11.01",
-  "compiledAt": "2026-11-01T10:42:56.642Z",
+  "compiledAt": "2026-12-09T06:55:17.734Z",
   "engine": "AUVYQ-Declarative-Compiler/3.0.0",
   "statistics": {
     "totalParsedLines": 989,
     "totalCompiledDnrRules": 815,
+    "importantRulesCount": 0,
+    "dnrQuota": {
+      "guaranteedStaticLimit": 30000,
+      "used": 815,
+      "remaining": 29185,
+      "utilizationPct": 2.72
+    },
     "staticRulesets": {
       "rules/easylist.json": 634,
       "rules/easyprivacy.json": 102,

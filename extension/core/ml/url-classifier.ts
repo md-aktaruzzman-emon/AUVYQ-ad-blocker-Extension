@@ -121,6 +121,7 @@ export function validateModelArtifact(raw: unknown): ParsedModelValidation {
 }
 
 const DEFAULT_PARSED = validateModelArtifact(modelArtifact);
+const EMBEDDED_ARTIFACT_BYTES = JSON.stringify(modelArtifact).length;
 
 export const MODEL_INTERCEPT = DEFAULT_PARSED.intercept;
 export const FEATURE_WEIGHTS: Record<FeatureName, number> = DEFAULT_PARSED.weights;
@@ -180,6 +181,7 @@ export class LocalUrlRiskClassifier implements RiskModel {
   readonly version: string;
   private readonly artifact: ModelArtifactSchema | null;
   private readonly parsed: ParsedModelValidation;
+  private readonly artifactBytes: number;
   private integrityStatus: ModelIntegrityStatus;
   private verifyPromise: Promise<ModelIntegrityStatus> | null = null;
   private readonly inferenceCache = new Map<string, RiskResult>();
@@ -187,6 +189,9 @@ export class LocalUrlRiskClassifier implements RiskModel {
   constructor(customArtifact: unknown = modelArtifact) {
     this.parsed = validateModelArtifact(customArtifact);
     this.artifact = this.parsed.valid ? (customArtifact as ModelArtifactSchema) : null;
+    this.artifactBytes = this.artifact === modelArtifact
+      ? EMBEDDED_ARTIFACT_BYTES
+      : (this.artifact ? JSON.stringify(this.artifact).length : 0);
     this.version = this.artifact?.version || 'invalid-artifact';
     this.integrityStatus = this.parsed.valid ? 'pending' : 'corrupted';
   }
@@ -212,6 +217,7 @@ export class LocalUrlRiskClassifier implements RiskModel {
     integrityStatus: ModelIntegrityStatus;
     featureCount: number;
     cacheEntries: number;
+    artifactBytes: number;
   } {
     return {
       version: this.version,
@@ -221,7 +227,8 @@ export class LocalUrlRiskClassifier implements RiskModel {
       trainedAt: this.artifact?.trainedAt || '',
       integrityStatus: this.integrityStatus,
       featureCount: FEATURE_NAMES.length,
-      cacheEntries: this.inferenceCache.size
+      cacheEntries: this.inferenceCache.size,
+      artifactBytes: this.artifactBytes
     };
   }
 

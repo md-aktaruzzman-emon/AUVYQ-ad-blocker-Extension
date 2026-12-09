@@ -6,13 +6,14 @@ import type { PresetName, Settings } from '../../types/schemas.js';
 import { PRESETS } from '../../core/storage/schema.js';
 import { applyPatch, applyPreset, setSitePaused, isSitePaused, type SettingsPatch } from '../../core/storage/settings.js';
 import { validateHostnameInput, isRecord } from '../../core/validation/schemas.js';
-import { normalizeHostname, matchSuffix } from '../../core/domain/normalize.js';
+import { normalizeHostname } from '../../core/domain/normalize.js';
 import type { createStatsService } from '../../core/stats/snapshot.js';
 import { calculatePrivacyScore } from '../../core/privacy-score/calculator.js';
 import { setSitePause } from '../dnr-adapter/adapter.js';
 import { classifyWithModel, clearMlInferenceCache } from '../../core/ml/classify.js';
 import { configureLogging } from '../../core/logging/logger.js';
-import { isKnownTrackingCookie, sweepTrackerCookies } from '../cookie-guard/guard.js';
+import { sweepTrackerCookies } from '../cookie-guard/guard.js';
+import { classifyCookieCategory, isKnownTrackingCookie } from '../../core/cookie-classifier/classifier.js';
 import { updateBadge } from '../badge/badge.js';
 import { invalidateCosmeticCaches } from '../../core/cosmetic-engine/cache.js';
 import {
@@ -21,15 +22,8 @@ import {
   syncNetworkBlocking,
   settingsMutex
 } from '../lifecycle/lifecycle.js';
-import cookieClassification from '../../data/cookie-classification.json';
 
 type StatsService = ReturnType<typeof createStatsService>;
-
-const AD_DOMAIN_RE = /(googleadservices|googlesyndication|doubleclick|adnxs|criteo|rubiconproject|pubmatic|openx|casalemedia|taboola|outbrain|adroll|adsrvr|bluekai|demdex|krxd)\.(com|net|org)/i;
-const SESSION_COOKIE_EXACT_RE = /^(ACCOUNT_CHOOSER|SID|HSID|SSID|__Secure-[13]PSID|__Secure-.*OSID|OSID|__Secure-DIVERSION.*|__Host-|auth|token|jwt|csrf|xsrf|session|PHPSESSID|JSESSIONID|ASPSESSIONID|connect\.sid)$/i;
-const SESSION_COOKIE_PREFIX_RE = /^(sess|auth|token|jwt|csrf|xsrf|login|secure_session)/i;
-const TRACKER_COOKIE_RE = /^(Conversion|APISID|SAPISID|__Secure-[13]PAPISID|1P_JAR|NID|ANID|IDE|DSID|OTZ|fr|_fbp|_fbc|track|_uetsid|_uetvid|_gcl_.*|_gac_.*|__cf_bm|uuid2|tuuid|anj|KRTBCOOKIE_.*)$/i;
-const ANALYTICS_COOKIE_RE = /^(_ga(_.*)?|_gid|_gat|_clck|_clsk|_pk_.*|mp_.*|ajs_.*|__utma|__utmb|__utmc|__utmz)$/i;
 
 /** Returns host extracted safely from sender tab or sender origin URL. */
 export function senderTabHost(sender: chrome.runtime.MessageSender): string {
@@ -42,21 +36,7 @@ export function senderTabHost(sender: chrome.runtime.MessageSender): string {
   }
 }
 
-/** Classifies a cookie by domain database and common cookie name heuristics. */
-export function classifyCookieCategory(domain: string, name?: string): string {
-  const normalized = normalizeHostname(domain.replace(/^\./, ''));
-  const cookieName = name || '';
-
-  if (SESSION_COOKIE_EXACT_RE.test(cookieName) || SESSION_COOKIE_PREFIX_RE.test(cookieName)) {
-    if (!AD_DOMAIN_RE.test(normalized)) return 'session';
-  }
-  for (const rule of cookieClassification as { domain: string; category: string }[]) {
-    if (matchSuffix(normalized, rule.domain)) return rule.category;
-  }
-  if (TRACKER_COOKIE_RE.test(cookieName)) return 'tracker';
-  if (ANALYTICS_COOKIE_RE.test(cookieName)) return 'analytics';
-  return 'unknown';
-}
+export { classifyCookieCategory };
 
 function formatHttpsUrl(host: string): string {
   const safeHost = host.includes(':') && !host.startsWith('[') ? `[${host}]` : host;
@@ -76,7 +56,7 @@ async function removeSingleTrackingCookie(entry: Record<string, unknown>): Promi
   if (typeof entry['name'] !== 'string' || typeof entry['domain'] !== 'string') return false;
   if (!isKnownTrackingCookie({ name: entry['name'], domain: entry['domain'] })) return false;
   const category = classifyCookieCategory(entry['domain'], entry['name']);
-  if (category !== 'tracker' && category !== 'analytics') return false;
+  if (category !== 'tracker' && category !== 'analytics' && category !== 'advertising') return false;
 
   const domain = entry['domain'].replace(/^\./, '');
   const path = typeof entry['path'] === 'string' && entry['path'].startsWith('/') ? entry['path'] : '/';
@@ -97,6 +77,14 @@ export function createPrivacyHandlers(stats: StatsService): Record<string, RpcHa
       const tabs = await chrome.tabs.query({ active: true, currentWindow: true }).catch(() => []);
       const host = senderTabHost({ tab: tabs[0] } as chrome.runtime.MessageSender);
       const sitePaused = host.length > 0 ? isSitePaused(settings, host) : false;
+      const rawPausedUntil = host.length > 0 ? settings.perSite[host]?.pausedUntil ?? null : null;
+      const now = Date.now();
+      const pausedUntil = (sitePaused && typeof rawPausedUntil === 'number' && Number.isFinite(rawPausedUntil) && rawPausedUntil > now)
+        ? rawPausedUntil
+        : null;
+      const remainingSeconds = pausedUntil !== null
+        ? Math.max(0, Math.ceil((pausedUntil - now) / 1000))
+        : null;
       const privacyReport = calculatePrivacyScore({ settings, siteContext: { host, paused: sitePaused }, snapshot });
       return {
         snapshot,
@@ -104,6 +92,8 @@ export function createPrivacyHandlers(stats: StatsService): Record<string, RpcHa
         privacyReport,
         masterEnabled: settings.masterEnabled,
         sitePaused,
+        pausedUntil,
+        remainingSeconds,
         theme: settings.theme,
         host
       };
@@ -206,15 +196,6 @@ export function createPrivacyHandlers(stats: StatsService): Record<string, RpcHa
       });
     },
 
-    GET_FP_SHIELDS: async (payload) => {
-      const settings = await ensureInitialized();
-      const host = isRecord(payload) && typeof payload['host'] === 'string' ? normalizeHostname(payload['host']) : '';
-      if (!settings.modules.fingerprintShields || !settings.masterEnabled || (host.length > 0 && isSitePaused(settings, host))) {
-        return { shields: {} };
-      }
-      return { shields: settings.fpShields };
-    },
-
     GET_COOKIE_REPORT: async () => {
       const all = await chrome.cookies?.getAll?.({}) ?? [];
       return {
@@ -222,7 +203,11 @@ export function createPrivacyHandlers(stats: StatsService): Record<string, RpcHa
         entries: all.slice(0, 300).map((cookie) => ({
           name: cookie.name.slice(0, 64),
           domain: cookie.domain.slice(0, 253),
-          category: classifyCookieCategory(cookie.domain, cookie.name)
+          category: classifyCookieCategory(cookie.domain, cookie.name, {
+            httpOnly: cookie.httpOnly,
+            secure: cookie.secure,
+            sameSite: cookie.sameSite
+          })
         }))
       };
     },

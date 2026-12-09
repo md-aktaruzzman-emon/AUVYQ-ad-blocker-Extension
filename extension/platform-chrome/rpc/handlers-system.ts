@@ -6,14 +6,18 @@ import type { UpdateState } from '../../types/schemas.js';
 import { STORAGE_KEYS, defaultSettings } from '../../core/storage/schema.js';
 import { isRecord, LIMITS } from '../../core/validation/schemas.js';
 import type { createStatsService } from '../../core/stats/snapshot.js';
-import { applyPackDiff } from '../dnr-adapter/adapter.js';
+import { applyPackDiff, isAuvyqSessionRuleId } from '../dnr-adapter/adapter.js';
 import { configureLogging } from '../../core/logging/logger.js';
 import { runUpdateCheck } from '../../core/update-channel/channel.js';
 import { buildBackupPayload, restoreBackupPayload } from '../../core/backup/backup.js';
 import { callOffscreen } from '../offscreen-client/client.js';
 import { updateBadge } from '../badge/badge.js';
 import { invalidateCosmeticCaches } from '../../core/cosmetic-engine/cache.js';
-import { loadStoredCustomRules, syncCustomNetworkRules } from '../../core/rule-manager/custom-rules.js';
+import { clearMlInferenceCache } from '../../core/ml/classify.js';
+import { resetThreatFeedForTesting } from '../../core/threat-intelligence/intel.js';
+import { clearDatabaseStores } from '../../core/storage/idb.js';
+import { registerPackRuleCategories } from '../request-observer/observer.js';
+import { loadStoredCustomRules, syncCustomNetworkRules, clearAllCustomNetworkRulesStrict } from '../../core/rule-manager/custom-rules.js';
 import filterMetadata from '../../data/filter-metadata.json';
 import {
   ensureInitialized,
@@ -29,8 +33,15 @@ import {
 
 type StatsService = ReturnType<typeof createStatsService>;
 
+export interface SystemHandlerOptions {
+  onReset?: () => void;
+}
+
 /** Creates backup, update, onboarding, data-clear, and diagnostics RPC handlers. */
-export function createSystemHandlers(stats: StatsService): Record<string, RpcHandler> {
+export function createSystemHandlers(
+  stats: StatsService,
+  options?: SystemHandlerOptions
+): Record<string, RpcHandler> {
   return {
     EXPORT_BACKUP: async (payload) => {
       if (!isRecord(payload) || typeof payload['password'] !== 'string') throw new Error('bad payload');
@@ -89,25 +100,40 @@ export function createSystemHandlers(stats: StatsService): Record<string, RpcHan
     },
 
     CLEAR_AUVYQ_DATA: async () => settingsMutex.run(async () => {
-      await chrome.storage.local.remove([
-        STORAGE_KEYS.settings, STORAGE_KEYS.snapshots, STORAGE_KEYS.siteStats, STORAGE_KEYS.threatLog,
-        STORAGE_KEYS.pack, STORAGE_KEYS.packRuleIds, STORAGE_KEYS.packRuleCategories, STORAGE_KEYS.telemetryQueue,
-        STORAGE_KEYS.onboardingDone, STORAGE_KEYS.updateState, STORAGE_KEYS.tabThreats
-      ]);
-      await chrome.storage.session?.clear?.().catch?.(() => undefined);
-      try {
-        const sessionRules = await chrome.declarativeNetRequest?.getSessionRules?.() ?? [];
-        if (sessionRules.length > 0 && chrome.declarativeNetRequest?.updateSessionRules) {
-          await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: sessionRules.map((r) => r.id) });
-        }
-      } catch {
-        // non-fatal
+      if (typeof chrome !== 'undefined' && chrome.storage?.local?.remove) {
+        await chrome.storage.local.remove(Object.values(STORAGE_KEYS));
       }
-      const settings = defaultSettings();
-      await updateSettings(settings);
-      await applyPackDiff([]);
+      if (typeof chrome !== 'undefined' && chrome.storage?.session?.clear) {
+        await chrome.storage.session.clear();
+      }
+      await clearDatabaseStores();
+
+      stats.reset();
+      options?.onReset?.();
+      registerPackRuleCategories(new Map());
+      clearMlInferenceCache();
+      resetThreatFeedForTesting();
       invalidateCosmeticCaches();
       resetDefaultPackChecked();
+
+      await clearAllCustomNetworkRulesStrict();
+      const packResetReport = await applyPackDiff([]);
+      if (packResetReport.rolledBack || packResetReport.error) {
+        throw new Error(`pack reset incomplete: ${packResetReport.error ?? 'rolled back'}`);
+      }
+
+      if (typeof chrome !== 'undefined' && chrome.declarativeNetRequest?.getSessionRules && chrome.declarativeNetRequest?.updateSessionRules) {
+        const sessionRules = await chrome.declarativeNetRequest.getSessionRules();
+        const auvyqSessionIds = sessionRules.map((r) => r.id).filter(isAuvyqSessionRuleId);
+        if (auvyqSessionIds.length > 0) {
+          await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: auvyqSessionIds });
+        }
+      }
+
+      const settings = defaultSettings();
+      await updateSettings(settings);
+      configureLogging('warn', false);
+      await syncNetworkBlocking(true, settings);
       await activateDefaultPackIfNeeded();
       await ensureAlarms();
       void updateBadge(settings);

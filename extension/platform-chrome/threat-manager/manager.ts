@@ -45,26 +45,60 @@ export async function setTabThreat(tabId: number, state: TabThreatState | null):
   await chrome.storage.session?.set?.({ [key]: JSON.stringify(state) }).catch?.(() => undefined);
 }
 
+const THREAT_WARN_DEDUPE_WINDOW_MS = 10 * 60 * 1000;
+
+function severityRank(severity: RiskResult['severity']): number {
+  switch (severity) {
+    case 'malicious': return 4;
+    case 'high': return 3;
+    case 'medium': return 2;
+    case 'low': return 1;
+    default: return 0;
+  }
+}
+
 export async function logThreat(
   host: string,
   risk: RiskResult,
   action: ThreatLogEntry['action'],
   recordStats?: (events: { category: 'threats'; count: number }[]) => Promise<unknown>
-): Promise<void> {
+): Promise<boolean> {
+  const safeHost = displayHost(host);
+  const safeReason = String(risk.reasons[0] ?? 'Suspicious activity').slice(0, 200);
+  const now = Date.now();
   const entry: ThreatLogEntry = {
-    time: Date.now(),
+    time: now,
     severity: risk.severity,
-    host: displayHost(host),
-    reason: risk.reasons[0] ?? 'Suspicious activity',
+    host: safeHost,
+    reason: safeReason,
     action
   };
-  const result = await chrome.storage.local.get(STORAGE_KEYS.threatLog);
-  const existing = Array.isArray(result[STORAGE_KEYS.threatLog]) ? result[STORAGE_KEYS.threatLog] as unknown[] : [];
+  const result = await chrome.storage.local.get(STORAGE_KEYS.threatLog).catch(() => ({} as Record<string, unknown>));
+  const existing = Array.isArray(result[STORAGE_KEYS.threatLog]) ? result[STORAGE_KEYS.threatLog] as ThreatLogEntry[] : [];
+
+  if (action === 'warned') {
+    const latestForHost = existing.find((item) => isRecord(item) && item.host === safeHost);
+    if (
+      latestForHost &&
+      latestForHost.action === 'warned' &&
+      typeof latestForHost.time === 'number' &&
+      (now - latestForHost.time) >= 0 &&
+      (now - latestForHost.time) < THREAT_WARN_DEDUPE_WINDOW_MS
+    ) {
+      const sameOrLowerSeverity = severityRank(risk.severity) <= severityRank(latestForHost.severity);
+      const sameEvidence = latestForHost.reason === safeReason;
+      if (sameOrLowerSeverity && sameEvidence) {
+        return false;
+      }
+    }
+  }
+
   const next = [entry, ...existing].slice(0, LIMITS.threatLogEntries);
   await chrome.storage.local.set({ [STORAGE_KEYS.threatLog]: next });
   if (recordStats) {
     await recordStats([{ category: 'threats', count: 1 }]).catch(() => undefined);
   }
+  return true;
 }
 
 export async function assessNavigation(
@@ -104,9 +138,9 @@ export async function assessNavigation(
       host,
       url: parsed.href.slice(0, 2048),
       risk: effectiveRisk,
-      stage: previous?.stage ?? 'none'
+      stage: (previous?.stage && previous.stage !== 'none') ? previous.stage : 'warned'
     });
-    await logThreat(host, effectiveRisk, 'warned', recordStats).catch(() => undefined);
+    await logThreat(host, effectiveRisk, 'warned', recordStats).catch(() => false);
     await chrome.tabs.sendMessage(tabId, { v: 1, type: 'AUVYQ_SHOW_THREAT', risk: effectiveRisk, host }).catch(() => undefined);
     if (updateBadgeFn) updateBadgeFn(settings, effectiveRisk, tabId);
   } else if (previous !== null) {
@@ -192,10 +226,10 @@ export async function checkLoginForms(
       host: pageHost,
       ...(safeUrl ? { url: safeUrl } : {}),
       risk,
-      stage: previous?.stage ?? 'none'
+      stage: (previous?.stage && previous.stage !== 'none') ? previous.stage : 'warned'
     });
     await chrome.tabs.sendMessage(tabId, { v: 1, type: 'AUVYQ_SHOW_THREAT', risk, host: pageHost }).catch(() => undefined);
-    await logThreat(pageHost, risk, 'warned', recordStats).catch(() => undefined);
+    await logThreat(pageHost, risk, 'warned', recordStats).catch(() => false);
     if (updateBadgeFn) updateBadgeFn(settings, risk, tabId);
   }
   return { risk };

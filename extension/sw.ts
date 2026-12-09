@@ -18,9 +18,10 @@ import { createRpcRouter, registerRpcListener } from './platform-chrome/rpc/rpc.
 import { createRpcHandlers } from './platform-chrome/rpc/handlers.js';
 import { STORAGE_KEYS } from './core/storage/schema.js';
 import { validateSettings } from './core/validation/schemas.js';
-import { cleanupForTab, handleCookieChanged, sweepTrackerCookies, COOKIE_SWEEP_ALARM } from './platform-chrome/cookie-guard/guard.js';
+import { cleanupForTab, handleCookieChanged, sweepTrackerCookies, resetCookieGuardStateForTesting, COOKIE_SWEEP_ALARM } from './platform-chrome/cookie-guard/guard.js';
 import { teardownOffscreenIfIdle } from './platform-chrome/offscreen-client/client.js';
 import { setTabThreat, assessNavigation } from './platform-chrome/threat-manager/manager.js';
+import { deployMainWorldForFrame, resetMainWorldBridgeForTesting } from './platform-chrome/scripting/main-world-bridge.js';
 import { updateBadge } from './platform-chrome/badge/badge.js';
 import { invalidateCosmeticCaches } from './core/cosmetic-engine/cache.js';
 import { checkExpiredSitePauses } from './core/storage/settings.js';
@@ -48,7 +49,12 @@ const observer = createRequestObserver(stats);
 
 const handlers = createRpcHandlers({
   stats,
-  getObservedTrackers: () => observer.getRecentTrackerHosts()
+  getObservedTrackers: () => observer.getRecentTrackerHosts(),
+  onReset: () => {
+    observer.reset();
+    resetMainWorldBridgeForTesting();
+    resetCookieGuardStateForTesting();
+  }
 });
 const router = createRpcRouter(handlers);
 
@@ -68,10 +74,11 @@ chrome.runtime.onStartup.addListener(() => {
 
 chrome.tabs.onRemoved.addListener((tabId) => {
   const hosts = observer.getTabTrackerHosts(tabId);
+  const tabHost = observer.getTabPageHost(tabId);
   observer.noteTabRemoved(tabId);
   void (async () => {
     const settings = await ensureInitialized();
-    await cleanupForTab(settings, tabId, hosts).catch(() => undefined);
+    await cleanupForTab(settings, tabId, hosts, tabHost).catch(() => undefined);
     await setTabThreat(tabId, null).catch(() => undefined);
   })();
 });
@@ -137,9 +144,18 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 });
 
 chrome.webNavigation.onCommitted.addListener((details) => {
-  if (details.frameId !== 0) return;
   void (async () => {
     const settings = await ensureInitialized();
+    await deployMainWorldForFrame({
+      tabId: details.tabId,
+      frameId: details.frameId,
+      url: details.url,
+      settings,
+      documentId: details.documentId
+    }).catch(() => undefined);
+
+    if (details.frameId !== 0) return;
+    observer.setTabPageHost(details.tabId, details.url);
     await assessNavigation(
       details.tabId,
       details.url,

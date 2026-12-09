@@ -30,6 +30,7 @@ export interface ModelHealthStatus {
   integrityStatus: ModelIntegrityStatus;
   featureCount: number;
   cacheEntries: number;
+  artifactBytes: number;
 }
 
 export let activeRiskModel: RiskModel | null = new LocalUrlRiskClassifier();
@@ -61,7 +62,8 @@ export function getModelHealthStatus(): ModelHealthStatus {
     trainedAt: '',
     integrityStatus: activeRiskModel ? 'pending' : 'unverified-crypto-unavailable',
     featureCount: 0,
-    cacheEntries: 0
+    cacheEntries: 0,
+    artifactBytes: 0
   };
 }
 

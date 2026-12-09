@@ -114,6 +114,7 @@ export function canonicalKey(ir: FilterIR): string {
       (net.match.notDomains ?? []).slice().sort().join(','),
       net.match.resourceTypes.slice().sort().join(','),
       net.match.thirdParty === undefined ? '' : String(net.match.thirdParty),
+      net.important === true ? 'important' : '',
       (net.removeParams ?? []).slice().sort().join(',')
     ].join('|');
   }
@@ -254,18 +255,20 @@ function parseNetwork(
   if (patternPart.length === 0 || patternPart.length > 512) return null;
 
   let thirdParty: boolean | undefined;
+  let important = false;
   const resourceTypes = new Set<string>();
   let domainList: string[] = [];
   let notDomainList: string[] = [];
-  let important = false;
   let removeParam: string | null = null;
   let redirectTarget: string | null = null;
 
-  for (const option of options) {
+  for (const rawOpt of options) {
+    const option = rawOpt.trim();
     if (option === 'third-party') thirdParty = true;
     else if (option === 'first-party') thirdParty = false;
-    else if (option === 'important') important = true;
-    else if (option.startsWith('domain=')) {
+    else if (option === 'important') {
+      important = true;
+    } else if (option.startsWith('domain=')) {
       const parsed = parseDomainOption(option.slice('domain='.length));
       if (parsed === null) return null;
       domainList = parsed.domains;
@@ -304,6 +307,7 @@ function parseNetwork(
         },
         pattern: { isRegexValidRE2: true },
         action: 'modifyQuery',
+        ...(important ? { important: true } : {}),
         removeParams: [removeParam]
       }
     };
@@ -335,6 +339,7 @@ function parseNetwork(
         },
         pattern: { urlFilter: undefined, isRegexValidRE2: true },
         action: isException ? 'allow' : redirectTarget ? 'redirect' : 'block',
+        ...(important ? { important: true } : {}),
         redirectTarget: redirectTarget ?? undefined
       }
     };
@@ -360,9 +365,40 @@ function parseNetwork(
       },
       pattern: { regex, isRegexValidRE2: true },
       action: isException ? 'allow' : redirectTarget ? 'redirect' : 'block',
+      ...(important ? { important: true } : {}),
       redirectTarget: redirectTarget ?? undefined
     }
   };
+}
+
+/** Provides explicit diagnostic reason when a rule line is unsupported or rejected by parseFilterList. */
+export function diagnoseUnsupportedRule(rawLine: string): string | null {
+  if (typeof rawLine !== 'string') return 'non-string';
+  if (rawLine.length > LIMITS.filterLineChars) return 'line-too-long';
+  const line = rawLine.trim();
+  if (line.length === 0 || line.startsWith('!') || line.startsWith('[Adblock')) return null;
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u0008\u000E-\u001F\u007F\u200B-\u200F\u2028\u2029\uFEFF]/.test(line)) return 'forbidden-control-char';
+  if (line.includes('#@#')) return 'cosmetic-exception-unsupported';
+  for (const sep of ['#@%', '#$%', '#%#', '#?#', '#$?#']) {
+    if (line.includes(sep)) return 'adguard-extended-syntax-unsupported';
+  }
+  if (parseLine(line, 'diag', 1) !== null) return null;
+
+  let rest = line.startsWith('@@') ? line.slice(2) : line;
+  const dollar = rest.lastIndexOf('$');
+  if (dollar > 0) {
+    const opts = rest.slice(dollar + 1).split(',');
+    for (const rawOpt of opts) {
+      const opt = rawOpt.trim();
+      if (opt !== 'third-party' && opt !== 'first-party' && opt !== 'important' &&
+          !opt.startsWith('domain=') && !opt.startsWith('removeparam') &&
+          !opt.startsWith('redirect') && RESOURCE_TYPE_MAP[opt] === undefined) {
+        return `unsupported-option:${opt}`;
+      }
+    }
+  }
+  return 'invalid-pattern-or-syntax';
 }
 
 function parseDomainOption(value: string): { domains: string[]; notDomains: string[] } | null {

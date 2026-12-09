@@ -16,7 +16,6 @@
  * - Dynamic Block Rules: 1000..6999
  * - Static Rules: 1..2 (allow = 2, block = 1)
  */
-import { classifyRuleSafety, protectUserRules, SAFE_DYNAMIC_CAPACITY, UNSAFE_DYNAMIC_CAPACITY } from '../quota-manager/quota.js';
 
 export const USER_RULE_ID_MIN = 10000;
 export const USER_RULE_ID_MAX = 19999;
@@ -70,12 +69,27 @@ export function compileUserRule(
     pattern = pattern.slice(2);
   }
 
+  let isImportant = false;
+  const dollarIdx = pattern.lastIndexOf('$');
+  if (dollarIdx > 0) {
+    const rawOpts = pattern.slice(dollarIdx + 1).split(',').map((o) => o.trim()).filter(Boolean);
+    if (rawOpts.includes('important')) {
+      isImportant = true;
+      const remaining = rawOpts.filter((o) => o !== 'important');
+      pattern = remaining.length > 0
+        ? `${pattern.slice(0, dollarIdx)}$${remaining.join(',')}`
+        : pattern.slice(0, dollarIdx);
+    }
+  }
+
   // If user just typed a bare domain e.g. "adserver.com"
   if (!pattern.startsWith('||') && !pattern.startsWith('/') && !pattern.startsWith('http')) {
     pattern = `||${pattern}^`;
   }
 
-  const priority = isAllow ? 9500 : 9000;
+  const priority = isImportant
+    ? (isAllow ? 9900 : 9700)
+    : (isAllow ? 9500 : 9000);
   const action: chrome.declarativeNetRequest.RuleAction = {
     type: isAllow ? 'allow' : 'block'
   };
@@ -92,76 +106,5 @@ export function compileUserRule(
     priority,
     action,
     condition
-  };
-}
-
-export interface RuleSyncOutcome {
-  success: boolean;
-  installedCount: number;
-  removedCount: number;
-  error?: string;
-}
-
-/**
- * Synchronizes dynamic rules atomically with rollback on failure.
- */
-export async function syncDynamicRulesAtomically(
-  targetRules: chrome.declarativeNetRequest.Rule[]
-): Promise<RuleSyncOutcome> {
-  if (typeof chrome === 'undefined' || !chrome.declarativeNetRequest?.getDynamicRules) {
-    return { success: true, installedCount: targetRules.length, removedCount: 0 };
-  }
-
-  let previousRules: chrome.declarativeNetRequest.Rule[] = [];
-  try {
-    previousRules = await chrome.declarativeNetRequest.getDynamicRules();
-  } catch (err) {
-    return { success: false, installedCount: 0, removedCount: 0, error: `fetch current rules failed: ${String(err)}` };
-  }
-
-  const removeRuleIds = previousRules.map((r) => r.id);
-
-  try {
-    await chrome.declarativeNetRequest.updateDynamicRules({
-      removeRuleIds,
-      addRules: targetRules
-    });
-    return {
-      success: true,
-      installedCount: targetRules.length,
-      removedCount: removeRuleIds.length
-    };
-  } catch (error) {
-    const errorMsg = error instanceof Error ? error.message : String(error);
-    // Rollback attempt
-    try {
-      await chrome.declarativeNetRequest.updateDynamicRules({
-        removeRuleIds: targetRules.map((r) => r.id),
-        addRules: previousRules
-      });
-    } catch {
-      // Rollback error secondary
-    }
-    return {
-      success: false,
-      installedCount: 0,
-      removedCount: 0,
-      error: `atomic sync failed, rolled back: ${errorMsg}`
-    };
-  }
-}
-
-/**
- * Creates a site pause session rule for a given domain.
- */
-export function createSitePauseSessionRule(domain: string, numericId = 20001): chrome.declarativeNetRequest.Rule {
-  const cleanDomain = domain.toLowerCase().replace(/^(https?:\/\/)?(www\.)?/, '').replace(/\/.*$/, '');
-  return {
-    id: numericId,
-    priority: 20000,
-    action: { type: 'allow' },
-    condition: {
-      initiatorDomains: [cleanDomain]
-    }
   };
 }

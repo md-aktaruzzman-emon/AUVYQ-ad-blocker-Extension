@@ -569,9 +569,17 @@ $('copy-diagnostics')?.addEventListener('click', () => {
 const clearDialog = $('clear-data-dialog');
 const cancelClearBtn = $('cancel-clear-btn');
 const confirmClearBtn = $('confirm-clear-btn');
+const confirmClearAck = $('confirm-clear-ack');
+
+function syncClearAckState() {
+  if (!confirmClearBtn || !confirmClearAck) return;
+  confirmClearBtn.disabled = confirmClearAck.checked !== true;
+}
 
 function openClearDialog() {
   if (!clearDialog) return;
+  if (confirmClearAck) confirmClearAck.checked = false;
+  syncClearAckState();
   clearDialog.classList.add('open');
   cancelClearBtn?.focus();
 }
@@ -579,9 +587,12 @@ function openClearDialog() {
 function closeClearDialog() {
   if (!clearDialog) return;
   clearDialog.classList.remove('open');
+  if (confirmClearAck) confirmClearAck.checked = false;
+  syncClearAckState();
   $('clear-data')?.focus();
 }
 
+confirmClearAck?.addEventListener('change', syncClearAckState);
 $('clear-data')?.addEventListener('click', openClearDialog);
 cancelClearBtn?.addEventListener('click', closeClearDialog);
 clearDialog?.addEventListener('click', (e) => {
@@ -595,9 +606,9 @@ clearDialog?.addEventListener('keydown', (e) => {
     if (e.shiftKey) {
       if (document.activeElement === cancelClearBtn) {
         e.preventDefault();
-        confirmClearBtn?.focus();
+        (confirmClearBtn?.disabled ? confirmClearAck : confirmClearBtn)?.focus();
       }
-    } else if (document.activeElement === confirmClearBtn) {
+    } else if (document.activeElement === confirmClearBtn || (confirmClearBtn?.disabled && document.activeElement === confirmClearAck)) {
       e.preventDefault();
       cancelClearBtn?.focus();
     }
@@ -605,21 +616,34 @@ clearDialog?.addEventListener('keydown', (e) => {
 });
 
 confirmClearBtn?.addEventListener('click', async () => {
+  if (confirmClearAck && !confirmClearAck.checked) {
+    syncClearAckState();
+    return;
+  }
   confirmClearBtn.disabled = true;
   confirmClearBtn.textContent = 'Resetting…';
   try {
     await rpc('CLEAR_AUVYQ_DATA');
-    showToast('All AUVYQ data has been reset to defaults.');
+    showToast('All AUVYQ data has been reset to factory defaults.');
     closeClearDialog();
-    await loadSettings();
-    await loadOverview();
-    await loadThreats();
-    await loadDiagnostics();
-  } catch {
-    showToast('Failed to reset data. Try again.', true);
+    await Promise.all([
+      loadSettings(),
+      loadOverview(),
+      loadActivityPanel(),
+      loadCustomRulesPanel(),
+      loadCookies(),
+      loadThreats(),
+      loadDiagnostics(),
+      loadAiIntelligenceOverview(loadSettings)
+    ]);
+  } catch (error) {
+    showToast(
+      `Reset incomplete: ${error instanceof Error ? error.message : 'unknown error'}. Check Settings diagnostics and retry.`,
+      true
+    );
   } finally {
-    confirmClearBtn.disabled = false;
     confirmClearBtn.textContent = 'Reset All Data';
+    syncClearAckState();
   }
 });
 

@@ -1,6 +1,6 @@
 /** Strongly typed RPC protocol between UI/content contexts and the service worker. */
 
-import type { Settings, Snapshot, RiskResult, ThreatLogEntry } from './schemas.js';
+import type { Settings, RiskResult } from './schemas.js';
 
 export interface RpcEnvelope {
   v: 1;
@@ -19,6 +19,8 @@ export interface RpcResponse {
 export interface SiteReportData {
   host: string;
   paused: boolean;
+  pausedUntil?: number | null;
+  remainingSeconds?: number | null;
   adsBlocked: number;
   trackersBlocked: number;
   paramsStripped: number;
@@ -36,9 +38,7 @@ export type RpcRequest =
   | { type: 'GET_PRIVACY_REPORT'; host?: string }
   | { type: 'SWEEP_COOKIES' }
   | { type: 'SET_SITE_PAUSED'; host: string; paused: boolean }
-  | { type: 'GET_DISPATCH'; host: string }
   | { type: 'GET_COSMETIC'; host: string }
-  | { type: 'GET_FP_SHIELDS'; host: string }
   | { type: 'EXPORT_BACKUP'; password: string }
   | { type: 'IMPORT_BACKUP'; data: number[]; password: string }
   | { type: 'CHECK_UPDATES' }

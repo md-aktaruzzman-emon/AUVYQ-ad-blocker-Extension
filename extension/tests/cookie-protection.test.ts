@@ -1,11 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   isKnownTrackingCookie,
-  classifyCookieDomain,
   truncateTrackerCookieLifetime,
   handleCookieChanged,
-  sweepTrackerCookies,
-  cookieUrl,
   MAX_TRACKER_LIFETIME_SECONDS
 } from '../platform-chrome/cookie-guard/guard.js';
 import { defaultSettings } from '../core/storage/schema.js';

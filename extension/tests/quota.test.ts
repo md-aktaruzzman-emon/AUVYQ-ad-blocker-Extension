@@ -4,8 +4,6 @@ import {
   applyQuota,
   type QuotaCandidate,
   SAFE_DYNAMIC_CAPACITY,
-  UNSAFE_DYNAMIC_CAPACITY,
-  REGEX_RULE_CAPACITY,
   GUARANTEED_STATIC_CAPACITY,
   classifyRuleSafety,
   isRegexRule,

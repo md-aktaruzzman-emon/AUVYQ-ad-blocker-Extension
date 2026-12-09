@@ -1,59 +1,71 @@
 /*
- * Cookie Guard. Classifies cookies (tracker / analytics / session / essential) and
- * cleans ONLY third-party tracker cookies. Never deletes authentication or session
- * cookies. Respects masterEnabled, module settings and perSite.paused.
+ * Cookie Guard. Uses the unified core cookie classifier and performs strictly scoped,
+ * pause-aware, re-entrancy-safe cleanup of tracking cookies. Never performs hidden
+ * browser-wide sweeps on tab close or deletes authentication/security/shopping cookies.
  */
-import cookieClassification from '../../data/cookie-classification.json';
 import type { Settings } from '../../types/schemas.js';
-import { matchSuffix, normalizeHostname } from '../../core/domain/normalize.js';
+import { getDomainCandidates, normalizeHostname } from '../../core/domain/normalize.js';
 import { createLogger } from '../../core/logging/logger.js';
-import { TRACKER_REGISTRY } from '../../core/tracker-registry/classifier.js';
+import { isSitePaused } from '../../core/storage/settings.js';
+import {
+  classifyCookieDomain,
+  classifyCookieCategory,
+  classifyCookieDetailed,
+  isTrackerDomain,
+  isKnownTrackingCookie
+} from '../../core/cookie-classifier/classifier.js';
+
+export {
+  classifyCookieDomain,
+  classifyCookieCategory,
+  classifyCookieDetailed,
+  isTrackerDomain,
+  isKnownTrackingCookie
+};
 
 const log = createLogger('cookie-guard');
-
-interface CookieRule { domain: string; category: string }
-
-const COOKIE_RULES: readonly CookieRule[] = cookieClassification;
-
-const TRACKER_SUFFIXES: readonly string[] = COOKIE_RULES
-  .filter((rule) => rule.category === 'tracker')
-  .map((rule) => rule.domain);
-
-export function classifyCookieDomain(domain: string): 'tracker' | 'analytics' | 'session' | 'essential' | 'unknown' {
-  const normalized = normalizeHostname(domain);
-  for (const rule of COOKIE_RULES) {
-    if (matchSuffix(normalized, rule.domain)) {
-      return rule.category as 'tracker' | 'analytics' | 'session' | 'essential';
-    }
-  }
-  for (const rule of TRACKER_REGISTRY) {
-    if (matchSuffix(normalized, rule.domain)) {
-      return rule.category === 'advertising' ? 'tracker' : (rule.category === 'analytics' ? 'analytics' : 'tracker');
-    }
-  }
-  return 'unknown';
-}
-
-export function isTrackerDomain(host: string): boolean {
-  const normalized = normalizeHostname(host);
-  if (TRACKER_SUFFIXES.some((suffix) => matchSuffix(normalized, suffix))) {
-    return true;
-  }
-  return TRACKER_REGISTRY.some((rule) => matchSuffix(normalized, rule.domain));
-}
 
 export interface CookieCleanupResult {
   removed: number;
   skipped: string;
 }
 
-/** Known tracking / ad profiling cookie name patterns (Google, Facebook, Bing, Criteo, TikTok, LinkedIn, Hotjar, etc.) */
-const TRACKER_COOKIE_PATTERN = /^(Conversion|1P_JAR|NID|ANID|IDE|DSID|OTZ|_ga(_.*)?|_gid|_gat|_fbp|_fbc|fr|_uetsid|_uetvid|_gcl_.*|_gac_.*|_clck|_clsk|__utma|__utmb|__utmc|__utmz|uuid2|tuuid|anj|_ttp|tt_webid|_pin_unauth|sc_at|bcookie|bscookie|ln_or|lidc|_hjSession.*|_hjIncludedInPageview.*|_hjSessionUser.*|_hjTLDTest|mp_.*_mixpanel|ajs_user_id|ajs_anonymous_id|amplitude_id.*|cto_bundle|cto_bidid|irclickid|_msdcs.*)$/i;
-
-/** Essential session/login/security/e-commerce cookie name patterns that must NEVER be deleted */
-const ESSENTIAL_COOKIE_PATTERN = /^(ACCOUNT_CHOOSER|SID|HSID|SSID|APISID|SAPISID|__Secure-[13]P(APISID|SID)|__Secure-.*OSID|OSID|__Secure-DIVERSION.*|__cf_bm|__cfuvid|cf_clearance|cf_chl_.*|__Host-|auth|token|jwt|csrf|xsrf|session|PHPSESSID|JSESSIONID|ASPSESSIONID|connect\.sid|remember_web_|wordpress_logged_in_|li_at|sessionid|authToken|access_token|refresh_token|id_token|cart|cart_id|basket|order|checkout|checkout_token|wp_woocommerce_session.*|PrestaShop-.*|AWSALB|AWSALBCORS|datadome)$/i;
-
 export const MAX_TRACKER_LIFETIME_SECONDS = 86400; // 24 hours maximum for persistent tracking cookies
+
+const SELF_TRIGGER_TTL_MS = 2000;
+const MAX_RECENT_COOKIE_OPS = 512;
+const inFlightCookieOps = new Set<string>();
+const recentCookieOps = new Map<string, number>();
+
+function cookieOperationKey(cookie: { storeId?: string; domain: string; name: string; path?: string }): string {
+  const store = cookie.storeId ?? '0';
+  const domain = normalizeHostname(cookie.domain.replace(/^\./, ''));
+  const hostScope = cookie.domain.startsWith('.') ? `.${domain}` : domain;
+  const path = cookie.path && cookie.path.startsWith('/') ? cookie.path : '/';
+  return `${store}|${hostScope}|${cookie.name}|${path}`;
+}
+
+function isSelfTriggeredCookieOp(key: string): boolean {
+  if (inFlightCookieOps.has(key)) return true;
+  const expiresAt = recentCookieOps.get(key);
+  if (expiresAt === undefined) return false;
+  if (Date.now() <= expiresAt) return true;
+  recentCookieOps.delete(key);
+  return false;
+}
+
+function recordSelfCookieOp(key: string): void {
+  if (recentCookieOps.size >= MAX_RECENT_COOKIE_OPS && !recentCookieOps.has(key)) {
+    const oldest = recentCookieOps.keys().next().value;
+    if (oldest !== undefined) recentCookieOps.delete(oldest);
+  }
+  recentCookieOps.set(key, Date.now() + SELF_TRIGGER_TTL_MS);
+}
+
+export function resetCookieGuardStateForTesting(): void {
+  inFlightCookieOps.clear();
+  recentCookieOps.clear();
+}
 
 export function cookieUrl(cookie: { domain: string; path?: string; secure?: boolean }): string {
   const protocol = cookie.secure ? 'https:' : 'http:';
@@ -62,26 +74,16 @@ export function cookieUrl(cookie: { domain: string; path?: string; secure?: bool
   return `${protocol}//${domain}${path}`;
 }
 
-export function isKnownTrackingCookie(cookie: { name: string; domain: string }): boolean {
-  // 1. Never remove essential authentication/login/security/e-commerce cookies (checked FIRST for safety)
-  if (
-    ESSENTIAL_COOKIE_PATTERN.test(cookie.name) ||
-    /^(sess|auth|token|jwt|csrf|xsrf|login|secure_session|identity|user_session|sso|cart|checkout)/i.test(cookie.name)
-  ) {
-    return false;
+/**
+ * Evaluates pause state cleanly across leading-dot domains and parent domains,
+ * while ignoring expired pauses via settings.isSitePaused().
+ */
+export function isSitePausedForCookie(settings: Settings, cookieDomain: string): boolean {
+  const host = normalizeHostname(cookieDomain.replace(/^\./, ''));
+  if (host.length === 0) return false;
+  for (const candidate of getDomainCandidates(host)) {
+    if (isSitePaused(settings, candidate)) return true;
   }
-
-  // 2. Explicit tracking/profiling cookies are tracking
-  if (TRACKER_COOKIE_PATTERN.test(cookie.name)) {
-    return true;
-  }
-
-  // 3. Domain-classified tracker
-  const category = classifyCookieDomain(cookie.domain);
-  if (category === 'tracker' || category === 'analytics') {
-    return true;
-  }
-
   return false;
 }
 
@@ -94,6 +96,8 @@ export async function truncateTrackerCookieLifetime(cookie: chrome.cookies.Cooki
   const nowSec = Math.floor(Date.now() / 1000);
   const remainingLifetime = cookie.expirationDate - nowSec;
   if (remainingLifetime > MAX_TRACKER_LIFETIME_SECONDS) {
+    const key = cookieOperationKey(cookie);
+    inFlightCookieOps.add(key);
     try {
       const url = cookieUrl(cookie);
       await chrome.cookies.set({
@@ -108,9 +112,12 @@ export async function truncateTrackerCookieLifetime(cookie: chrome.cookies.Cooki
         storeId: cookie.storeId,
         expirationDate: nowSec + MAX_TRACKER_LIFETIME_SECONDS
       });
+      recordSelfCookieOp(key);
       return true;
     } catch {
       return false;
+    } finally {
+      inFlightCookieOps.delete(key);
     }
   }
   return false;
@@ -127,6 +134,10 @@ export async function handleCookieChanged(
     return { removed: false, truncated: false };
   }
   const cookie = changeInfo.cookie;
+  const key = cookieOperationKey(cookie);
+  if (isSelfTriggeredCookieOp(key)) {
+    return { removed: false, truncated: false };
+  }
   if (isSitePausedForCookie(settings, cookie.domain)) {
     return { removed: false, truncated: false };
   }
@@ -137,12 +148,16 @@ export async function handleCookieChanged(
   // Strong & Maximum presets remove tracking cookies immediately.
   // Balanced preset truncates long-lived tracker lifetimes to 24h to prevent cross-year tracking without site breakage.
   if (settings.preset === 'strong' || settings.preset === 'maximum') {
+    inFlightCookieOps.add(key);
     try {
       const url = cookieUrl(cookie);
       await chrome.cookies.remove({ url, name: cookie.name, storeId: cookie.storeId });
+      recordSelfCookieOp(key);
       return { removed: true, truncated: false };
     } catch {
       return { removed: false, truncated: false };
+    } finally {
+      inFlightCookieOps.delete(key);
     }
   } else {
     const truncated = await truncateTrackerCookieLifetime(cookie);
@@ -158,16 +173,21 @@ export async function sweepTrackerCookies(settings: Settings): Promise<CookieCle
   try {
     const all = await chrome.cookies.getAll({});
     for (const cookie of all) {
-      // Must pass full tracking check (essential cookies are never touched)
       if (!isKnownTrackingCookie(cookie)) continue;
       if (classifyCookieDomain(cookie.domain) !== 'tracker') continue;
       if (isSitePausedForCookie(settings, cookie.domain)) continue;
+      const key = cookieOperationKey(cookie);
+      if (isSelfTriggeredCookieOp(key)) continue;
+      inFlightCookieOps.add(key);
       try {
         const url = cookieUrl(cookie);
         await chrome.cookies.remove({ url, name: cookie.name, storeId: cookie.storeId });
+        recordSelfCookieOp(key);
         removed += 1;
       } catch {
         // individual removal failures are non-fatal
+      } finally {
+        inFlightCookieOps.delete(key);
       }
     }
   } catch (error) {
@@ -176,44 +196,48 @@ export async function sweepTrackerCookies(settings: Settings): Promise<CookieCle
   return { removed, skipped: '' };
 }
 
-function isSitePausedForCookie(settings: Settings, cookieDomain: string): boolean {
-  // A site-level pause is evaluated against the cookie's owning host.
-  const host = normalizeHostname(cookieDomain.replace(/^\./, ''));
-  const entry = settings.perSite[host];
-  return entry?.paused === true;
-}
-
 /**
- * Tab-removal cleanup: removes tracker cookies for tracker hosts observed in that
- * tab's browsing context. Falls back to a bounded sweep when no context was tracked.
+ * Tab-removal cleanup: removes ONLY tracker cookies belonging to verified tracker hosts
+ * observed in that tab's context. Never triggers an unrestricted browser-wide sweep.
  */
-export async function cleanupForTab(settings: Settings, tabId: number, observedTrackerHosts: ReadonlySet<string>): Promise<CookieCleanupResult> {
+export async function cleanupForTab(
+  settings: Settings,
+  _tabId: number,
+  observedTrackerHosts: ReadonlySet<string>,
+  tabHost?: string
+): Promise<CookieCleanupResult> {
   if (!settings.masterEnabled || !settings.modules.cookies) {
     return { removed: 0, skipped: 'module disabled' };
   }
-  // Strong and Maximum presets perform aggressive tracker-cookie sweeps on tab closure
-  if (settings.preset === 'strong' || settings.preset === 'maximum') {
-    return sweepTrackerCookies(settings);
+  if (tabHost && isSitePausedForCookie(settings, tabHost)) {
+    return { removed: 0, skipped: 'site paused' };
   }
-  const hosts = observedTrackerHosts;
-  if (hosts.size === 0) {
-    return sweepTrackerCookies(settings);
+  if (!observedTrackerHosts || observedTrackerHosts.size === 0) {
+    return { removed: 0, skipped: 'no tracker hosts observed' };
   }
   let removed = 0;
-  for (const host of hosts) {
+  for (const host of observedTrackerHosts) {
     const normalized = normalizeHostname(host);
     if (normalized.length === 0 || !isTrackerDomain(normalized)) continue;
+    if (isSitePausedForCookie(settings, normalized)) continue;
     try {
       const cookies = await chrome.cookies.getAll({ domain: normalized });
       for (const cookie of cookies) {
         if (!isKnownTrackingCookie(cookie)) continue;
         if (classifyCookieDomain(cookie.domain) !== 'tracker') continue;
+        if (isSitePausedForCookie(settings, cookie.domain)) continue;
+        const key = cookieOperationKey(cookie);
+        if (isSelfTriggeredCookieOp(key)) continue;
+        inFlightCookieOps.add(key);
         try {
           const url = cookieUrl(cookie);
           await chrome.cookies.remove({ url, name: cookie.name, storeId: cookie.storeId });
+          recordSelfCookieOp(key);
           removed += 1;
         } catch {
           // non-fatal
+        } finally {
+          inFlightCookieOps.delete(key);
         }
       }
     } catch {

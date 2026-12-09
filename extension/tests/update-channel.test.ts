@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import {
   DEV_VERIFY_KEY_JWK,
   PROD_VERIFY_KEY_JWK,
-  importVerifyKey,
   derToRawSignature,
   verifySignature,
   signatureMessage,

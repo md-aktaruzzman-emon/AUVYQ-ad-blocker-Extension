@@ -96,9 +96,10 @@ Copyright (C) Raymond Hill and contributors.`;
   writeFileSync(path.join(licDir, 'UBLOCK-LICENSE.txt'), uboLic, 'utf8');
 }
 
-function ruleConditionKey(condition, actionType) {
+function ruleConditionKey(condition, actionType, priority = 1) {
   return [
     actionType,
+    priority >= 3 ? 'important' : 'normal',
     condition.urlFilter || '',
     condition.regexFilter || '',
     (condition.requestDomains || []).slice().sort().join(','),
@@ -149,6 +150,7 @@ export function compileFilters(targetDir = rootDir) {
 
   let totalParsed = 0;
   let totalDnrRules = 0;
+  let importantRulesCount = 0;
   let totalCosmeticRules = 0;
   let totalScriptletRules = 0;
   let totalDuplicates = 0;
@@ -156,6 +158,8 @@ export function compileFilters(targetDir = rootDir) {
   const unsupportedBreakdown = {};
   const listStats = [];
   const sourceDigests = {};
+  const RE2_LOOKAROUND_RE = /\(\?[=!<]/;
+  const RE2_BACKREF_RE = /\\[1-9]/;
 
   function logUnsupported(reason) {
     totalUnsupported++;
@@ -196,6 +200,16 @@ export function compileFilters(targetDir = rootDir) {
           } else {
             logUnsupported('scriptlet-rejected');
           }
+          continue;
+        }
+
+        // 1b. Cosmetic exceptions and AdGuard extended rules (unsupported in static CSS/DNR)
+        if (line.includes('#@#')) {
+          logUnsupported('cosmetic:exception-unsupported');
+          continue;
+        }
+        if (line.includes('#@%') || line.includes('#$%') || line.includes('#%#') || line.includes('#?#') || line.includes('#$?#')) {
+          logUnsupported('cosmetic:adguard-syntax');
           continue;
         }
 
@@ -250,11 +264,16 @@ export function compileFilters(targetDir = rootDir) {
           logUnsupported('option:inline');
           continue;
         }
+        if (line.includes('$removeparam=*')) {
+          logUnsupported('option:removeparam-blanket');
+          continue;
+        }
 
         // 4. Network DNR rules
-        const dnrRule = parseNetworkRule(line, currentId);
+        const rejectReasons = [];
+        const dnrRule = parseNetworkRule(line, currentId, (r) => rejectReasons.push(r), RE2_LOOKAROUND_RE, RE2_BACKREF_RE);
         if (dnrRule) {
-          const fp = ruleConditionKey(dnrRule.condition, dnrRule.action.type);
+          const fp = ruleConditionKey(dnrRule.condition, dnrRule.action.type, dnrRule.priority);
           if (seenConditions.has(fp)) {
             totalDuplicates++;
             continue;
@@ -264,12 +283,15 @@ export function compileFilters(targetDir = rootDir) {
           if (currentId > listCfg.maxRules) {
             throw new Error(`Ruleset ${listCfg.outFile} exceeded maximum static rule limit of ${listCfg.maxRules}`);
           }
+          if (dnrRule.priority >= 3) {
+            importantRulesCount++;
+          }
           dnrRules.push(dnrRule);
           currentId++;
           totalDnrRules++;
           listDnrCount++;
         } else {
-          logUnsupported('network-syntax');
+          logUnsupported(rejectReasons[0] || 'network-syntax');
         }
       }
     }
@@ -326,9 +348,18 @@ export function compileFilters(targetDir = rootDir) {
     }
   }
 
+  const totalCompiledDnrRules = totalDnrRules + mainRulesCount + adsTrackersCount;
+  const guaranteedStaticLimit = 30000;
   const statistics = {
     totalParsedLines: totalParsed,
-    totalCompiledDnrRules: totalDnrRules + mainRulesCount + adsTrackersCount,
+    totalCompiledDnrRules,
+    importantRulesCount,
+    dnrQuota: {
+      guaranteedStaticLimit,
+      used: totalCompiledDnrRules,
+      remaining: Math.max(0, guaranteedStaticLimit - totalCompiledDnrRules),
+      utilizationPct: Number(((totalCompiledDnrRules / guaranteedStaticLimit) * 100).toFixed(2))
+    },
     staticRulesets: {
       'rules/easylist.json': listStats.find(s => s.outFile.includes('easylist'))?.dnrCount || 0,
       'rules/easyprivacy.json': listStats.find(s => s.outFile.includes('easyprivacy'))?.dnrCount || 0,
@@ -415,7 +446,7 @@ function parseCosmeticLine(line) {
   return { isGeneric: false, domains, selector };
 }
 
-function parseNetworkRule(line, ruleId) {
+function parseNetworkRule(line, ruleId, onReject, lookaroundRe, backrefRe) {
   let isAllow = false;
   if (line.startsWith('@@')) {
     isAllow = true;
@@ -448,10 +479,15 @@ function parseNetworkRule(line, ruleId) {
     condition.urlFilter = pattern.slice(1, -1);
   } else if (pattern.startsWith('/') && pattern.endsWith('/')) {
     const regex = pattern.slice(1, -1);
+    if ((lookaroundRe && lookaroundRe.test(regex)) || (backrefRe && backrefRe.test(regex))) {
+      if (onReject) onReject('regex:invalid-re2');
+      return null;
+    }
     try {
       new RegExp(regex);
       condition.regexFilter = regex;
     } catch {
+      if (onReject) onReject('regex:syntax-error');
       return null;
     }
   } else if (pattern) {
@@ -460,9 +496,12 @@ function parseNetworkRule(line, ruleId) {
 
   // Parse options
   const resourceTypes = [];
+  let isImportant = false;
   for (const opt of options) {
     const trimmed = opt.trim();
-    if (trimmed === 'third-party') {
+    if (trimmed === 'important') {
+      isImportant = true;
+    } else if (trimmed === 'third-party') {
       condition.domainType = 'thirdParty';
     } else if (trimmed === '~third-party' || trimmed === 'first-party') {
       condition.domainType = 'firstParty';
@@ -518,9 +557,13 @@ function parseNetworkRule(line, ruleId) {
 
   if (Object.keys(condition).length === 0) return null;
 
+  const priority = isImportant
+    ? (isAllow ? 4 : 3)
+    : (isAllow ? 2 : 1);
+
   return {
     id: ruleId,
-    priority: isAllow ? 2 : 1,
+    priority,
     action,
     condition
   };

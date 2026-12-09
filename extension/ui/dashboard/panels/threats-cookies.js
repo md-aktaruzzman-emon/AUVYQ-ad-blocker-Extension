@@ -73,7 +73,7 @@ export function renderCookies() {
       const actionWrap = document.createElement('div');
       actionWrap.className = 'cookie-action-wrap';
 
-      if (entry.category === 'tracker' || entry.category === 'analytics') {
+      if (entry.category === 'tracker' || entry.category === 'analytics' || entry.category === 'advertising') {
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'auvyq-button cookie-remove-btn';

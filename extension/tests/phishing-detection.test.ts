@@ -2,10 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   assessThreat,
   detectBrandKeywordImpersonation,
-  detectDomainStructureAnomalies,
-  detectHomoglyph,
-  typosquatCheck,
-  PROTECTED_BRANDS
+  detectDomainStructureAnomalies
 } from '../core/heuristic/tier1.js';
 import { checkMaliciousIntelligence, THREAT_FEED_METADATA } from '../core/threat-intelligence/intel.js';
 

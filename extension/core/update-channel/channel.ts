@@ -10,6 +10,7 @@ import { validateUpdateMetadata } from '../validation/schemas.js';
 import { sha256Hex } from '../crypto/vault.js';
 import { parseFilterListWithStats } from '../rule-parser/parser.js';
 import { compileRulesDetailed } from '../rule-compiler/compiler.js';
+import { installVerifiedThreatFeed } from '../threat-intelligence/intel.js';
 
 /**
  * ECDSA P-256 Public Verification Key.
@@ -176,6 +177,20 @@ export async function runUpdateCheck(deps: UpdateDeps): Promise<UpdateOutcome> {
     }
     const hash = await sha256Hex(new TextEncoder().encode(payloadText));
     if (hash !== pkg.sha256) return { ok: false, stage: 'hash', error: `hash mismatch for ${pkg.id}` };
+
+    if (pkg.id === 'threat-feed') {
+      let feedJson: unknown;
+      try {
+        feedJson = JSON.parse(payloadText);
+      } catch {
+        return { ok: false, stage: 'compile', error: 'malformed threat-feed JSON' };
+      }
+      const feedOutcome = await installVerifiedThreatFeed(feedJson, { signingKey: deps.verifyKeyJwk });
+      if (!feedOutcome.applied) {
+        return { ok: false, stage: 'activate', error: feedOutcome.reason };
+      }
+      continue;
+    }
 
     // Stage compile: failure here rejects the update before activation.
     const parsed = parseFilterListWithStats(payloadText, pkg.id);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { migrateStorage, detectVersion } from '../core/storage/migrate.js';
+import { migrateStorage } from '../core/storage/migrate.js';
 import { CURRENT_SCHEMA_VERSION, STORAGE_KEYS, defaultSettings } from '../core/storage/schema.js';
 import type { Settings } from '../types/schemas.js';
 

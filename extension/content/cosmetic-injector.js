@@ -7,8 +7,8 @@
  *      (Google Publisher Tag, AdSense, Ezoic, YouTube ad containers) — never a
  *      bare substring like "ad" — to keep false positives near zero.
  *   2. Per-host CSS from the compiled rule pack via the RPC layer (GET_COSMETIC).
- * Also bridges configuration to the MAIN-world scripts (scriptlets, fingerprint
- * shields) via DOM CustomEvents with cryptographic authentication nonces.
+ * MAIN-world scriptlets and FP shields are injected directly by the service worker
+ * via chrome.scripting.executeScript (no page-visible DOM events or nonces).
  * Safe style injection only: <style> elements, no HTML parsing of any kind.
  *
  * Modernized for 2026:
@@ -144,8 +144,9 @@
   let builtinStyle = null;
   let packStyle = null;
   let isProtectionActive = true;
-  let reportedHidden = 0;
   let activeSelectors = BUILTIN_SELECTORS;
+  let mainObserver = null;
+  let tamperObserver = null;
 
   function mountPoint() {
     return document.head || document.documentElement;
@@ -201,10 +202,11 @@
 
   // Style Tamper Defense: Watch mountPoint for style detachment by anti-adblock scripts
   function setupStyleTamperDefense() {
+    if (tamperObserver !== null) return;
     const mount = mountPoint();
     if (mount === null) return;
 
-    const tamperObserver = new MutationObserver(() => {
+    tamperObserver = new MutationObserver(() => {
       if (!isProtectionActive) return;
       const curMount = mountPoint();
       if (curMount === null) return;
@@ -218,7 +220,12 @@
     });
 
     tamperObserver.observe(mount, { childList: true });
-    window.addEventListener('pagehide', () => tamperObserver.disconnect(), { once: true });
+    window.addEventListener('pagehide', () => {
+      if (tamperObserver !== null) {
+        tamperObserver.disconnect();
+        tamperObserver = null;
+      }
+    }, { once: true });
   }
 
   // Check local bypass cache first so paused/disabled sites do not flash hidden elements
@@ -278,15 +285,59 @@
 
   // ---- Performance-Optimized Element Collapsing ----------------------------
   // Native CSS handles hiding in the C++ engine. Active JS collapsing is only
-  // used for residual containers with stubborn inline-styled heights.
-  // Instead of scanning every added node with 150 selectors (which thrashed layout),
-  // we batch candidate nodes and check only container elements on idle frames.
+  // used for newly inserted dynamic subtrees and inline-styled containers.
+  // Pre-validated selectors are grouped into comma-joined chunks so a burst of
+  // mutations never triggers 100 whole-document querySelectorAll() sweeps.
 
   const IGNORABLE_TAGS = new Set([
     'SPAN', 'P', 'B', 'I', 'EM', 'STRONG', 'A', 'SVG', 'PATH', 'CODE',
     'PRE', 'LI', 'UL', 'OL', 'BUTTON', 'INPUT', 'LABEL', 'SELECT', 'OPTION',
-    'TEXTAREA', 'BR', 'HR', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6'
+    'TEXTAREA', 'BR', 'HR', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'STYLE', 'SCRIPT'
   ]);
+  const SELECTOR_GROUP_SIZE = 25;
+  const MAX_QUEUED_SUBTREES = 128;
+
+  let selectorGroups = [];
+  let countedHiddenNodes = new WeakSet();
+  let pendingMatchedCount = 0;
+  let lastReportTime = 0;
+  let reportTimer = null;
+  let flushTimer = null;
+  let flushScheduled = false;
+
+  const pendingSubtrees = [];
+  const pendingSubtreeSet = new Set();
+
+  function compileSelectorGroups(selectors) {
+    const valid = [];
+    let probe = null;
+    try {
+      probe = document.createElement('div');
+    } catch {
+      probe = null;
+    }
+    const maxSel = Math.min(Array.isArray(selectors) ? selectors.length : 0, 200);
+    for (let i = 0; i < maxSel; i++) {
+      const sel = selectors[i];
+      if (typeof sel !== 'string' || sel.length === 0 || sel.length > 512) continue;
+      if (isProceduralSelector(sel)) continue;
+      if (probe && typeof probe.matches === 'function') {
+        try {
+          probe.matches(sel);
+        } catch {
+          continue;
+        }
+      }
+      valid.push(sel);
+    }
+    const groups = [];
+    for (let i = 0; i < valid.length; i += SELECTOR_GROUP_SIZE) {
+      groups.push(valid.slice(i, i + SELECTOR_GROUP_SIZE).join(','));
+    }
+    selectorGroups = groups;
+  }
+
+  compileSelectorGroups(activeSelectors);
 
   function collapseNode(el) {
     if (!el || el.nodeType !== 1) return;
@@ -301,85 +352,169 @@
     }
   }
 
-  let pendingElements = [];
-  let flushScheduled = false;
+  function recordHiddenMatch(el) {
+    if (!el || el.nodeType !== 1) return;
+    collapseNode(el);
+    if (!countedHiddenNodes.has(el)) {
+      countedHiddenNodes.add(el);
+      pendingMatchedCount += 1;
+    }
+  }
+
+  function flushHiddenReport() {
+    reportTimer = null;
+    if (!isProtectionActive || pendingMatchedCount <= 0) return;
+    const now = Date.now();
+    const waitMs = 1500 - (now - lastReportTime);
+    if (waitMs > 0) {
+      reportTimer = setTimeout(flushHiddenReport, waitMs);
+      return;
+    }
+    lastReportTime = now;
+    const delta = Math.min(pendingMatchedCount, 2000);
+    pendingMatchedCount = 0;
+    rpc('REPORT_COSMETIC', { host, count: delta }).catch(() => undefined);
+  }
+
+  function scheduleReportFlush() {
+    if (!isProtectionActive || pendingMatchedCount <= 0 || reportTimer !== null) return;
+    const elapsed = Date.now() - lastReportTime;
+    const delay = elapsed >= 1500 ? 0 : (1500 - elapsed);
+    reportTimer = setTimeout(flushHiddenReport, delay);
+  }
+
+  function scanSubtreeWithGroups(rootEl, collapseMatches) {
+    if (!rootEl || selectorGroups.length === 0) return;
+    for (let g = 0; g < selectorGroups.length; g++) {
+      const group = selectorGroups[g];
+      try {
+        if (typeof rootEl.matches === 'function' && rootEl.matches(group)) {
+          if (collapseMatches) recordHiddenMatch(rootEl);
+          else if (!countedHiddenNodes.has(rootEl)) {
+            countedHiddenNodes.add(rootEl);
+            pendingMatchedCount += 1;
+          }
+        }
+        if (typeof rootEl.querySelectorAll === 'function') {
+          const matches = rootEl.querySelectorAll(group);
+          for (let m = 0; m < matches.length; m++) {
+            const match = matches[m];
+            if (collapseMatches) recordHiddenMatch(match);
+            else if (!countedHiddenNodes.has(match)) {
+              countedHiddenNodes.add(match);
+              pendingMatchedCount += 1;
+            }
+          }
+        }
+      } catch {
+        // invalid combined selector: skip
+      }
+    }
+  }
 
   function flushPendingCollapses() {
     flushScheduled = false;
-    const batch = pendingElements.splice(0, 80);
-    if (batch.length === 0) return;
-
-    const selectors = activeSelectors.slice(0, 80);
-    for (let i = 0; i < batch.length; i++) {
-      const el = batch[i];
-      if (!el || el.nodeType !== 1 || !el.isConnected) continue;
-
-      for (let j = 0; j < selectors.length; j++) {
-        const sel = selectors[j];
-        try {
-          if (el.matches && el.matches(sel)) {
-            collapseNode(el);
-            break;
-          }
-        } catch {
-          // invalid selector syntax: skip
-        }
-      }
+    flushTimer = null;
+    if (!isProtectionActive) {
+      pendingSubtrees.length = 0;
+      pendingSubtreeSet.clear();
+      return;
     }
 
-    if (pendingElements.length > 0) {
+    const batch = pendingSubtrees.splice(0, 32);
+    for (let i = 0; i < batch.length; i++) {
+      pendingSubtreeSet.delete(batch[i]);
+    }
+    for (let i = 0; i < batch.length; i++) {
+      const el = batch[i];
+      if (!el || el.nodeType !== 1 || el.isConnected === false) continue;
+      scanSubtreeWithGroups(el, true);
+    }
+
+    if (pendingMatchedCount > 0) {
+      scheduleReportFlush();
+    }
+    if (pendingSubtrees.length > 0) {
       scheduleFlush();
     }
   }
 
   function scheduleFlush() {
-    if (flushScheduled) return;
+    if (!isProtectionActive || flushScheduled) return;
     flushScheduled = true;
     if (typeof requestAnimationFrame === 'function') {
       requestAnimationFrame(flushPendingCollapses);
     } else {
-      setTimeout(flushPendingCollapses, 16);
+      flushTimer = setTimeout(flushPendingCollapses, 16);
     }
   }
 
+  function hasQueuedAncestor(node) {
+    let cur = node.parentElement;
+    let depth = 0;
+    while (cur && depth < 16) {
+      if (pendingSubtreeSet.has(cur)) return true;
+      cur = cur.parentElement;
+      depth += 1;
+    }
+    return false;
+  }
+
   function queueCandidate(node) {
-    if (!node || node.nodeType !== 1) return;
+    if (!isProtectionActive || !node || node.nodeType !== 1) return;
+    if (node === builtinStyle || node === packStyle) return;
     if (IGNORABLE_TAGS.has(node.tagName)) return;
-    if (pendingElements.length < 200) {
-      pendingElements.push(node);
+    if (pendingSubtreeSet.has(node) || hasQueuedAncestor(node)) return;
+    if (pendingSubtrees.length < MAX_QUEUED_SUBTREES) {
+      pendingSubtrees.push(node);
+      pendingSubtreeSet.add(node);
       scheduleFlush();
     }
   }
 
-  // ---- Statistics Reporting (Throttled & Bounded) ---------------------------
-
-  function countHidden(selectors) {
-    if (!Array.isArray(selectors) || selectors.length === 0) return 0;
-    let count = 0;
-    for (const selector of selectors.slice(0, 100)) {
-      if (typeof selector !== 'string' || selector.length === 0 || selector.length > 512) continue;
+  function runInitialDocumentCount() {
+    if (!isProtectionActive || selectorGroups.length === 0) return;
+    for (let g = 0; g < selectorGroups.length; g++) {
       try {
-        count += document.querySelectorAll(selector).length;
+        const matches = document.querySelectorAll(selectorGroups[g]);
+        for (let m = 0; m < matches.length; m++) {
+          const el = matches[m];
+          if (!countedHiddenNodes.has(el)) {
+            countedHiddenNodes.add(el);
+            pendingMatchedCount += 1;
+          }
+          if (pendingMatchedCount >= 2000) break;
+        }
       } catch {
-        // invalid selector: skip
+        // skip
       }
-      if (count > 2000) return 2000;
+      if (pendingMatchedCount >= 2000) break;
     }
-    return count;
+    if (pendingMatchedCount > 0) {
+      scheduleReportFlush();
+    }
   }
 
-  let lastReportTime = 0;
-  function reportIfChanged(selectors) {
-    const now = Date.now();
-    if (now - lastReportTime < 1500) return; // at most one report every 1.5s
-    lastReportTime = now;
-
-    const hidden = countHidden(selectors);
-    if (hidden > reportedHidden) {
-      const delta = hidden - reportedHidden;
-      reportedHidden = hidden;
-      rpc('REPORT_COSMETIC', { host, count: delta }).catch(() => undefined);
+  function teardownCosmeticRuntime() {
+    if (mainObserver !== null) {
+      try { mainObserver.disconnect(); } catch { /* ignore */ }
+      mainObserver = null;
     }
+    if (tamperObserver !== null) {
+      try { tamperObserver.disconnect(); } catch { /* ignore */ }
+      tamperObserver = null;
+    }
+    if (reportTimer !== null) {
+      clearTimeout(reportTimer);
+      reportTimer = null;
+    }
+    if (flushTimer !== null) {
+      clearTimeout(flushTimer);
+      flushTimer = null;
+    }
+    flushScheduled = false;
+    pendingSubtrees.length = 0;
+    pendingSubtreeSet.clear();
   }
 
   // ---- Single Page Application (SPA) Route Detection -----------------------
@@ -390,10 +525,12 @@
     if (currentUrl === lastUrl) return;
     lastUrl = currentUrl;
 
-    // Refresh route state: re-evaluate cosmetic state and trigger count check
+    // Refresh route state incrementally without scanning whole DOM repeatedly
     if (isProtectionActive) {
       scheduleFlush();
-      reportIfChanged(activeSelectors);
+      if (document.body) {
+        queueCandidate(document.body);
+      }
     }
   }
 
@@ -423,51 +560,13 @@
 
   setupSpaRouteListeners();
 
-  // ---- Config bridge to MAIN world -----------------------------------------
-
-  function dispatchToMain(name, detail) {
-    try {
-      window.dispatchEvent(new CustomEvent(name, { detail }));
-    } catch {
-      // structured clone failures are non-fatal
-    }
-  }
-
-  let pendingScriptlets = null;
-  let scriptletNonce = null;
-
-  function sendScriptlets(entries) {
-    pendingScriptlets = entries;
-    dispatchToMain('auvyq-scriptlets', { nonce: scriptletNonce, entries });
-  }
-
-  window.addEventListener('auvyq-scriptlet-ready', (event) => {
-    if (event && event.detail && typeof event.detail.nonce === 'string') {
-      scriptletNonce = event.detail.nonce;
-    }
-    if (pendingScriptlets !== null) {
-      dispatchToMain('auvyq-scriptlets', { nonce: scriptletNonce, entries: pendingScriptlets });
-    }
-  }, true);
-
-  let pendingFpShields = null;
-  function sendFpShields(shields) {
-    pendingFpShields = shields;
-    dispatchToMain('auvyq-fp-config', shields);
-  }
-
-  window.addEventListener('auvyq-fp-ready', () => {
-    if (pendingFpShields !== null) {
-      dispatchToMain('auvyq-fp-config', pendingFpShields);
-    }
-  }, true);
-
   // ---- Boot ----------------------------------------------------------------
 
   rpc('GET_COSMETIC', { host }).then((data) => {
     const enabled = !data || data.enabled !== false;
     if (!enabled) {
       removeStyles();
+      teardownCosmeticRuntime();
       return;
     }
 
@@ -478,39 +577,37 @@
 
     const extraSelectors = data && Array.isArray(data.selectors) ? sanitizeNativeSelectors(data.selectors) : [];
     activeSelectors = BUILTIN_SELECTORS.concat(extraSelectors);
+    compileSelectorGroups(activeSelectors);
 
-    // Initial scan once interactive
-    const initialScan = () => reportIfChanged(activeSelectors);
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', initialScan, { once: true });
-    } else {
-      initialScan();
-    }
-
-    // High-performance MutationObserver: queues only candidate elements
-    const observer = new MutationObserver((mutations) => {
-      for (let i = 0; i < mutations.length; i++) {
-        const added = mutations[i].addedNodes;
-        for (let j = 0; j < added.length; j++) {
-          queueCandidate(added[j]);
-        }
+    // Bounded initial scan scheduled off critical path (combined selector chunks only)
+    const scheduleInitialScan = () => {
+      if (typeof requestIdleCallback === 'function') {
+        requestIdleCallback(runInitialDocumentCount, { timeout: 600 });
+      } else {
+        setTimeout(runInitialDocumentCount, 32);
       }
-      reportIfChanged(activeSelectors);
-    });
-
-    if (document.documentElement !== null) {
-      observer.observe(document.documentElement, { childList: true, subtree: true });
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', scheduleInitialScan, { once: true });
+    } else {
+      scheduleInitialScan();
     }
 
-    window.addEventListener('pagehide', () => observer.disconnect(), { once: true });
-  }).catch(() => undefined);
+    // High-performance MutationObserver: queues only added candidate subtrees (0 full-DOM sweeps)
+    if (mainObserver === null && document.documentElement !== null) {
+      mainObserver = new MutationObserver((mutations) => {
+        if (!isProtectionActive) return;
+        for (let i = 0; i < mutations.length; i++) {
+          const added = mutations[i].addedNodes;
+          for (let j = 0; j < added.length; j++) {
+            queueCandidate(added[j]);
+          }
+        }
+      });
+      mainObserver.observe(document.documentElement, { childList: true, subtree: true });
+    }
 
-  rpc('GET_DISPATCH', { host }).then((data) => {
-    sendScriptlets((data && Array.isArray(data.entries)) ? data.entries : []);
-  }).catch(() => undefined);
-
-  rpc('GET_FP_SHIELDS', { host }).then((data) => {
-    sendFpShields((data && typeof data.shields === 'object' && data.shields !== null) ? data.shields : {});
+    window.addEventListener('pagehide', teardownCosmeticRuntime, { once: true });
   }).catch(() => undefined);
 
   // ---- Login-form observation (bounded, privacy-preserving: origins only) ---

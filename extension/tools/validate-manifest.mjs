@@ -89,6 +89,36 @@ export function validateManifest(targetDir) {
     }
   }
 
+  // Verify package.json and manifest.json version parity when package.json is nearby.
+  const pkgCandidates = [
+    path.join(targetDir, 'package.json'),
+    path.join(path.resolve(targetDir, '..'), 'package.json')
+  ];
+  for (const pkgPath of pkgCandidates) {
+    if (existsSync(pkgPath)) {
+      const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
+      if (pkg.version !== manifest.version) {
+        throw new Error(`Version mismatch: package.json=${pkg.version} vs manifest.json=${manifest.version}`);
+      }
+      break;
+    }
+  }
+
+  // Verify dist UI HTML version stamps match manifest.version without stale literals.
+  if (path.basename(path.resolve(targetDir)) === 'dist') {
+    for (const relHtml of ['ui/popup/popup.html', 'ui/dashboard/dashboard.html']) {
+      const htmlPath = path.join(targetDir, relHtml);
+      if (!existsSync(htmlPath)) continue;
+      const html = readFileSync(htmlPath, 'utf8');
+      if (/v0\.3\.\d/.test(html)) {
+        throw new Error(`Stale v0.3.x version literal found in ${relHtml}`);
+      }
+      if (!html.includes(`v${manifest.version}`)) {
+        throw new Error(`Expected stamped version v${manifest.version} missing in ${relHtml}`);
+      }
+    }
+  }
+
   return true;
 }
 

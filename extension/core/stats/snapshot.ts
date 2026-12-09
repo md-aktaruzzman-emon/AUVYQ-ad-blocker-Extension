@@ -264,7 +264,13 @@ export function createStatsService(store: StatsStore = chromeLocalStore()) {
     return totals;
   }
 
-  return { recordEvents, flush, getToday, getHistory, prune, recordSiteEvents, getSiteCounters };
+  function reset(): void {
+    pendingEvents = [];
+    lastWriteAt = 0;
+    writeScheduled = false;
+  }
+
+  return { recordEvents, flush, reset, getToday, getHistory, prune, recordSiteEvents, getSiteCounters };
 }
 
 export type StatsService = ReturnType<typeof createStatsService>;

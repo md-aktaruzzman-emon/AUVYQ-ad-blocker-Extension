@@ -1,10 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
-  calculatePrivacyScore,
-  PRIVACY_LIMITATIONS
+  calculatePrivacyScore
 } from '../core/privacy-score/calculator.js';
 import { computePrivacyScore, emptySnapshot } from '../core/stats/snapshot.js';
-import { defaultSettings } from '../core/storage/schema.js';
 
 describe('Transparent Privacy Score Engine', () => {
   const fullProtectionSettings = {

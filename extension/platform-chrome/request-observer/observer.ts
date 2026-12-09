@@ -60,6 +60,7 @@ export function createRequestObserver(stats: StatsService) {
   const pendingSite: { host: string; category: StatEvent['category']; count: number }[] = [];
   let pendingCount = 0;
   const tabTrackerHosts = new Map<number, Set<string>>();
+  const tabPageHosts = new Map<number, string>();
   const recentTrackerCounts = new Map<string, number>();
   let lastBadgeFlash = 0;
   let badgeFlashTimer: ReturnType<typeof setTimeout> | null = null;
@@ -166,6 +167,21 @@ export function createRequestObserver(stats: StatsService) {
     return tabTrackerHosts.get(tabId) ?? new Set<string>();
   }
 
+  function setTabPageHost(tabId: number, rawUrl: string): void {
+    if (tabId < 0) return;
+    const host = safeHost(rawUrl);
+    if (host.length === 0) return;
+    if (tabPageHosts.size >= 512 && !tabPageHosts.has(tabId)) {
+      const oldest = tabPageHosts.keys().next().value;
+      if (oldest !== undefined) tabPageHosts.delete(oldest);
+    }
+    tabPageHosts.set(tabId, normalizeHostname(host));
+  }
+
+  function getTabPageHost(tabId: number): string {
+    return tabPageHosts.get(tabId) ?? '';
+  }
+
   function getRecentTrackerHosts(): string[] {
     return Array.from(recentTrackerCounts.entries())
       .sort((a, b) => b[1] - a[1])
@@ -175,10 +191,25 @@ export function createRequestObserver(stats: StatsService) {
 
   function noteTabRemoved(tabId: number): void {
     tabTrackerHosts.delete(tabId);
+    tabPageHosts.delete(tabId);
+  }
+
+  function reset(): void {
+    pending.length = 0;
+    pendingSite.length = 0;
+    pendingCount = 0;
+    tabTrackerHosts.clear();
+    tabPageHosts.clear();
+    recentTrackerCounts.clear();
+    if (badgeFlashTimer !== null) {
+      clearTimeout(badgeFlashTimer);
+      badgeFlashTimer = null;
+    }
+    lastBadgeFlash = 0;
   }
 
   log.info('observer initialized');
-  return { buffer, flush, getTabTrackerHosts, getRecentTrackerHosts, noteTabRemoved };
+  return { buffer, flush, reset, getTabTrackerHosts, setTabPageHost, getTabPageHost, getRecentTrackerHosts, noteTabRemoved };
 }
 
 export type RequestObserver = ReturnType<typeof createRequestObserver>;

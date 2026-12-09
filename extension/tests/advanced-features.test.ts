@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   validateCosmeticSelector,
   validateNetworkRule,
-  validateCustomRuleInput,
   generateRuleId,
   exportCustomRules,
   importCustomRules,
@@ -16,8 +15,7 @@ import {
 } from '../core/storage/settings.js';
 import {
   buildBackupPayload,
-  restoreBackupPayload,
-  computePayloadDigest
+  restoreBackupPayload
 } from '../core/backup/backup.js';
 import { defaultSettings, CURRENT_SCHEMA_VERSION, STORAGE_KEYS, matchPreset } from '../core/storage/schema.js';
 

@@ -36,13 +36,23 @@ export interface FeedPolicy {
   maxEntryAgeDays: number;
   maxRejectedFraction: number;
   requireSignature: boolean;
+  approvedSources?: ReadonlySet<string>;
 }
+
+export const APPROVED_FEED_SOURCES: ReadonlySet<string> = new Set([
+  'auvyq-threat-intel',
+  'verified-feed',
+  'urlhaus-curated',
+  'phishing-database-mit',
+  'openphish-curated'
+]);
 
 export const DEFAULT_FEED_POLICY: FeedPolicy = {
   maxEntries: 50_000,
   maxEntryAgeDays: 90,
   maxRejectedFraction: 0.3,
-  requireSignature: true
+  requireSignature: true,
+  approvedSources: APPROVED_FEED_SOURCES
 };
 
 export interface FeedValidation {
@@ -54,6 +64,11 @@ export interface FeedValidation {
 
 const LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/;
 const PROTECTED: ReadonlySet<string> = new Set((topDomains as string[]).map((d) => registrableDomain(normalizeHostname(d))));
+const EXECUTABLE_PAYLOAD_RE = /(<script|javascript:|data:text\/html|eval\s*\(|new\s+Function\s*\()/i;
+
+function containsExecutableMarkup(value: unknown): boolean {
+  return typeof value === 'string' && EXECUTABLE_PAYLOAD_RE.test(value);
+}
 
 export function isValidFeedDomain(raw: string): { ok: boolean; domain: string; reason?: string } {
   if (typeof raw !== 'string') return { ok: false, domain: '', reason: 'not-a-string' };
@@ -79,6 +94,11 @@ export function validateThreatFeed(
   if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return fail('payload is not an object');
   const p = payload as Partial<ThreatFeedPayload>;
   if (p.schema !== 1) return fail('unsupported schema');
+  if (typeof p.source !== 'string' || p.source.trim().length === 0 || p.source.length > 128) return fail('missing or invalid feed source');
+  if (containsExecutableMarkup(p.source)) return fail('executable content rejected in feed source');
+  if (policy.approvedSources && !policy.approvedSources.has(p.source.trim())) {
+    return fail(`untrusted feed source "${p.source.trim()}" is not in approved allowlist`);
+  }
   if (typeof p.version !== 'number' || !Number.isInteger(p.version) || p.version < 1) return fail('invalid version');
   if (current && p.version <= current.version) return fail(`version ${p.version} is not newer than active ${current.version} (rollback protection)`);
   const issued = Date.parse(String(p.issuedAt));
@@ -95,6 +115,9 @@ export function validateThreatFeed(
   const accepted: string[] = [];
   const maxAgeMs = policy.maxEntryAgeDays * 86_400_000;
   for (const entry of p.entries) {
+    if (containsExecutableMarkup(entry?.domain) || containsExecutableMarkup(entry?.category)) {
+      return fail('executable content rejected in feed entries');
+    }
     const v = isValidFeedDomain(entry?.domain as string);
     if (!v.ok) {
       rejected.push({ domain: String(entry?.domain).slice(0, 80), reason: v.reason ?? 'invalid' });

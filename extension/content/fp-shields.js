@@ -1,40 +1,38 @@
 /*
- * AUVYQ fingerprint shields — MAIN world, document_start. Default OFF.
- * Every shield is flag-gated; configuration arrives via the 'auvyq-fp-config'
- * DOM event from the ISOLATED-world injector.
+ * AUVYQ fingerprint shields — invoked strictly via chrome.scripting.executeScript({ world: 'MAIN' })
+ * from the trusted background service worker. Default OFF; every shield is flag-gated.
  *
- * Conservative, standards-aware protections:
- * - Canvas: Uniform channel bit-quantization (clears LSBs uniformly across all contexts);
- *   no deterministic or pseudo-random per-host noise that creates unique signatures.
- * - WebGL: Standard common GPU masking (Google Inc. (Intel) / ANGLE Intel UHD 630).
- * - Navigator & Screen: Normalized hardwareConcurrency, deviceMemory, avail coordinates.
- * - Timing: Reduced timer precision (0.1ms rounding) to mitigate Spectre and audio-clock attacks.
- * - Audio: Float channel quantization to eliminate hardware DAC variance without distortion.
- *
- * Shields are strictly optional: core protection never depends on them.
+ * Security & Privacy Invariants:
+ *   - Zero page-visible DOM event config listeners: websites cannot toggle or tamper shields.
+ *   - 100% self-contained function body for safe MAIN-world serialization.
+ *   - Per-document idempotent non-enumerable guard prevents duplicate prototype wrapping.
  */
-(() => {
-  const FP_GUARD = '__shield_guard_init__';
-  if (Object.prototype.hasOwnProperty.call(window, FP_GUARD)) return;
-  try {
-    Object.defineProperty(window, FP_GUARD, { value: 1, writable: false, enumerable: false, configurable: false });
-  } catch {
-    // non-fatal
+
+export function applyFpShieldsMainWorld(rawFlags) {
+  if (typeof rawFlags !== 'object' || rawFlags === null || Array.isArray(rawFlags)) return;
+
+  const GUARD_PROP = '__shield_applied_flags__';
+  let appliedFlags = Object.prototype.hasOwnProperty.call(window, GUARD_PROP) ? window[GUARD_PROP] : null;
+  if (typeof appliedFlags !== 'object' || appliedFlags === null) {
+    appliedFlags = Object.create(null);
+    try {
+      Object.defineProperty(window, GUARD_PROP, {
+        value: appliedFlags,
+        writable: false,
+        enumerable: false,
+        configurable: false
+      });
+    } catch {
+      // non-fatal fallback to local guard for this call
+    }
   }
 
-  /**
-   * Canvas Shield: Applies uniform minimal channel quantization (LSB zeroing)
-   * on readback buffers to neutralize GPU rasterization anti-aliasing signatures.
-   * Completely avoids pseudo-random or host-seeded noise that would create a unique fingerprint.
-   */
   function installCanvasShield() {
     try {
       const originalGetImageData = CanvasRenderingContext2D.prototype.getImageData;
       CanvasRenderingContext2D.prototype.getImageData = function getImageData(...args) {
         const data = originalGetImageData.apply(this, args);
-        // Create a copy of the ImageData buffer to avoid mutating backing store
         const cloned = new ImageData(new Uint8ClampedArray(data.data), data.width, data.height);
-        // Uniform quantization: clear the lowest bit of color channels across all pixels
         for (let i = 0; i < cloned.data.length; i += 4) {
           cloned.data[i] = cloned.data[i] & ~1;
           cloned.data[i + 1] = cloned.data[i + 1] & ~1;
@@ -46,14 +44,12 @@
       const originalToDataURL = HTMLCanvasElement.prototype.toDataURL;
       const origToDataURL = originalToDataURL;
       HTMLCanvasElement.prototype.toDataURL = function toDataURL(...args) {
-        // Skip noise for WebGL canvases to avoid blank export
         const gl = this.getContext('webgl') || this.getContext('webgl2');
         if (gl) {
           return origToDataURL.apply(this, arguments);
         }
         if (this.width > 0 && this.height > 0) {
           try {
-            // Export from a temporary copy canvas; NEVER mutate the source canvas backing store!
             const offscreen = document.createElement('canvas');
             offscreen.width = this.width;
             offscreen.height = this.height;
@@ -76,10 +72,6 @@
     } catch { /* non-fatal */ }
   }
 
-  /**
-   * WebGL Shield: Masks GPU parameters to standard universally common values
-   * so all users appear identical rather than leaking physical GPU cards.
-   */
   function installWebglShield() {
     try {
       const standardVendor = 'Google Inc. (Intel)';
@@ -87,8 +79,8 @@
 
       const original = WebGLRenderingContext.prototype.getParameter;
       WebGLRenderingContext.prototype.getParameter = function getParameter(parameter) {
-        if (parameter === 37445) return standardVendor;   // UNMASKED_VENDOR_WEBGL
-        if (parameter === 37446) return standardRenderer; // UNMASKED_RENDERER_WEBGL
+        if (parameter === 37445) return standardVendor;
+        if (parameter === 37446) return standardRenderer;
         return original.call(this, parameter);
       };
 
@@ -103,10 +95,6 @@
     } catch { /* non-fatal */ }
   }
 
-  /**
-   * Navigator Shield: Standardizes core hardware and environment values
-   * without creating an anomalous profile.
-   */
   function installNavigatorShield() {
     try {
       Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', {
@@ -122,10 +110,6 @@
     } catch { /* non-fatal */ }
   }
 
-  /**
-   * Screen Shield: Prevents fingerprinting via OS taskbar height, dock placement,
-   * or multi-monitor offset positions.
-   */
   function installScreenShield() {
     try {
       Object.defineProperty(Screen.prototype, 'availLeft', { get: () => 0, configurable: true });
@@ -141,23 +125,17 @@
     } catch { /* non-fatal */ }
   }
 
-  /**
-   * Timing & Audio Shield: Reduces Performance.now timer resolution and quantizes
-   * Web Audio buffer readbacks to prevent audio oscillator hardware fingerprinting.
-   */
   function installTimingShield() {
     try {
       const originalNow = Performance.prototype.now;
       Performance.prototype.now = function now() {
-        return Math.round(originalNow.call(this) * 10) / 10; // 0.1ms precision
+        return Math.round(originalNow.call(this) * 10) / 10;
       };
 
-      // Audio buffer quantization
       if (typeof AudioBuffer !== 'undefined' && AudioBuffer.prototype.getChannelData) {
         const origGetChannelData = AudioBuffer.prototype.getChannelData;
         AudioBuffer.prototype.getChannelData = function getChannelData(channel) {
           const data = origGetChannelData.call(this, channel);
-          // Quantize float values slightly to eliminate micro-architectural floating point variance
           for (let i = 0; i < data.length; i += 64) {
             data[i] = Math.round(data[i] * 100000) / 100000;
           }
@@ -175,19 +153,10 @@
     timing: installTimingShield
   };
 
-  window.addEventListener('auvyq-fp-config', (event) => {
-    const flags = event.detail;
-    if (typeof flags !== 'object' || flags === null) return;
-    for (const [name, install] of Object.entries(INSTALLERS)) {
-      if (flags[name] === true) {
-        try { install(); } catch { /* flag stays on; failure isolated */ }
-      }
+  for (const [name, install] of Object.entries(INSTALLERS)) {
+    if (Object.prototype.hasOwnProperty.call(rawFlags, name) && rawFlags[name] === true && !appliedFlags[name]) {
+      appliedFlags[name] = true;
+      try { install(); } catch { /* isolated shield failure */ }
     }
-  });
-
-  try {
-    window.dispatchEvent(new CustomEvent('auvyq-fp-ready'));
-  } catch {
-    // non-fatal
   }
-})();
+}

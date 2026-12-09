@@ -4,7 +4,6 @@ import {
   ensureAlarms,
   syncNetworkBlocking,
   getCachedSettings,
-  setCachedSettings,
   resetLifecycleForTesting,
   ALARMS,
   STATIC_RULESET_IDS,
@@ -18,7 +17,7 @@ import {
 } from '../platform-chrome/threat-manager/manager.js';
 import { STORAGE_KEYS, defaultSettings } from '../core/storage/schema.js';
 import { LIMITS } from '../core/validation/schemas.js';
-import type { RiskResult, Settings } from '../types/schemas.js';
+import type { RiskResult } from '../types/schemas.js';
 
 type AlarmInfo = { periodInMinutes?: number; delayInMinutes?: number; when?: number };
 

@@ -90,9 +90,54 @@ chrome.storage.onChanged.addListener((changes, area) => {
 let masterEnabled = false;
 let sitePaused = false;
 let currentHost = '';
+let activePausedUntil = null;
+let pauseCountdownTimer = null;
+let pauseExpireRefreshSent = false;
 let switching = false;
 let recentBlockEvents = [];
 const previousStats = { ads: 0, trackers: 0, threats: 0 };
+
+function clearPauseCountdownTimer() {
+  if (pauseCountdownTimer !== null) {
+    clearInterval(pauseCountdownTimer);
+    pauseCountdownTimer = null;
+  }
+}
+
+function updateLivePauseText(fallbackRemainingSeconds = null) {
+  if (!sitePaused || currentHost.length === 0) return;
+  if (typeof activePausedUntil === 'number' && Number.isFinite(activePausedUntil)) {
+    const remainingSec = Math.ceil((activePausedUntil - Date.now()) / 1000);
+    if (remainingSec <= 0) {
+      clearPauseCountdownTimer();
+      elements.siteStatus.textContent = 'Protection resuming…';
+      if (!pauseExpireRefreshSent) {
+        pauseExpireRefreshSent = true;
+        void refresh();
+      }
+      return;
+    }
+    elements.siteStatus.textContent = remainingSec < 60
+      ? `Paused (${remainingSec}s remaining)`
+      : `Paused (${Math.ceil(remainingSec / 60)}m remaining)`;
+    return;
+  }
+  if (typeof fallbackRemainingSeconds === 'number' && fallbackRemainingSeconds > 0) {
+    elements.siteStatus.textContent = fallbackRemainingSeconds < 60
+      ? `Paused (${fallbackRemainingSeconds}s remaining)`
+      : `Paused (${Math.ceil(fallbackRemainingSeconds / 60)}m remaining)`;
+    return;
+  }
+  elements.siteStatus.textContent = 'Paused on this site';
+}
+
+function startPauseCountdownTimer() {
+  clearPauseCountdownTimer();
+  if (!sitePaused || currentHost.length === 0) return;
+  if (typeof activePausedUntil !== 'number' || !Number.isFinite(activePausedUntil)) return;
+  if (activePausedUntil <= Date.now()) return;
+  pauseCountdownTimer = setInterval(() => updateLivePauseText(null), 1000);
+}
 
 const brandVersionEl = document.getElementById('brand-version');
 if (brandVersionEl && typeof chrome !== 'undefined' && chrome.runtime?.getManifest) {
@@ -149,6 +194,10 @@ function renderSnapshot(data) {
   masterEnabled = nextMaster;
   sitePaused = data.sitePaused === true;
   currentHost = typeof data.host === 'string' ? data.host : '';
+  activePausedUntil = (sitePaused && typeof data.pausedUntil === 'number' && Number.isFinite(data.pausedUntil))
+    ? data.pausedUntil
+    : null;
+  pauseExpireRefreshSent = false;
 
   elements.masterSwitch.setAttribute('aria-checked', String(nextMaster));
 
@@ -187,11 +236,15 @@ function renderSnapshot(data) {
   if (currentHost.length > 0) {
     elements.siteHost.textContent = currentHost;
     elements.siteHost.title = currentHost;
-    if (sitePaused && typeof data.siteReport?.remainingSeconds === 'number' && data.siteReport.remainingSeconds > 0) {
-      const mins = Math.ceil(data.siteReport.remainingSeconds / 60);
-      elements.siteStatus.textContent = `Paused (${mins}m remaining)`;
+    if (sitePaused) {
+      const fallbackRemaining = typeof data.remainingSeconds === 'number' && data.remainingSeconds > 0
+        ? data.remainingSeconds
+        : null;
+      updateLivePauseText(fallbackRemaining);
+      startPauseCountdownTimer();
     } else {
-      elements.siteStatus.textContent = sitePaused ? 'Paused on this site' : 'This site is protected';
+      clearPauseCountdownTimer();
+      elements.siteStatus.textContent = 'This site is protected';
     }
     elements.siteStatus.classList.toggle('paused', sitePaused);
     elements.sitePause.textContent = sitePaused ? 'Resume' : 'Pause';
@@ -199,6 +252,7 @@ function renderSnapshot(data) {
     elements.sitePause.disabled = false;
     elements.sitePause.classList.toggle('is-paused', sitePaused);
   } else {
+    clearPauseCountdownTimer();
     elements.siteHost.textContent = 'No active tab';
     elements.siteHost.title = 'No active tab';
     elements.siteStatus.textContent = nextMaster ? 'Ready to protect tabs' : 'Protection disabled';
@@ -421,6 +475,7 @@ if (elements.openSiteReport) {
 
 // Cleanup on hide
 window.addEventListener('pagehide', () => {
+  clearPauseCountdownTimer();
   cancelAll(document);
 });
 
