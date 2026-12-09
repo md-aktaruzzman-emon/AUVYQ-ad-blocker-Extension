@@ -37,22 +37,25 @@ Starting Git state: branch `main` at `7fd77022d6b92b6dcaeecd4d51034311f7a7eb73`.
 6. Added live `GET_DIAGNOSTICS.dnr` telemetry (`extension/platform-chrome/rpc/handlers-system.ts`).
 
 ### Additional Phase F.1 Hardening Fixes
-- **`capabilities.ts`:** Added explicit contradiction check when `browserMajorVersion === 120` and `MAX_NUMBER_OF_DYNAMIC_RULES >= 30000`.
+- **`capabilities.ts`:** Added an explicit contradiction guard when `browserMajorVersion === 120` and `MAX_NUMBER_OF_DYNAMIC_RULES >= 30000` — verified on live Chrome `120.0.6099.109` in CI, which exposes `MAX_NUMBER_OF_DYNAMIC_RULES = 30000` while `updateDynamicRules()` still enforces the 5,000 cap (`"Dynamic rule count exceeded."`). `capabilities.ts` now enforces the conservative 5,000 Chrome 120 fallback and `chrome-120` mode whenever `browserMajorVersion === 120`.
 - **`custom-rules.ts`:** Wrapped `clearAllCustomNetworkRulesStrict()` in `dnrMutex.run(...)` so factory-reset custom rule clearing cannot race with `applyPackDiff()` or `syncCustomNetworkRules()`.
 - **`adapter.ts`:** Included `requireCapturing` alongside `isCaseSensitive` and `regex` in `checkRegexRulesSupported()` cache keys and `isRegexSupported()` calls.
 - **`e2e-browser-qa.mjs`:** Fixed the `verifyReportAndThreatInterstitial` race condition (detailed in Section 5).
 
 ---
 
-## 3. Browser Compatibility Matrix
+## 3. Browser Compatibility Matrix (Live Real-Browser & CI Verified)
+
+**GitHub Actions Matrix Run:** https://github.com/md-aktaruzzman-emon/AUVYQ-ad-blocker-Extension/actions/runs/48339023693 (Run `#4`, commit `dffb2690b5293cdd8607a74529c66cf87a2980a6`, **4 / 4 jobs PASSED** in `53s`).
 
 | Browser | Dynamic Total | Unsafe Dynamic | Session Total | Static Guaranteed / Max Enabled | Validation Method & Outcome |
 |---|---|---|---|---|---|
-| **Chrome 120** (`120.0.6099.109` CfT) | 5,000 (conservative) | 5,000 | 5,000 | 30,000 / 50 | Local execution **blocked by Windows Application Control (`0x11C7`)** on unsigned `%TEMP%` CfT DLL (`chrome.dll`). Covered by **unit simulation** + reproducible CI matrix (`.github/workflows/chrome-dnr-matrix.yml`). |
-| **Chrome 121** (`121.0.6167.184` CfT) | 30,000 | 5,000 (subset) | 5,000 | 30,000 / 50 | **Unit simulation** + CI matrix (`.github/workflows/chrome-dnr-matrix.yml`). |
-| **Chrome 128** (`128.0.6613.137` CfT) | 30,000 | 5,000 (subset) | 5,000 | 30,000 / 50 | **Unit simulation** + CI matrix (`.github/workflows/chrome-dnr-matrix.yml`). |
-| **HeadlessChrome `151.0.0.0`** (Playwright `chromium-1234`) | 30,000 | 5,000 | 5,000 | 30,000 / 50 (`315,689` avail) | **Real-Browser Verified** (`verify-dnr-chrome.mjs`: 17/17 priority checks, `MASTER_ALLOW_RULE_ID`, `5,100`-rule quota probe, atomic failure preservation, pause/resume, custom rules, HTTP blocking). |
-| **HeadlessChrome `158.0.0.0`** (Playwright `chromium-1254`) | 30,000 | 5,000 | 5,000 | 30,000 / 50 (`315,689` avail) | **Real-Browser Verified** (`verify-dnr-chrome.mjs`, `perf-benchmark.mjs`, `benchmark-turtlecute.mjs`, 2x `test:e2e`). |
+| **Chrome `120.0.6099.109`** (`HeadlessChrome/120.0.0.0`) | 5,000 (enforced; runtime constant reports `30000`) | 5,000 | 5,000 | 30,000 / 50 | **Live CI Verified** (`38s`): `installed5100: false` (`"Dynamic rule count exceeded."`), `capabilityMode: chrome-120`, `dynamicRulesMax: 5000`, `17/17` priority checks, `adBlockedInBrowser: true`. |
+| **Chrome `121.0.6167.184`** (`HeadlessChrome/121.0.0.0`) | 30,000 | 5,000 (subset) | 5,000 | 30,000 / 50 | **Live CI Verified** (`41s`): `installed5100: true`, `17/17` priority checks, `adBlockedInBrowser: true`. |
+| **Chrome `128.0.6613.137`** (`HeadlessChrome/128.0.0.0`) | 30,000 | 5,000 (subset) | 5,000 | 30,000 / 50 | **Live CI Verified** (`49s`): `installed5100: true`, `17/17` priority checks, `adBlockedInBrowser: true`. |
+| **Chrome `159.0.8154.59` (Stable)** (`HeadlessChrome/159.0.0.0`) | 30,000 | 5,000 (subset) | 5,000 | 30,000 / 50 | **Live CI Verified** (`47s`): `installed5100: true`, `17/17` priority checks, `adBlockedInBrowser: true`. |
+| **HeadlessChrome `151.0.0.0`** (Playwright `chromium-1234`) | 30,000 | 5,000 | 5,000 | 30,000 / 50 (`315,689` avail) | **Local Real-Browser Verified** (`verify-dnr-chrome.mjs`: 17/17 priority checks, `MASTER_ALLOW_RULE_ID`, `5,100`-rule quota probe, atomic failure preservation, pause/resume, custom rules, HTTP blocking). |
+| **HeadlessChrome `158.0.0.0`** (Playwright `chromium-1254`) | 30,000 | 5,000 | 5,000 | 30,000 / 50 (`315,689` avail) | **Local Real-Browser Verified** (`verify-dnr-chrome.mjs`, `perf-benchmark.mjs`, `benchmark-turtlecute.mjs`, `test:e2e`). |
 
 ---
 
@@ -133,12 +136,13 @@ Verified directly in Chromium `151.0.0.0` and `158.0.0.0` using `chrome.declarat
 
 - `npm run typecheck` (`tsc --noEmit`): **PASS**
 - `npm run lint` (`eslint .`): **PASS**
-- `npm test` (`vitest run`): **58 / 58 test files passed, 447 / 447 tests passed, 0 failed, 0 skipped**
-- `npm run build` & `npm run validate`: **PASS**
+- `npm test` (`vitest run`): **58 / 58 test files passed, 448 / 448 tests passed, 0 failed, 0 skipped**
+- `npm run build` & `npm run validate`: **PASS** (`dist/sw.js 400.7 kb`)
 - `node tools/ad-coverage-audit.mjs`: **133 / 133 (100%)**, `0` false positives
-- `npm run test:e2e` (2 consecutive clean-profile runs): **PASS** (`114.6 ms`, `114.8 ms`)
-- `node tools/verify-dnr-chrome.mjs`: **PASS** on `HeadlessChrome/151.0.0.0` and `HeadlessChrome/158.0.0.0`
+- `npm run test:e2e`: **PASS** (`CHROMIUM_COSMETIC_BENCHMARK_MS=114`, `HIDDEN=25/25`, plus 2 consecutive clean-profile runs passing)
+- `node tools/verify-dnr-chrome.mjs`: **PASS** on `HeadlessChrome/151.0.0.0`, `HeadlessChrome/158.0.0.0`, and via GitHub Actions Run `#4` on Chrome `120.0.6099.109`, `121.0.6167.184`, `128.0.6613.137`, and `159.0.8154.59` (Stable)
 - `node tools/benchmark-turtlecute.mjs`: **129 / 130 (99.23%)**
 
 ### Remaining Limitations
-1. Local execution of Chrome for Testing `120.0.6099.109` was blocked by Windows Application Control (`0x11C7`) on unsigned `%TEMP%` DLLs; Chrome `120`, `121`, and `128` are covered locally via unit simulations and configured for live Linux execution in `.github/workflows/chrome-dnr-matrix.yml`.
+1. Local Windows execution of unsigned Chrome for Testing binaries (`120.0.6099.109`) is blocked by Windows Application Control (`0x11C7`); all 4 target Chrome versions (`120`, `121`, `128`, `159` Stable) are verified live on Linux runners in GitHub Actions Run `#4`.
+2. GitHub Actions workflow uses `actions/checkout@v4` and `actions/setup-node@v4` (Node 20 deprecation warnings on runners; non-blocking).

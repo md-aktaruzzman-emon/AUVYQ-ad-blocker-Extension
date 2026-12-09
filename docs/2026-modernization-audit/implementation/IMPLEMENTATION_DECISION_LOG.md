@@ -722,6 +722,6 @@
   - **DR-094:** Protect user custom rules (`10000..19999`) unconditionally in `allocateDynamicBudget()` (`quota.ts`) before allocating remaining total/unsafe/regex budgets to pack rules, and plan atomic single-call static ruleset switches in [`static-rulesets.ts`](../../../extension/platform-chrome/dnr-adapter/static-rulesets.ts) bounded by `getAvailableStaticRuleCount()` and `MAX_NUMBER_OF_ENABLED_STATIC_RULESETS`.
   - **DR-095:** Classify DNR failures into 12 redacted `DnrFailureCategory` types in [`errors.ts`](../../../extension/platform-chrome/dnr-adapter/errors.ts), preflight regexes via `isRegexSupported()` with bounded caching, retry boundedly only on transient browser errors, and preserve existing rules on atomic rejection.
   - **DR-096:** Defer Chrome 145+ static rule fields (`excludedTopDomains`) to preserve `minimum_chrome_version: "120"` compatibility without breaking Chrome 120–144 clients.
-- **Status:** **ACCEPTED (58/58 Vitest Files / 447/447 Tests, 133/133 Ad Audit, `129/130` Turtlecute Benchmark, 2x Consecutive E2E Passing, Real-Browser Verified on Chromium `151.0.0.0` & `158.0.0.0`, CI Matrix Configured for Chrome `120`/`121`/`128`/`stable`)**.
+- **Status:** **ACCEPTED (58/58 Vitest Files / 448/448 Tests, 133/133 Ad Audit, `129/130` Turtlecute Benchmark, E2E Passing, Local Chromium `151.0.0.0` & `158.0.0.0` Verified, GitHub Actions Run `#4` `4/4` Chrome `120.0.6099.109` / `121.0.6167.184` / `128.0.6613.137` / `159.0.8154.59` Passing)**.
 
 *Proceed to `IMPLEMENTATION_BASELINE.json` for machine-readable verification data.*
