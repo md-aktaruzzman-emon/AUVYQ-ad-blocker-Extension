@@ -124,13 +124,21 @@ declare namespace chrome {
     interface QueryTransform { removeParams?: string[]; }
     interface URLTransform { queryTransform?: QueryTransform; }
     interface Redirect { url?: string; extensionPath?: string; transform?: URLTransform; }
+    interface ModifyHeaderInfo {
+      header: string;
+      operation: 'append' | 'set' | 'remove';
+      value?: string;
+    }
     interface RuleAction {
       type: 'block' | 'allow' | 'redirect' | 'upgradeScheme' | 'modifyHeaders' | 'allowAllRequests';
       redirect?: Redirect;
+      requestHeaders?: ModifyHeaderInfo[];
+      responseHeaders?: ModifyHeaderInfo[];
     }
     interface RuleCondition {
       urlFilter?: string;
       regexFilter?: string;
+      isUrlFilterCaseSensitive?: boolean;
       requestDomains?: string[];
       excludedRequestDomains?: string[];
       initiatorDomains?: string[];
@@ -159,12 +167,23 @@ declare namespace chrome {
         type?: ResourceType;
       };
     }
+    const MAX_NUMBER_OF_DYNAMIC_RULES: number | undefined;
+    const MAX_NUMBER_OF_UNSAFE_DYNAMIC_RULES: number | undefined;
+    const MAX_NUMBER_OF_SESSION_RULES: number | undefined;
+    const MAX_NUMBER_OF_UNSAFE_SESSION_RULES: number | undefined;
+    const MAX_NUMBER_OF_STATIC_RULESETS: number | undefined;
+    const MAX_NUMBER_OF_ENABLED_STATIC_RULESETS: number | undefined;
+    const GUARANTEED_MINIMUM_STATIC_RULES: number | undefined;
+    const MAX_NUMBER_OF_REGEX_RULES: number | undefined;
     function getDynamicRules(): Promise<Rule[]>;
     function updateDynamicRules(options: { addRules?: Rule[]; removeRuleIds?: number[] }): Promise<void>;
     function getSessionRules(): Promise<Rule[]>;
     function updateSessionRules(options: { addRules?: Rule[]; removeRuleIds?: number[] }): Promise<void>;
     function getEnabledRulesets(): Promise<string[]>;
     function updateEnabledRulesets(options: { enableRulesetIds?: string[]; disableRulesetIds?: string[] }): Promise<void>;
+    function getAvailableStaticRuleCount(): Promise<number>;
+    function isRegexSupported(regexOptions: { regex: string; isCaseSensitive?: boolean; requireCapturing?: boolean }): Promise<{ isSupported: boolean; reason?: string }>;
+    function testMatchOutcome(request: { url: string; type: ResourceType; initiator?: string; tabId?: number }): Promise<{ matchedRules: Array<{ ruleId: number; rulesetId: string }> }>;
     function setExtensionActionOptions(options: { displayActionCountAsBadgeText?: boolean }): Promise<void>;
     const onRuleMatchedDebug: Event<(info: MatchedRuleInfo) => void>;
   }

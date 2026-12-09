@@ -713,4 +713,15 @@
   - **DR-092:** Keep `0` runtime third-party npm dependencies (`devDependencies` locked with `206` verified SRI hashes, `0` source maps in `dist/`), and maintain independent module rulesets (`ads` vs `trackers`) rather than deduplicating shared HaGeZi telemetry across them so toggling presets preserves expected coverage.
 - **Status:** **ACCEPTED (55/55 Vitest Files / 411/411 Tests, 133/133 Ad Audit, `129/130` Turtlecute Benchmark, `6/6` Chromium Compat Workflows, `9.39 MB` Shipped `dist/` (`sw.js` `367.7 kb`), & E2E Passing)**.
 
+---
+
+### Decision Record 093–096: Phase F Chrome Compatibility & DNR Engine Modernization (`2026-12-09`)
+- **Context:** Auditing AUVYQ against Chrome 120–128+ and current stable DNR specifications revealed hardcoded Chrome 121+ `28,000` dynamic capacity in `quota.ts` (incompatible with Chrome 120's `5,000` dynamic cap), no centralized runtime capability resolver, pack allocation ignoring user custom rules, silent `syncCustomNetworkRules` errors, regex-slot waste on `MASTER_ALLOW_RULE_ID`, and missing preflight `isRegexSupported()` / structured error recovery.
+- **Decisions:**
+  - **DR-093:** Centralize DNR capability detection in [`capabilities.ts`](../../../extension/platform-chrome/dnr-adapter/capabilities.ts) using runtime `chrome.declarativeNetRequest` constants and feature detection, falling back conservatively to Chrome 120 (`5,000` dynamic rules) when constants are absent or contradictory; never trust `navigator.userAgent` alone to unlock 30k quotas.
+  - **DR-094:** Protect user custom rules (`10000..19999`) unconditionally in `allocateDynamicBudget()` (`quota.ts`) before allocating remaining total/unsafe/regex budgets to pack rules, and plan atomic single-call static ruleset switches in [`static-rulesets.ts`](../../../extension/platform-chrome/dnr-adapter/static-rulesets.ts) bounded by `getAvailableStaticRuleCount()` and `MAX_NUMBER_OF_ENABLED_STATIC_RULESETS`.
+  - **DR-095:** Classify DNR failures into 12 redacted `DnrFailureCategory` types in [`errors.ts`](../../../extension/platform-chrome/dnr-adapter/errors.ts), preflight regexes via `isRegexSupported()` with bounded caching, retry boundedly only on transient browser errors, and preserve existing rules on atomic rejection.
+  - **DR-096:** Defer Chrome 145+ static rule fields (`excludedTopDomains`) to preserve `minimum_chrome_version: "120"` compatibility without breaking Chrome 120–144 clients.
+- **Status:** **ACCEPTED (58/58 Vitest Files / 447/447 Tests, 133/133 Ad Audit, `129/130` Turtlecute Benchmark, 2x Consecutive E2E Passing, Real-Browser Verified on Chromium `151.0.0.0` & `158.0.0.0`, CI Matrix Configured for Chrome `120`/`121`/`128`/`stable`)**.
+
 *Proceed to `IMPLEMENTATION_BASELINE.json` for machine-readable verification data.*

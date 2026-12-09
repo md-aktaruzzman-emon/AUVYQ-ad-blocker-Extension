@@ -9,15 +9,14 @@ import { STORAGE_KEYS, defaultSettings } from '../../core/storage/schema.js';
 import { isRecord, isFiniteNumber } from '../../core/validation/schemas.js';
 import { compileRulesDetailed } from '../../core/rule-compiler/compiler.js';
 import {
-  applyQuota,
-  SAFE_DYNAMIC_CAPACITY,
-  UNSAFE_DYNAMIC_CAPACITY,
-  REGEX_RULE_CAPACITY,
-  classifyRuleSafety,
-  isRegexRule,
-  validateDynamicRuleQuota
+  allocateDynamicBudget,
+  getAvailableStaticRules
 } from '../../core/quota-manager/quota.js';
 import { applyPackDiff, setSitePause, dnrMutex, assignPackIds } from '../dnr-adapter/adapter.js';
+import { getDnrCapabilities } from '../dnr-adapter/capabilities.js';
+import { planStaticRulesetSwitch } from '../dnr-adapter/static-rulesets.js';
+import { classifyDnrError, recordDnrFailure, recordDnrSuccess } from '../dnr-adapter/errors.js';
+import { USER_RULE_ID_MIN, USER_RULE_ID_MAX } from '../../core/rule-manager/rule-manager.js';
 import { COOKIE_SWEEP_ALARM, COOKIE_SWEEP_PERIOD_MINUTES } from '../cookie-guard/guard.js';
 import { defaultUpdateState, validateListPayload } from '../../core/update-channel/channel.js';
 import { registerPackRuleCategories } from '../request-observer/observer.js';
@@ -128,10 +127,14 @@ export async function ensureInitialized(): Promise<Settings> {
 
       // Re-populate session DNR rules for active paused sites (session rules are cleared on browser restart)
       if (cachedSettings.perSite) {
+        const pausePromises: Promise<boolean>[] = [];
         for (const site of Object.keys(cachedSettings.perSite)) {
           if (isSitePaused(cachedSettings, site)) {
-            void setSitePause(site, true).catch(() => undefined);
+            pausePromises.push(setSitePause(site, true).catch(() => false));
           }
+        }
+        if (pausePromises.length > 0) {
+          await Promise.all(pausePromises);
         }
       }
       await rehydratePackRuleCategories();
@@ -192,42 +195,64 @@ export async function handleStartup(): Promise<void> {
 
 /**
  * Synchronizes declarativeNetRequest static rulesets with current settings.
+ * Plans atomic single-call ruleset switches within available static capacity.
  * Installs master session allow rule when protection is turned off.
  */
 export async function syncNetworkBlocking(enabled: boolean, settings?: Settings): Promise<void> {
   return dnrMutex.run(async () => {
+    const caps = getDnrCapabilities();
     try {
-      if (enabled) {
-        const enableIds: string[] = ['main'];
-        const disableIds: string[] = [];
-
+      if (enabled && chrome.declarativeNetRequest?.updateEnabledRulesets) {
+        const desiredIds: string[] = ['main'];
         const adsOn = settings ? settings.modules.ads : true;
         const trackersOn = settings ? settings.modules.trackers : true;
         const annoyancesOn = settings ? (settings.modules.annoyances === true) : false;
 
-        if (adsOn) enableIds.push('ads', 'ads-2');
-        else disableIds.push('ads', 'ads-2');
+        if (adsOn) desiredIds.push('ads', 'ads-2');
+        if (trackersOn) desiredIds.push('trackers', 'trackers-2', 'trackers-3');
+        if (annoyancesOn) desiredIds.push('annoyances');
+        if (adsOn || trackersOn) desiredIds.push('ads-trackers', 'telemetry', 'telemetry-2');
 
-        if (trackersOn) enableIds.push('trackers', 'trackers-2', 'trackers-3');
-        else disableIds.push('trackers', 'trackers-2', 'trackers-3');
+        const currentlyEnabledIds = chrome.declarativeNetRequest.getEnabledRulesets
+          ? await chrome.declarativeNetRequest.getEnabledRulesets().catch(() => [])
+          : [];
+        const availableStaticRules = caps.supportsStaticRuleCountQuery
+          ? await getAvailableStaticRules()
+          : null;
 
-        if (annoyancesOn) enableIds.push('annoyances');
-        else disableIds.push('annoyances');
+        const plan = planStaticRulesetSwitch({
+          desiredEnabledIds: desiredIds,
+          currentlyEnabledIds,
+          availableStaticRules,
+          maxEnabledRulesets: caps.maxEnabledStaticRulesets
+        });
 
-        if (adsOn || trackersOn) enableIds.push('ads-trackers', 'telemetry', 'telemetry-2');
-        else disableIds.push('ads-trackers', 'telemetry', 'telemetry-2');
-
-        if ((enableIds.length > 0 || disableIds.length > 0) && chrome.declarativeNetRequest?.updateEnabledRulesets) {
+        if (plan.enableRulesetIds.length > 0 || plan.disableRulesetIds.length > 0) {
           await chrome.declarativeNetRequest.updateEnabledRulesets({
-            ...(enableIds.length > 0 ? { enableRulesetIds: enableIds } : {}),
-            ...(disableIds.length > 0 ? { disableRulesetIds: disableIds } : {})
+            ...(plan.enableRulesetIds.length > 0 ? { enableRulesetIds: plan.enableRulesetIds } : {}),
+            ...(plan.disableRulesetIds.length > 0 ? { disableRulesetIds: plan.disableRulesetIds } : {})
           });
         }
-      } else if (chrome.declarativeNetRequest?.updateEnabledRulesets) {
-        await chrome.declarativeNetRequest.updateEnabledRulesets({ disableRulesetIds: [...STATIC_RULESET_IDS] });
+
+        if (plan.degraded) {
+          recordDnrSuccess({
+            degraded: true,
+            droppedOptionalRulesets: plan.omittedRulesets,
+            reason: 'static_ruleset_capacity_constrained'
+          });
+          log.warn('static rulesets degraded due to capacity', plan.omittedRulesets.join(','));
+        }
+      } else if (!enabled && chrome.declarativeNetRequest?.updateEnabledRulesets) {
+        const currentlyEnabledIds = chrome.declarativeNetRequest.getEnabledRulesets
+          ? await chrome.declarativeNetRequest.getEnabledRulesets().catch(() => [...STATIC_RULESET_IDS])
+          : [...STATIC_RULESET_IDS];
+        const disableIds = currentlyEnabledIds.length > 0 ? currentlyEnabledIds : [...STATIC_RULESET_IDS];
+        await chrome.declarativeNetRequest.updateEnabledRulesets({ disableRulesetIds: disableIds });
       }
     } catch (error) {
-      log.warn('ruleset switch failed', error instanceof Error ? error.message : String(error));
+      const classified = classifyDnrError(error);
+      recordDnrFailure(classified.category, classified.redactedMessage, 'idle');
+      log.warn('ruleset switch failed', classified.redactedMessage);
     }
 
     try {
@@ -241,12 +266,14 @@ export async function syncNetworkBlocking(enabled: boolean, settings?: Settings)
             id: MASTER_ALLOW_RULE_ID,
             priority: 30000,
             action: { type: 'allow' },
-            condition: { regexFilter: '^https?:' }
+            condition: { urlFilter: '|http' }
           }]
         });
       }
     } catch (error) {
-      log.warn('master allow rule failed', error instanceof Error ? error.message : String(error));
+      const classified = classifyDnrError(error);
+      recordDnrFailure(classified.category, classified.redactedMessage, 'idle');
+      log.warn('master allow rule failed', classified.redactedMessage);
     }
   });
 }
@@ -305,51 +332,29 @@ export async function activatePackFromListText(
   try {
     const parsed = await import('../../core/rule-parser/parser.js').then((m) => m.parseFilterListWithStats(listText, listId));
     const compiled = compileRulesDetailed(parsed.rules);
-    const quota = applyQuota(
-      compiled.rules.map((rule) => ({
+    const caps = getDnrCapabilities();
+    const existingDynamic = typeof chrome !== 'undefined' && chrome.declarativeNetRequest?.getDynamicRules
+      ? await chrome.declarativeNetRequest.getDynamicRules().catch(() => [])
+      : [];
+    const userRules = existingDynamic.filter((r) => r.id >= USER_RULE_ID_MIN && r.id <= USER_RULE_ID_MAX);
+
+    const allocation = allocateDynamicBudget({
+      userRules,
+      packCandidates: compiled.rules.map((rule) => ({
         key: rule.key,
         score: rule.frequency * rule.confidence,
         category: rule.category,
         rule: rule.rule,
         cosmeticFallback: rule.cosmeticFallback
       })),
-      SAFE_DYNAMIC_CAPACITY
-    );
+      capabilities: caps
+    });
 
-    // Enforce partitioned MV3 unsafe (4,500) and regex (900) budgets cleanly before Chrome DNR calls.
-    let keptEntries = quota.kept;
-    const quotaCheck = validateDynamicRuleQuota(keptEntries.map((k) => k.rule));
-    let partitionDropped = 0;
-    if (!quotaCheck.valid) {
-      let safeCount = 0;
-      let unsafeCount = 0;
-      let regexCount = 0;
-      const filtered: typeof keptEntries = [];
-      for (const item of keptEntries) {
-        const unsafe = classifyRuleSafety(item.rule) === 'unsafe';
-        const regex = isRegexRule(item.rule);
-        if (regex && regexCount >= REGEX_RULE_CAPACITY) {
-          partitionDropped += 1;
-          continue;
-        }
-        if (unsafe && unsafeCount >= UNSAFE_DYNAMIC_CAPACITY) {
-          partitionDropped += 1;
-          continue;
-        }
-        if (!unsafe && safeCount >= SAFE_DYNAMIC_CAPACITY) {
-          partitionDropped += 1;
-          continue;
-        }
-        if (regex) regexCount += 1;
-        if (unsafe) unsafeCount += 1;
-        else safeCount += 1;
-        filtered.push(item);
-      }
-      keptEntries = filtered;
-    }
+    const keptEntries = allocation.keptPackCandidates;
+    const partitionDropped = Math.max(0, allocation.rejectedCount - allocation.demotedCss.length);
 
     const perDomainCss = compiled.pack.cosmetic.perDomain;
-    const demoted = quota.demotedCss;
+    const demoted = allocation.demotedCss;
     const additionalGeneric = demoted.join('\n');
     const mergedGenericCss = compiled.pack.cosmetic.genericCss.length > 0
       ? (additionalGeneric.length > 0 ? `${compiled.pack.cosmetic.genericCss}\n${additionalGeneric}` : compiled.pack.cosmetic.genericCss)
@@ -363,8 +368,8 @@ export async function activatePackFromListText(
       },
       stats: {
         rulesCompiled: compiled.pack.stats.rulesCompiled + demoted.length - partitionDropped,
-        dropped: compiled.pack.stats.dropped + quota.dropped + partitionDropped,
-        downgradedToCosmetic: compiled.pack.stats.downgradedToCosmetic + quota.stats.demotedToCosmetic
+        dropped: compiled.pack.stats.dropped + allocation.rejectedCount,
+        downgradedToCosmetic: compiled.pack.stats.downgradedToCosmetic + demoted.length
       }
     };
 
@@ -407,9 +412,16 @@ export async function activatePackFromListText(
       return { activated: false, error: `pack storage failed: ${storageErr instanceof Error ? storageErr.message : String(storageErr)}` };
     }
 
+    if (allocation.rejectedCount > 0) {
+      recordDnrSuccess({
+        degraded: true,
+        droppedPackRules: allocation.rejectedCount,
+        reason: Object.keys(allocation.rejectedReasons).join(',') || 'dynamic_quota_constrained'
+      });
+    }
     registerPackRuleCategories(categories);
     invalidateCosmeticCaches();
-    log.info(`pack applied: +${report.added} -${report.removed}, demoted ${quota.stats.demotedToCosmetic}, dropped ${quota.dropped + partitionDropped}`);
+    log.info(`pack applied: +${report.added} -${report.removed}, demoted ${demoted.length}, dropped ${allocation.rejectedCount}`);
     return { activated: true, stats: pack.stats };
   } catch (error) {
     return { activated: false, error: error instanceof Error ? error.message : String(error) };

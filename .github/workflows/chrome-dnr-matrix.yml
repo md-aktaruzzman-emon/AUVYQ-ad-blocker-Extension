@@ -1,0 +1,91 @@
+name: Chrome DNR Compatibility Matrix
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['main']
+    paths:
+      - 'extension/manifest.json'
+      - 'extension/platform-chrome/dnr-adapter/**'
+      - 'extension/platform-chrome/lifecycle/**'
+      - 'extension/core/quota-manager/**'
+      - 'extension/tools/verify-dnr-chrome.mjs'
+      - '.github/workflows/chrome-dnr-matrix.yml'
+  pull_request:
+    paths:
+      - 'extension/manifest.json'
+      - 'extension/platform-chrome/dnr-adapter/**'
+      - 'extension/platform-chrome/lifecycle/**'
+      - 'extension/core/quota-manager/**'
+      - 'extension/tools/verify-dnr-chrome.mjs'
+      - '.github/workflows/chrome-dnr-matrix.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  dnr-matrix:
+    name: Chrome ${{ matrix.chrome_target }} DNR Matrix
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        chrome_target:
+          - '120.0.6099.109'
+          - '121.0.6167.184'
+          - '128.0.6613.137'
+          - 'stable'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: extension/package-lock.json
+
+      - name: Install extension dependencies
+        working-directory: extension
+        run: npm ci
+
+      - name: Build and validate production extension
+        working-directory: extension
+        run: npm run check
+
+      - name: Install Linux Chrome runtime dependencies
+        working-directory: extension
+        run: npx playwright-core install-deps chromium
+
+      - name: Download official Chrome for Testing binary
+        env:
+          CHROME_TARGET: ${{ matrix.chrome_target }}
+        run: |
+          set -euo pipefail
+          CFT_DIR="${RUNNER_TEMP}/cft-chrome"
+          mkdir -p "${CFT_DIR}"
+          if [ "${CHROME_TARGET}" = "stable" ]; then
+            RESOLVED_JSON=$(curl -fsSL "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions-with-downloads.json")
+            CHROME_VERSION=$(node -e "const d=JSON.parse(process.argv[1]); console.log(d.channels.Stable.version);" "${RESOLVED_JSON}")
+            CHROME_URL=$(node -e "const d=JSON.parse(process.argv[1]); console.log(d.channels.Stable.downloads.chrome.find(x=>x.platform==='linux64').url);" "${RESOLVED_JSON}")
+          else
+            CHROME_VERSION="${CHROME_TARGET}"
+            CHROME_URL="https://storage.googleapis.com/chrome-for-testing-public/${CHROME_VERSION}/linux64/chrome-linux64.zip"
+          fi
+          echo "Resolved Chrome for Testing version: ${CHROME_VERSION}"
+          echo "Download URL: ${CHROME_URL}"
+          curl -fsSL -o "${CFT_DIR}/chrome.zip" "${CHROME_URL}"
+          unzip -q "${CFT_DIR}/chrome.zip" -d "${CFT_DIR}"
+          rm -f "${CFT_DIR}/chrome.zip"
+          CHROME_BIN="${CFT_DIR}/chrome-linux64/chrome"
+          chmod +x "${CHROME_BIN}"
+          echo "CHROME_BIN=${CHROME_BIN}" >> "${GITHUB_ENV}"
+          echo "CHROME_VERSION=${CHROME_VERSION}" >> "${GITHUB_ENV}"
+
+      - name: Run real-browser DNR verification (${{ matrix.chrome_target }})
+        working-directory: extension
+        run: |
+          echo "Testing Chrome binary version: ${CHROME_VERSION}"
+          xvfb-run --auto-servernum node tools/verify-dnr-chrome.mjs --exe="${CHROME_BIN}"

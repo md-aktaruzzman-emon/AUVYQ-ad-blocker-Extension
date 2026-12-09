@@ -7,6 +7,10 @@ import { STORAGE_KEYS, defaultSettings } from '../../core/storage/schema.js';
 import { isRecord, LIMITS } from '../../core/validation/schemas.js';
 import type { createStatsService } from '../../core/stats/snapshot.js';
 import { applyPackDiff, isAuvyqSessionRuleId } from '../dnr-adapter/adapter.js';
+import { getDnrCapabilities } from '../dnr-adapter/capabilities.js';
+import { getDnrOperationState } from '../dnr-adapter/errors.js';
+import { countStaticRulesForRulesets } from '../dnr-adapter/static-rulesets.js';
+import { classifyRuleSafety, isRegexRule, computeQuotaPressure } from '../../core/quota-manager/quota.js';
 import { configureLogging } from '../../core/logging/logger.js';
 import { runUpdateCheck } from '../../core/update-channel/channel.js';
 import { buildBackupPayload, restoreBackupPayload } from '../../core/backup/backup.js';
@@ -164,8 +168,41 @@ export function createSystemHandlers(
       const hasLastGoodPack = isRecord(packResult[STORAGE_KEYS.lastGoodPack]);
       const updateState = await getUpdateState();
       const alarms = await chrome.alarms?.getAll?.() ?? [];
+      const caps = getDnrCapabilities();
+      const opState = getDnrOperationState();
       const enabledRulesets = await chrome.declarativeNetRequest?.getEnabledRulesets?.().catch(() => []) ?? [];
       const dynamicRules = await chrome.declarativeNetRequest?.getDynamicRules?.().catch(() => []) ?? [];
+      const sessionRules = await chrome.declarativeNetRequest?.getSessionRules?.().catch(() => []) ?? [];
+      const staticRulesAvailable = caps.supportsStaticRuleCountQuery
+        ? await chrome.declarativeNetRequest?.getAvailableStaticRuleCount?.().catch(() => null) ?? null
+        : null;
+
+      let unsafeDynamicRulesInstalled = 0;
+      let regexRulesInstalled = 0;
+      for (const r of dynamicRules) {
+        if (classifyRuleSafety(r) === 'unsafe') unsafeDynamicRulesInstalled += 1;
+        if (isRegexRule(r)) regexRulesInstalled += 1;
+      }
+
+      let unsafeSessionRulesInstalled = 0;
+      for (const r of sessionRules) {
+        if (classifyRuleSafety(r) === 'unsafe') unsafeSessionRulesInstalled += 1;
+        if (isRegexRule(r)) regexRulesInstalled += 1;
+      }
+
+      const staticRulesEnabled = countStaticRulesForRulesets(enabledRulesets);
+      const quotaPressure = computeQuotaPressure({
+        dynamicCount: dynamicRules.length,
+        dynamicMax: caps.maxDynamicRules,
+        unsafeCount: unsafeDynamicRulesInstalled,
+        unsafeMax: caps.maxUnsafeDynamicRules,
+        sessionCount: sessionRules.length,
+        sessionMax: caps.maxSessionRules,
+        regexCount: regexRulesInstalled,
+        regexMax: caps.maxRegexRules,
+        degraded: opState.lastInstallationStatus === 'degraded'
+      });
+
       return {
         version: chrome.runtime.getManifest().version,
         masterEnabled: settings.masterEnabled,
@@ -175,6 +212,32 @@ export function createSystemHandlers(
         hasLastGoodPack,
         enabledRulesets,
         dynamicRuleCount: Array.isArray(dynamicRules) ? dynamicRules.length : 0,
+        dnr: {
+          browserMajorVersion: caps.browserMajorVersion,
+          capabilityMode: caps.capabilityMode,
+          capabilitySource: caps.source,
+          uncertaintyReasons: caps.uncertaintyReasons,
+          dynamicRulesInstalled: dynamicRules.length,
+          dynamicRulesMax: caps.maxDynamicRules,
+          dynamicRulesBudget: caps.effectiveBudgets.totalDynamicBudget,
+          unsafeDynamicRulesInstalled,
+          unsafeDynamicRulesMax: caps.maxUnsafeDynamicRules,
+          sessionRulesInstalled: sessionRules.length,
+          sessionRulesMax: caps.maxSessionRules,
+          unsafeSessionRulesInstalled,
+          unsafeSessionRulesMax: caps.maxUnsafeSessionRules,
+          staticRulesEnabled,
+          staticRulesAvailable,
+          enabledRulesetsCount: enabledRulesets.length,
+          maxEnabledStaticRulesets: caps.maxEnabledStaticRulesets,
+          regexRulesInstalled,
+          regexRulesMax: caps.maxRegexRules,
+          quotaPressure,
+          lastInstallationStatus: opState.lastInstallationStatus,
+          lastFailureCategory: opState.lastFailureCategory,
+          recoveryState: opState.recoveryState,
+          degradedDetails: opState.degradedDetails
+        },
         updateState: {
           status: updateState.status,
           lastCheck: updateState.lastCheck,

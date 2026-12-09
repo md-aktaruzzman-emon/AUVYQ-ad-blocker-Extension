@@ -13,6 +13,7 @@
  * User custom rules are strictly protected and NEVER evicted or dropped to make room for remote rules.
  */
 import type { PackCategory, CompiledRule } from '../rule-compiler/compiler.js';
+import type { DnrCapabilities } from '../../platform-chrome/dnr-adapter/capabilities.js';
 
 export const GUARANTEED_STATIC_CAPACITY = 30000;
 export const SAFE_DYNAMIC_CAPACITY = 28000;
@@ -236,4 +237,285 @@ export async function getAvailableStaticRules(): Promise<number> {
     }
   }
   return GUARANTEED_STATIC_CAPACITY;
+}
+
+export type QuotaPressureState =
+  | 'normal'
+  | 'near_capacity'
+  | 'capacity_constrained'
+  | 'installation_rejected'
+  | 'degraded'
+  | 'recovery_pending'
+  | 'recovered';
+
+/**
+ * Thresholds justified by burst headroom:
+ * - 85% (near_capacity): preserves 15% headroom for user custom rules & session toggles.
+ * - 95% (capacity_constrained): immediate risk of hitting hard browser cap on next mutation.
+ */
+export const NEAR_CAPACITY_RATIO = 0.85;
+export const CAPACITY_CONSTRAINED_RATIO = 0.95;
+
+export interface DnrBatchBudget {
+  maxTotal: number;
+  maxUnsafe: number;
+  maxRegex: number;
+}
+
+export interface BatchValidationResult {
+  valid: boolean;
+  totalCount: number;
+  safeCount: number;
+  unsafeCount: number;
+  regexCount: number;
+  duplicateIds: number[];
+  collidingIds: number[];
+  invalidRuleIds: number[];
+  errors: string[];
+}
+
+const VALID_ACTION_TYPES = new Set<string>([
+  'block', 'allow', 'allowAllRequests', 'upgradeScheme', 'redirect', 'modifyHeaders'
+]);
+
+/**
+ * Validates a batch of DNR rules before sending to Chrome:
+ * checks rule shape, duplicate IDs, collisions with external IDs, and safe/unsafe/regex budgets.
+ */
+export function validateDnrRulesBatch(
+  rules: chrome.declarativeNetRequest.Rule[],
+  budget: DnrBatchBudget,
+  existingOutsideIds?: Set<number>
+): BatchValidationResult {
+  const seenIds = new Set<number>();
+  const duplicateIds: number[] = [];
+  const collidingIds: number[] = [];
+  const invalidRuleIds: number[] = [];
+  const errors: string[] = [];
+
+  let safeCount = 0;
+  let unsafeCount = 0;
+  let regexCount = 0;
+
+  for (const rule of rules) {
+    if (
+      !rule ||
+      typeof rule !== 'object' ||
+      typeof rule.id !== 'number' ||
+      !Number.isInteger(rule.id) ||
+      rule.id < 1 ||
+      typeof rule.priority !== 'number' ||
+      !Number.isInteger(rule.priority) ||
+      rule.priority < 1 ||
+      !rule.action ||
+      !VALID_ACTION_TYPES.has(rule.action.type) ||
+      !rule.condition ||
+      typeof rule.condition !== 'object'
+    ) {
+      invalidRuleIds.push(typeof rule?.id === 'number' ? rule.id : -1);
+      continue;
+    }
+
+    if (seenIds.has(rule.id)) {
+      duplicateIds.push(rule.id);
+    } else {
+      seenIds.add(rule.id);
+    }
+
+    if (existingOutsideIds?.has(rule.id)) {
+      collidingIds.push(rule.id);
+    }
+
+    if (classifyRuleSafety(rule) === 'unsafe') {
+      unsafeCount += 1;
+    } else {
+      safeCount += 1;
+    }
+
+    if (isRegexRule(rule)) {
+      regexCount += 1;
+    }
+  }
+
+  if (invalidRuleIds.length > 0) {
+    errors.push(`${invalidRuleIds.length} invalid rule shape(s)`);
+  }
+  if (duplicateIds.length > 0) {
+    errors.push(`${duplicateIds.length} duplicate rule ID(s)`);
+  }
+  if (collidingIds.length > 0) {
+    errors.push(`${collidingIds.length} rule ID collision(s) with existing rules`);
+  }
+  if (rules.length > budget.maxTotal) {
+    errors.push(`total rules (${rules.length}) exceed budget (${budget.maxTotal})`);
+  }
+  if (unsafeCount > budget.maxUnsafe) {
+    errors.push(`unsafe rules (${unsafeCount}) exceed budget (${budget.maxUnsafe})`);
+  }
+  if (regexCount > budget.maxRegex) {
+    errors.push(`regex rules (${regexCount}) exceed budget (${budget.maxRegex})`);
+  }
+
+  return {
+    valid: errors.length === 0,
+    totalCount: rules.length,
+    safeCount,
+    unsafeCount,
+    regexCount,
+    duplicateIds,
+    collidingIds,
+    invalidRuleIds,
+    errors
+  };
+}
+
+/** Validates session rules against runtime session/unsafe/regex budgets. */
+export function validateSessionRuleQuota(
+  rules: chrome.declarativeNetRequest.Rule[],
+  capabilities: DnrCapabilities
+): BatchValidationResult {
+  return validateDnrRulesBatch(rules, {
+    maxTotal: capabilities.effectiveBudgets.sessionBudget,
+    maxUnsafe: capabilities.effectiveBudgets.unsafeSessionBudget,
+    maxRegex: capabilities.effectiveBudgets.regexBudget
+  });
+}
+
+export interface DynamicAllocationResult {
+  keptPackCandidates: QuotaCandidate[];
+  demotedCss: string[];
+  requestedCount: number;
+  installedCount: number;
+  userRulesProtected: number;
+  safeCount: number;
+  unsafeCount: number;
+  regexCount: number;
+  rejectedCount: number;
+  rejectedKeys: string[];
+  rejectedReasons: Record<string, number>;
+  pressureState: QuotaPressureState;
+}
+
+/**
+ * Capability-aware dynamic rule allocator.
+ * Unconditionally protects user custom rules first, then allocates remaining
+ * total, unsafe, and regex budgets to scored pack candidates without silent truncation.
+ */
+export function allocateDynamicBudget(options: {
+  userRules: chrome.declarativeNetRequest.Rule[];
+  packCandidates: QuotaCandidate[];
+  capabilities: DnrCapabilities;
+}): DynamicAllocationResult {
+  const { userRules, packCandidates, capabilities } = options;
+  const budgets = capabilities.effectiveBudgets;
+
+  let userUnsafe = 0;
+  let userRegex = 0;
+  for (const r of userRules) {
+    if (classifyRuleSafety(r) === 'unsafe') userUnsafe += 1;
+    if (isRegexRule(r)) userRegex += 1;
+  }
+
+  const remainingTotal = Math.max(0, Math.min(
+    budgets.packDynamicBudget,
+    budgets.totalDynamicBudget - userRules.length
+  ));
+  const remainingUnsafe = Math.max(0, budgets.unsafeDynamicBudget - userUnsafe);
+  const remainingRegex = Math.max(0, budgets.regexBudget - userRegex);
+
+  const primary = applyQuota(packCandidates, remainingTotal);
+  const keptPackCandidates: QuotaCandidate[] = [];
+  const rejectedKeys: string[] = [];
+  const rejectedReasons: Record<string, number> = {};
+
+  const recordReject = (key: string, reason: string) => {
+    rejectedKeys.push(key);
+    rejectedReasons[reason] = (rejectedReasons[reason] ?? 0) + 1;
+  };
+
+  if (primary.dropped > 0 || primary.demotedCss.length > 0) {
+    const keptSet = new Set(primary.kept.map((k) => k.key));
+    for (const c of packCandidates) {
+      if (!keptSet.has(c.key)) {
+        recordReject(c.key, c.cosmeticFallback ? 'demoted_to_cosmetic' : 'dynamic_quota_exceeded');
+      }
+    }
+  }
+
+  let packUnsafe = 0;
+  let packRegex = 0;
+  let packSafe = 0;
+
+  for (const item of primary.kept) {
+    const unsafe = classifyRuleSafety(item.rule) === 'unsafe';
+    const regex = isRegexRule(item.rule);
+    if (regex && packRegex >= remainingRegex) {
+      recordReject(item.key, 'regex_quota_exceeded');
+      continue;
+    }
+    if (unsafe && packUnsafe >= remainingUnsafe) {
+      recordReject(item.key, 'unsafe_quota_exceeded');
+      continue;
+    }
+    if (regex) packRegex += 1;
+    if (unsafe) packUnsafe += 1;
+    else packSafe += 1;
+    keptPackCandidates.push(item);
+  }
+
+  const totalInstalled = userRules.length + keptPackCandidates.length;
+  const totalUnsafe = userUnsafe + packUnsafe;
+  const totalRegex = userRegex + packRegex;
+  const rejectedCount = packCandidates.length - keptPackCandidates.length;
+
+  const pressureState = computeQuotaPressure({
+    dynamicCount: totalInstalled,
+    dynamicMax: capabilities.maxDynamicRules,
+    unsafeCount: totalUnsafe,
+    unsafeMax: capabilities.maxUnsafeDynamicRules,
+    sessionCount: 0,
+    sessionMax: capabilities.maxSessionRules,
+    regexCount: totalRegex,
+    regexMax: capabilities.maxRegexRules,
+    degraded: rejectedCount > 0
+  });
+
+  return {
+    keptPackCandidates,
+    demotedCss: primary.demotedCss,
+    requestedCount: packCandidates.length,
+    installedCount: keptPackCandidates.length,
+    userRulesProtected: userRules.length,
+    safeCount: (userRules.length - userUnsafe) + packSafe,
+    unsafeCount: totalUnsafe,
+    regexCount: totalRegex,
+    rejectedCount,
+    rejectedKeys: rejectedKeys.slice(0, 100),
+    rejectedReasons,
+    pressureState
+  };
+}
+
+export function computeQuotaPressure(metrics: {
+  dynamicCount: number;
+  dynamicMax: number;
+  unsafeCount: number;
+  unsafeMax: number;
+  sessionCount: number;
+  sessionMax: number;
+  regexCount: number;
+  regexMax: number;
+  degraded: boolean;
+}): QuotaPressureState {
+  if (metrics.degraded) return 'degraded';
+  const ratios = [
+    metrics.dynamicMax > 0 ? metrics.dynamicCount / metrics.dynamicMax : 0,
+    metrics.unsafeMax > 0 ? metrics.unsafeCount / metrics.unsafeMax : 0,
+    metrics.sessionMax > 0 ? metrics.sessionCount / metrics.sessionMax : 0,
+    metrics.regexMax > 0 ? metrics.regexCount / metrics.regexMax : 0
+  ];
+  const peak = Math.max(...ratios);
+  if (peak >= CAPACITY_CONSTRAINED_RATIO) return 'capacity_constrained';
+  if (peak >= NEAR_CAPACITY_RATIO) return 'near_capacity';
+  return 'normal';
 }

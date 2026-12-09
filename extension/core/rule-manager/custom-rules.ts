@@ -9,6 +9,10 @@ import { LIMITS } from '../validation/schemas.js';
 import { STORAGE_KEYS } from '../storage/schema.js';
 import { normalizeHostname } from '../domain/normalize.js';
 import { compileUserRule, USER_RULE_ID_MIN, USER_RULE_ID_MAX } from './rule-manager.js';
+import { dnrMutex } from '../../platform-chrome/dnr-adapter/adapter.js';
+import { getDnrCapabilities } from '../../platform-chrome/dnr-adapter/capabilities.js';
+import { classifyDnrError, recordDnrFailure } from '../../platform-chrome/dnr-adapter/errors.js';
+import { validateDnrRulesBatch, classifyRuleSafety, isRegexRule } from '../quota-manager/quota.js';
 
 export type CustomRuleType = 'cosmetic' | 'network';
 
@@ -321,19 +325,68 @@ export async function saveStoredCustomRules(rules: CustomRule[]): Promise<void> 
 
 /**
  * Synchronizes custom network rules to DeclarativeNetRequest dynamic rules.
+ * Serialized under dnrMutex with preflight quota, regex, and collision checks.
  */
 export async function syncCustomNetworkRules(rules: CustomRule[]): Promise<void> {
   if (typeof chrome === 'undefined' || !chrome.declarativeNetRequest?.updateDynamicRules) return;
-  const targetRules = compileCustomNetworkRules(rules);
-  const currentRules = await chrome.declarativeNetRequest.getDynamicRules().catch(() => []);
-  const removeRuleIds = currentRules
-    .filter((r) => r.id >= USER_RULE_ID_MIN && r.id <= USER_RULE_ID_MAX)
-    .map((r) => r.id);
+  await dnrMutex.run(async () => {
+    const targetRules = compileCustomNetworkRules(rules);
+    const currentRules = await chrome.declarativeNetRequest.getDynamicRules?.().catch(() => []) ?? [];
+    const removeRuleIds: number[] = [];
+    const outsideRules: chrome.declarativeNetRequest.Rule[] = [];
 
-  await chrome.declarativeNetRequest.updateDynamicRules({
-    removeRuleIds,
-    addRules: targetRules
-  }).catch(() => undefined);
+    for (const r of currentRules) {
+      if (r.id >= USER_RULE_ID_MIN && r.id <= USER_RULE_ID_MAX) {
+        removeRuleIds.push(r.id);
+      } else {
+        outsideRules.push(r);
+      }
+    }
+
+    if (targetRules.length > 0 && chrome.declarativeNetRequest.isRegexSupported) {
+      for (const rule of targetRules) {
+        if (typeof rule.condition?.regexFilter === 'string') {
+          const check = await chrome.declarativeNetRequest.isRegexSupported({
+            regex: rule.condition.regexFilter,
+            isCaseSensitive: rule.condition.isUrlFilterCaseSensitive ?? true
+          }).catch(() => ({ isSupported: true }));
+          if (!check.isSupported) {
+            recordDnrFailure('regex_unsupported', `Custom rule ${rule.id} has unsupported regex`);
+            return;
+          }
+        }
+      }
+    }
+
+    const caps = getDnrCapabilities();
+    let outsideUnsafe = 0;
+    let outsideRegex = 0;
+    for (const r of outsideRules) {
+      if (classifyRuleSafety(r) === 'unsafe') outsideUnsafe += 1;
+      if (isRegexRule(r)) outsideRegex += 1;
+    }
+
+    const batchCheck = validateDnrRulesBatch(targetRules, {
+      maxTotal: Math.max(0, caps.maxDynamicRules - outsideRules.length),
+      maxUnsafe: Math.max(0, caps.maxUnsafeDynamicRules - outsideUnsafe),
+      maxRegex: Math.max(0, caps.maxRegexRules - outsideRegex)
+    }, new Set(outsideRules.map((r) => r.id)));
+
+    if (!batchCheck.valid) {
+      recordDnrFailure('quota_exceeded', batchCheck.errors.join('; '));
+      return;
+    }
+
+    try {
+      await chrome.declarativeNetRequest.updateDynamicRules({
+        removeRuleIds,
+        addRules: targetRules
+      });
+    } catch (error) {
+      const classified = classifyDnrError(error);
+      recordDnrFailure(classified.category, classified.redactedMessage);
+    }
+  });
 }
 
 /**
@@ -344,13 +397,15 @@ export async function clearAllCustomNetworkRulesStrict(): Promise<number> {
   if (typeof chrome === 'undefined' || !chrome.declarativeNetRequest?.getDynamicRules || !chrome.declarativeNetRequest?.updateDynamicRules) {
     return 0;
   }
-  const currentRules = await chrome.declarativeNetRequest.getDynamicRules();
-  const removeRuleIds = currentRules
-    .filter((r) => r.id >= USER_RULE_ID_MIN && r.id <= USER_RULE_ID_MAX)
-    .map((r) => r.id);
-  if (removeRuleIds.length > 0) {
-    await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds });
-  }
-  return removeRuleIds.length;
+  return dnrMutex.run(async () => {
+    const currentRules = await chrome.declarativeNetRequest.getDynamicRules();
+    const removeRuleIds = currentRules
+      .filter((r) => r.id >= USER_RULE_ID_MIN && r.id <= USER_RULE_ID_MAX)
+      .map((r) => r.id);
+    if (removeRuleIds.length > 0) {
+      await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds });
+    }
+    return removeRuleIds.length;
+  });
 }
 

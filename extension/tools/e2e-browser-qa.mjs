@@ -255,20 +255,23 @@ async function verifyReportAndThreatInterstitial(context, extUrl, dash, port, at
   const threatTab = await context.newPage();
   attachErrorCollectors(threatTab, 'threat-warning');
   const returnUrl = `http://127.0.0.1:${port}/?safe=1`;
-  await threatTab.goto(returnUrl);
-  const targetTabId = await dash.evaluate(async (expectedUrl) => {
+  // Use a non-HTTP(S) URL while seeding session threat state so async assessNavigation
+  // on http://127.0.0.1 cannot race and clear tabThreats:${tabId} before warning.html loads.
+  const seedUrl = 'about:blank?auvyq-threat-seed=1';
+  await threatTab.goto(seedUrl);
+  const targetTabId = await dash.evaluate(async ({ expectedSeedUrl, targetReturnUrl }) => {
     const tabs = await chrome.tabs.query({});
-    const match = tabs.find((t) => t.url === expectedUrl);
+    const match = tabs.find((t) => t.url === expectedSeedUrl);
     if (!match?.id) throw new Error('threat test tab not found');
     const state = {
       host: '127.0.0.1',
-      url: expectedUrl,
+      url: targetReturnUrl,
       risk: { score: 80, severity: 'high', reasons: ['Brand lookalike test signal'], confidence: 0.9 },
       stage: 'warned'
     };
     await chrome.storage.session.set({ [`tabThreats:${match.id}`]: JSON.stringify(state) });
     return match.id;
-  }, returnUrl);
+  }, { expectedSeedUrl: seedUrl, targetReturnUrl: returnUrl });
 
   await threatTab.goto(extUrl(`ui/threat-warning/warning.html?tabId=${targetTabId}&intent=continue`));
   await threatTab.waitForFunction(() => document.getElementById('tw-host')?.textContent?.trim() === '127.0.0.1');
