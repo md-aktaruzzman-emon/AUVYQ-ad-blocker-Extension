@@ -14,11 +14,1084 @@
       ]
     }
   ],
+  "accuweather.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "acmemarkets.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "aiskillsnavigator.microsoft.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "aliexpress.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "OfflineAudioContext",
+        "undefined"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.bluetooth",
+        "undefined"
+      ]
+    }
+  ],
+  "aliexpress.ru": [
+    {
+      "name": "set-constant",
+      "args": [
+        "OfflineAudioContext",
+        "undefined"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.bluetooth",
+        "undefined"
+      ]
+    }
+  ],
+  "aliexpress.us": [
+    {
+      "name": "set-constant",
+      "args": [
+        "OfflineAudioContext",
+        "undefined"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.bluetooth",
+        "undefined"
+      ]
+    }
+  ],
+  "boston.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "capezio.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "cbssports.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "admiral",
+        "noopFunc"
+      ]
+    }
+  ],
+  "chime.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "costco.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "crunchyroll.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "deezer.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "delta.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "dnb.co.uk": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "dnb.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "dollargeneral.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "ekitan.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "executeImpressionTicketTracking",
+        "noopFunc"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "initHomesTracking",
+        "noopFunc"
+      ]
+    }
+  ],
+  "engadget.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "espn.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "eventbrite.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "filson.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "flyfrontier.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "formula1.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "foxnews.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "admrlWpJsonP",
+        "emptyObj"
+      ]
+    }
+  ],
+  "gbatemp.net": [
+    {
+      "name": "set-constant",
+      "args": [
+        "admiral",
+        "noopFunc"
+      ]
+    }
+  ],
+  "geizhals.de": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "gladiatorgarageworks.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "harborfreight.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "hopwtr.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "jdsports.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "kkrt.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "lenscrafters.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "livewithkellyandmark.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "madewell.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "mail.yahoo.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "mazdausa.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "michaels.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "milesplit.live": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "monsterenergy.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "ncbi.nlm.nih.gov": [
+    {
+      "name": "set-constant",
+      "args": [
+        "ncbi.sg",
+        "{}"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "ncbi.sg.ping",
+        "noopFunc"
+      ]
+    }
+  ],
+  "news.com.au": [
+    {
+      "name": "set-constant",
+      "args": [
+        "admiral",
+        "noopFunc"
+      ]
+    }
+  ],
+  "newyorker.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "nicovideo.jp": [
+    {
+      "name": "no-fetch-if",
+      "args": [
+        "stella"
+      ]
+    },
+    {
+      "name": "no-xhr-if",
+      "args": [
+        "stella"
+      ]
+    }
+  ],
+  "norton.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "pandora.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "payment.nba.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "pcworld.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "admiral",
+        "noopFunc"
+      ]
+    }
+  ],
+  "porsche.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "qobuz.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "rivals.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "soundcloud.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "spotify.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "subway.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "techcrunch.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "ticketmaster.*": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "tidal.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "tirerack.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "twitter.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "uber.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "ubereats.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "usaa.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "usatoday.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "admiral",
+        "noopFunc"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "gnt.x.adm",
+        ""
+      ]
+    }
+  ],
+  "vimeo.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "visible.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "weather.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "wunderground.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
+  "www.yahoo.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    }
+  ],
   "www.youtube.com": [
     {
       "name": "json-prune-lite",
       "args": [
         "adPlacements playerAds"
+      ]
+    }
+  ],
+  "x.com": [
+    {
+      "name": "set-constant",
+      "args": [
+        "Navigator.prototype.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "set-constant",
+      "args": [
+        "navigator.globalPrivacyControl",
+        "false"
+      ]
+    },
+    {
+      "name": "no-xhr-if",
+      "args": [
+        "/i/api/1.1/flow/viewer.json"
       ]
     }
   ],

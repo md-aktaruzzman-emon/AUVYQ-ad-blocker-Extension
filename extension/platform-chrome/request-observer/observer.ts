@@ -7,13 +7,8 @@
  * enforces all blocking rules with zero host inspection overhead.
  */
 import mainRulesJson from '../../rules/main.json';
-import easylistJson from '../../rules/easylist.json';
-import easyprivacyJson from '../../rules/easyprivacy.json';
-import annoyancesJson from '../../rules/annoyances.json';
-import adsTrackersJson from '../../rules/ads-trackers.json';
 import type { StatEvent, StatsService } from '../../core/stats/snapshot.js';
 import { normalizeHostname } from '../../core/domain/normalize.js';
-import { isTrackerDomain } from '../cookie-guard/guard.js';
 import { classifyTrackerRequest } from '../../core/tracker-registry/classifier.js';
 import { createLogger } from '../../core/logging/logger.js';
 import { getTabThreat } from '../threat-manager/manager.js';
@@ -21,31 +16,23 @@ import { getTabThreat } from '../threat-manager/manager.js';
 const log = createLogger('observer');
 
 type DnrRule = chrome.declarativeNetRequest.Rule;
-const STATIC_RULESETS: ReadonlyArray<{ rulesetId: string; defaultCategory?: StatEvent['category']; rules: readonly DnrRule[] }> = [
-  { rulesetId: 'main', rules: mainRulesJson as DnrRule[] },
-  { rulesetId: 'ads', defaultCategory: 'ads', rules: easylistJson as DnrRule[] },
-  { rulesetId: 'trackers', defaultCategory: 'trackers', rules: easyprivacyJson as DnrRule[] },
-  { rulesetId: 'annoyances', defaultCategory: 'ads', rules: annoyancesJson as DnrRule[] },
-  { rulesetId: 'ads-trackers', rules: adsTrackersJson as DnrRule[] }
-];
-
-/** `${rulesetId}:${ruleId}` -> stats category for bundled static rules. */
-const bundledCategoryByRuleKey = new Map<string, StatEvent['category']>();
-
-for (const { rulesetId, defaultCategory, rules } of STATIC_RULESETS) {
-  for (const rule of rules) {
-    const key = `${rulesetId}:${rule.id}`;
-    const domains = rule.condition.requestDomains ?? [];
-    const isTransform = rule.action.redirect?.transform?.queryTransform !== undefined;
-    if (isTransform) {
-      bundledCategoryByRuleKey.set(key, 'params');
-      continue;
-    }
-    const category: StatEvent['category'] = defaultCategory
-      ?? (domains.some((d) => isTrackerDomain(d)) ? 'trackers' : 'ads');
-    bundledCategoryByRuleKey.set(key, category);
-  }
+const mainCategoryByRuleId = new Map<number, StatEvent['category']>();
+for (const rule of mainRulesJson as DnrRule[]) {
+  const isTransform = rule.action.redirect?.transform?.queryTransform !== undefined;
+  mainCategoryByRuleId.set(rule.id, isTransform ? 'params' : 'ads');
 }
+
+const RULESET_DEFAULT_CATEGORY: Record<string, StatEvent['category']> = {
+  ads: 'ads',
+  'ads-2': 'ads',
+  annoyances: 'ads',
+  trackers: 'trackers',
+  'trackers-2': 'trackers',
+  'trackers-3': 'trackers',
+  'ads-trackers': 'trackers',
+  telemetry: 'trackers',
+  'telemetry-2': 'trackers'
+};
 
 /** Dynamic pack rule categories, registered by the service worker at activation time. */
 const packCategoryById = new Map<number, StatEvent['category']>();
@@ -111,9 +98,11 @@ export function createRequestObserver(stats: StatsService) {
 
       const category = rulesetId === '_dynamic'
         ? packCategoryById.get(ruleId)
-        : (typeof rulesetId === 'string'
-            ? bundledCategoryByRuleKey.get(`${rulesetId}:${ruleId}`)
-            : undefined);
+        : (rulesetId === 'main'
+            ? mainCategoryByRuleId.get(ruleId)
+            : (typeof rulesetId === 'string'
+                ? RULESET_DEFAULT_CATEGORY[rulesetId]
+                : undefined));
       if (category === undefined) return;
 
       const host = safeHost(requestUrl);

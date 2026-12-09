@@ -81,6 +81,15 @@ export function rulesEqual(a: DnrRule, b: DnrRule): boolean {
 }
 
 async function applyChunked(addRules: DnrRule[], removeRuleIds: number[]): Promise<void> {
+  // Prefer a single atomic Chrome DNR transaction whenever within CHUNK_SIZE bounds.
+  if (removeRuleIds.length === 0 && addRules.length === 0) return;
+  if (removeRuleIds.length <= CHUNK_SIZE && addRules.length <= CHUNK_SIZE) {
+    await chrome.declarativeNetRequest.updateDynamicRules({
+      ...(removeRuleIds.length > 0 ? { removeRuleIds } : {}),
+      ...(addRules.length > 0 ? { addRules } : {})
+    });
+    return;
+  }
   // Obsolete and changed rules are removed first to prevent duplicate rule ID errors
   for (let i = 0; i < removeRuleIds.length; i += CHUNK_SIZE) {
     await chrome.declarativeNetRequest.updateDynamicRules({
@@ -159,10 +168,7 @@ export async function applyPackDiff(
         } catch {
           currentPackIds.push(...nextMap.keys());
         }
-        await chrome.declarativeNetRequest.updateDynamicRules({
-          removeRuleIds: currentPackIds,
-          addRules: existingPackRules
-        });
+        await applyChunked(existingPackRules, currentPackIds);
         return { added: 0, removed: 0, rolledBack: true, error: String(error) };
       } catch (rollbackError) {
         return { added: 0, removed: 0, rolledBack: true, error: `rollback failed: ${String(rollbackError)}` };

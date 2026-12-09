@@ -67,9 +67,24 @@
         "path": "rules/easylist.json"
       },
       {
+        "id": "ads-2",
+        "enabled": true,
+        "path": "rules/easylist-extra.json"
+      },
+      {
         "id": "trackers",
         "enabled": true,
         "path": "rules/easyprivacy.json"
+      },
+      {
+        "id": "trackers-2",
+        "enabled": true,
+        "path": "rules/easyprivacy-extra.json"
+      },
+      {
+        "id": "trackers-3",
+        "enabled": true,
+        "path": "rules/easyprivacy-extra2.json"
       },
       {
         "id": "annoyances",
@@ -80,6 +95,16 @@
         "id": "ads-trackers",
         "enabled": true,
         "path": "rules/ads-trackers.json"
+      },
+      {
+        "id": "telemetry",
+        "enabled": true,
+        "path": "rules/telemetry.json"
+      },
+      {
+        "id": "telemetry-2",
+        "enabled": true,
+        "path": "rules/telemetry-2.json"
       }
     ]
   },

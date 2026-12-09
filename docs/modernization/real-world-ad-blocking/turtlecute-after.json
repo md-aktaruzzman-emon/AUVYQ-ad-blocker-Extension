@@ -1,0 +1,663 @@
+{
+  "capturedAt": "2026-12-09T07:38:28.651Z",
+  "extensionState": {
+    "extensionVersion": "0.4.0",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "enabledRulesets": [
+      "main",
+      "ads",
+      "ads-2",
+      "trackers",
+      "trackers-2",
+      "trackers-3",
+      "ads-trackers",
+      "telemetry",
+      "telemetry-2"
+    ],
+    "dynamicRulesCount": 24,
+    "sessionRulesCount": 0,
+    "masterEnabled": true,
+    "modules": {
+      "ads": true,
+      "annoyances": false,
+      "cookies": true,
+      "fingerprintShields": false,
+      "heuristics": true,
+      "trackers": true
+    },
+    "hasHostAccess": true
+  },
+  "scorePct": 99.23,
+  "results": {
+    "summaryText": "Total: 130 129 blocked 1 not blocked",
+    "total": 130,
+    "blocked": 129,
+    "notBlocked": 1,
+    "cosmetic": {
+      "staticBlocked": true,
+      "dynamicBlocked": true
+    },
+    "adScripts": {
+      "adsJsBlocked": true,
+      "pageadJsBlocked": true
+    },
+    "categories": {
+      "Ads": {
+        "blocked": 19,
+        "total": 19,
+        "groups": {
+          "Amazon": [
+            {
+              "host": "adtago.s3.amazonaws.com",
+              "blocked": true
+            },
+            {
+              "host": "analyticsengine.s3.amazonaws.com",
+              "blocked": true
+            },
+            {
+              "host": "analytics.s3.amazonaws.com",
+              "blocked": true
+            },
+            {
+              "host": "advice-ads.s3.amazonaws.com",
+              "blocked": true
+            }
+          ],
+          "Doubleclick.net": [
+            {
+              "host": "stats.g.doubleclick.net",
+              "blocked": true
+            },
+            {
+              "host": "ad.doubleclick.net",
+              "blocked": true
+            },
+            {
+              "host": "static.doubleclick.net",
+              "blocked": true
+            },
+            {
+              "host": "m.doubleclick.net",
+              "blocked": true
+            },
+            {
+              "host": "mediavisor.doubleclick.net",
+              "blocked": true
+            }
+          ],
+          "Media.net": [
+            {
+              "host": "static.media.net",
+              "blocked": true
+            },
+            {
+              "host": "media.net",
+              "blocked": true
+            }
+          ],
+          "Google Ads": [
+            {
+              "host": "pagead2.googlesyndication.com",
+              "blocked": true
+            },
+            {
+              "host": "adservice.google.com",
+              "blocked": true
+            },
+            {
+              "host": "pagead2.googleadservices.com",
+              "blocked": true
+            },
+            {
+              "host": "afs.googlesyndication.com",
+              "blocked": true
+            }
+          ],
+          "Adcolony": [
+            {
+              "host": "ads30.adcolony.com",
+              "blocked": true
+            },
+            {
+              "host": "adc3-launch.adcolony.com",
+              "blocked": true
+            },
+            {
+              "host": "events3alt.adcolony.com",
+              "blocked": true
+            },
+            {
+              "host": "wd.adcolony.com",
+              "blocked": true
+            }
+          ]
+        }
+      },
+      "Analytics": {
+        "blocked": 29,
+        "total": 29,
+        "groups": {
+          "Google Analytics": [
+            {
+              "host": "analytics.google.com",
+              "blocked": true
+            },
+            {
+              "host": "click.googleanalytics.com",
+              "blocked": true
+            },
+            {
+              "host": "google-analytics.com",
+              "blocked": true
+            },
+            {
+              "host": "ssl.google-analytics.com",
+              "blocked": true
+            }
+          ],
+          "MouseFlow": [
+            {
+              "host": "mouseflow.com",
+              "blocked": true
+            },
+            {
+              "host": "cdn.mouseflow.com",
+              "blocked": true
+            },
+            {
+              "host": "o2.mouseflow.com",
+              "blocked": true
+            },
+            {
+              "host": "gtm.mouseflow.com",
+              "blocked": true
+            },
+            {
+              "host": "api.mouseflow.com",
+              "blocked": true
+            },
+            {
+              "host": "tools.mouseflow.com",
+              "blocked": true
+            },
+            {
+              "host": "cdn-test.mouseflow.com",
+              "blocked": true
+            }
+          ],
+          "Luckyorange": [
+            {
+              "host": "luckyorange.com",
+              "blocked": true
+            },
+            {
+              "host": "api.luckyorange.com",
+              "blocked": true
+            },
+            {
+              "host": "realtime.luckyorange.com",
+              "blocked": true
+            },
+            {
+              "host": "cdn.luckyorange.com",
+              "blocked": true
+            },
+            {
+              "host": "w1.luckyorange.com",
+              "blocked": true
+            },
+            {
+              "host": "upload.luckyorange.net",
+              "blocked": true
+            },
+            {
+              "host": "cs.luckyorange.net",
+              "blocked": true
+            },
+            {
+              "host": "settings.luckyorange.net",
+              "blocked": true
+            }
+          ],
+          "Hotjar": [
+            {
+              "host": "adm.hotjar.com",
+              "blocked": true
+            },
+            {
+              "host": "identify.hotjar.com",
+              "blocked": true
+            },
+            {
+              "host": "insights.hotjar.com",
+              "blocked": true
+            },
+            {
+              "host": "script.hotjar.com",
+              "blocked": true
+            },
+            {
+              "host": "surveys.hotjar.com",
+              "blocked": true
+            },
+            {
+              "host": "careers.hotjar.com",
+              "blocked": true
+            }
+          ],
+          "FreshWorks": [
+            {
+              "host": "freshmarketer.com",
+              "blocked": true
+            },
+            {
+              "host": "claritybt.freshmarketer.com",
+              "blocked": true
+            },
+            {
+              "host": "fwtracks.freshmarketer.com",
+              "blocked": true
+            }
+          ],
+          "Stats WP Plugin": [
+            {
+              "host": "stats.wp.com",
+              "blocked": true
+            }
+          ]
+        }
+      },
+      "Error Trackers": {
+        "blocked": 6,
+        "total": 6,
+        "groups": {
+          "Bugsnag": [
+            {
+              "host": "notify.bugsnag.com",
+              "blocked": true
+            },
+            {
+              "host": "sessions.bugsnag.com",
+              "blocked": true
+            },
+            {
+              "host": "api.bugsnag.com",
+              "blocked": true
+            },
+            {
+              "host": "app.bugsnag.com",
+              "blocked": true
+            }
+          ],
+          "Sentry": [
+            {
+              "host": "browser.sentry-cdn.com",
+              "blocked": true
+            },
+            {
+              "host": "app.getsentry.com",
+              "blocked": true
+            }
+          ]
+        }
+      },
+      "Social Trackers": {
+        "blocked": 19,
+        "total": 19,
+        "groups": {
+          "Facebook": [
+            {
+              "host": "pixel.facebook.com",
+              "blocked": true
+            },
+            {
+              "host": "an.facebook.com",
+              "blocked": true
+            }
+          ],
+          "LinkedIn": [
+            {
+              "host": "ads.linkedin.com",
+              "blocked": true
+            },
+            {
+              "host": "analytics.pointdrive.linkedin.com",
+              "blocked": true
+            }
+          ],
+          "Reddit": [
+            {
+              "host": "events.reddit.com",
+              "blocked": true
+            },
+            {
+              "host": "events.redditmedia.com",
+              "blocked": true
+            }
+          ],
+          "TikTok": [
+            {
+              "host": "ads-api.tiktok.com",
+              "blocked": true
+            },
+            {
+              "host": "analytics.tiktok.com",
+              "blocked": true
+            },
+            {
+              "host": "ads-sg.tiktok.com",
+              "blocked": true
+            },
+            {
+              "host": "analytics-sg.tiktok.com",
+              "blocked": true
+            },
+            {
+              "host": "business-api.tiktok.com",
+              "blocked": true
+            },
+            {
+              "host": "ads.tiktok.com",
+              "blocked": true
+            },
+            {
+              "host": "log.byteoversea.com",
+              "blocked": true
+            }
+          ],
+          "Twitter": [
+            {
+              "host": "static.ads-twitter.com",
+              "blocked": true
+            },
+            {
+              "host": "ads-api.twitter.com",
+              "blocked": true
+            }
+          ],
+          "Pinterest": [
+            {
+              "host": "ads.pinterest.com",
+              "blocked": true
+            },
+            {
+              "host": "log.pinterest.com",
+              "blocked": true
+            },
+            {
+              "host": "trk.pinterest.com",
+              "blocked": true
+            }
+          ],
+          "YouTube": [
+            {
+              "host": "ads.youtube.com",
+              "blocked": true
+            }
+          ]
+        }
+      },
+      "Mix": {
+        "blocked": 18,
+        "total": 19,
+        "groups": {
+          "Yahoo": [
+            {
+              "host": "ads.yahoo.com",
+              "blocked": true
+            },
+            {
+              "host": "analytics.yahoo.com",
+              "blocked": true
+            },
+            {
+              "host": "geo.yahoo.com",
+              "blocked": true
+            },
+            {
+              "host": "udcm.yahoo.com",
+              "blocked": true
+            },
+            {
+              "host": "analytics.query.yahoo.com",
+              "blocked": true
+            },
+            {
+              "host": "partnerads.ysm.yahoo.com",
+              "blocked": true
+            },
+            {
+              "host": "log.fc.yahoo.com",
+              "blocked": true
+            },
+            {
+              "host": "gemini.yahoo.com",
+              "blocked": true
+            },
+            {
+              "host": "adtech.yahooinc.com",
+              "blocked": true
+            }
+          ],
+          "Unity": [
+            {
+              "host": "auction.unityads.unity3d.com",
+              "blocked": true
+            },
+            {
+              "host": "webview.unityads.unity3d.com",
+              "blocked": true
+            },
+            {
+              "host": "config.unityads.unity3d.com",
+              "blocked": true
+            },
+            {
+              "host": "adserver.unityads.unity3d.com",
+              "blocked": true
+            }
+          ],
+          "Yandex": [
+            {
+              "host": "extmaps-api.yandex.net",
+              "blocked": true
+            },
+            {
+              "host": "appmetrica.yandex.ru",
+              "blocked": true
+            },
+            {
+              "host": "adfstat.yandex.ru",
+              "blocked": true
+            },
+            {
+              "host": "metrika.yandex.ru",
+              "blocked": false
+            },
+            {
+              "host": "offerwall.yandex.net",
+              "blocked": true
+            },
+            {
+              "host": "adfox.yandex.ru",
+              "blocked": true
+            }
+          ]
+        }
+      },
+      "OEMs": {
+        "blocked": 34,
+        "total": 34,
+        "groups": {
+          "Realme": [
+            {
+              "host": "iot-eu-logser.realme.com",
+              "blocked": true
+            },
+            {
+              "host": "iot-logser.realme.com",
+              "blocked": true
+            },
+            {
+              "host": "bdapi-ads.realmemobile.com",
+              "blocked": true
+            },
+            {
+              "host": "bdapi-in-ads.realmemobile.com",
+              "blocked": true
+            }
+          ],
+          "Oppo": [
+            {
+              "host": "adsfs.oppomobile.com",
+              "blocked": true
+            },
+            {
+              "host": "adx.ads.oppomobile.com",
+              "blocked": true
+            },
+            {
+              "host": "ck.ads.oppomobile.com",
+              "blocked": true
+            },
+            {
+              "host": "data.ads.oppomobile.com",
+              "blocked": true
+            }
+          ],
+          "OnePlus": [
+            {
+              "host": "click.oneplus.cn",
+              "blocked": true
+            }
+          ],
+          "Apple": [
+            {
+              "host": "iadsdk.apple.com",
+              "blocked": true
+            },
+            {
+              "host": "metrics.icloud.com",
+              "blocked": true
+            },
+            {
+              "host": "metrics.mzstatic.com",
+              "blocked": true
+            },
+            {
+              "host": "api-adservices.apple.com",
+              "blocked": true
+            },
+            {
+              "host": "books-analytics-events.apple.com",
+              "blocked": true
+            },
+            {
+              "host": "weather-analytics-events.apple.com",
+              "blocked": true
+            },
+            {
+              "host": "notes-analytics-events.apple.com",
+              "blocked": true
+            }
+          ],
+          "Xiaomi": [
+            {
+              "host": "api.ad.xiaomi.com",
+              "blocked": true
+            },
+            {
+              "host": "data.mistat.xiaomi.com",
+              "blocked": true
+            },
+            {
+              "host": "data.mistat.india.xiaomi.com",
+              "blocked": true
+            },
+            {
+              "host": "data.mistat.rus.xiaomi.com",
+              "blocked": true
+            },
+            {
+              "host": "sdkconfig.ad.xiaomi.com",
+              "blocked": true
+            },
+            {
+              "host": "sdkconfig.ad.intl.xiaomi.com",
+              "blocked": true
+            },
+            {
+              "host": "tracking.rus.miui.com",
+              "blocked": true
+            }
+          ],
+          "Huawei": [
+            {
+              "host": "metrics.data.hicloud.com",
+              "blocked": true
+            },
+            {
+              "host": "metrics2.data.hicloud.com",
+              "blocked": true
+            },
+            {
+              "host": "grs.hicloud.com",
+              "blocked": true
+            },
+            {
+              "host": "logservice.hicloud.com",
+              "blocked": true
+            },
+            {
+              "host": "logservice1.hicloud.com",
+              "blocked": true
+            },
+            {
+              "host": "logbak.hicloud.com",
+              "blocked": true
+            }
+          ],
+          "Samsung": [
+            {
+              "host": "samsungads.com",
+              "blocked": true
+            },
+            {
+              "host": "smetrics.samsung.com",
+              "blocked": true
+            },
+            {
+              "host": "nmetrics.samsung.com",
+              "blocked": true
+            },
+            {
+              "host": "samsung-com.112.2o7.net",
+              "blocked": true
+            },
+            {
+              "host": "analytics-api.samsunghealthcn.com",
+              "blocked": true
+            }
+          ]
+        }
+      }
+    },
+    "unblockedHosts": [
+      {
+        "category": "Mix",
+        "group": "Yandex",
+        "host": "metrika.yandex.ru"
+      }
+    ]
+  },
+  "networkTelemetry": {
+    "blockedByClientRequests": 127,
+    "nonClientNetworkFailures": [],
+    "totalSucceededResponses": 9
+  },
+  "unexpectedConsoleErrors": [
+    "Failed to load resource: the server responded with a status of 405 ()"
+  ],
+  "pageErrors": []
+}

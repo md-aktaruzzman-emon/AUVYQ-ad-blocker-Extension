@@ -1,0 +1,31 @@
+! Title: AUVYQ Curated Privacy & Query Stripping Rules
+! Preserves endpoint rules, /tr? rule, and $removeparam campaign parameter stripping alongside upstream EasyPrivacy.
+
+/collect?$third-party,xmlhttprequest,ping
+/beacon?$third-party,xmlhttprequest,ping
+/analytics.js$third-party,script
+/tracking.js$third-party,script
+/clicktrack$third-party,script,image,xmlhttprequest,ping
+/impression?$third-party,image,xmlhttprequest,ping
+/track?$third-party,image,xmlhttprequest,ping
+/fingerprint$third-party,script,xmlhttprequest
+/event/track$third-party,xmlhttprequest,ping
+/log/event$third-party,xmlhttprequest,ping
+/piwik.js$third-party,script
+/matomo.js$third-party,script
+||facebook.com^*/tr?$image,script,xmlhttprequest
+
+! Tracking Parameter Stripping Rules ($removeparam)
+||facebook.com^$removeparam=fbclid
+||instagram.com^$removeparam=fbclid
+||google.com^$removeparam=gclid
+||google.com^$removeparam=gbraid
+||google.com^$removeparam=wbraid
+||bing.com^$removeparam=msclkid
+||twitter.com^$removeparam=twclid
+||tiktok.com^$removeparam=ttclid
+||linkedin.com^$removeparam=trk
+||linkedin.com^$removeparam=li_fat_id
+||mailchimp.com^$removeparam=mc_eid
+||yandex.com^$removeparam=yclid
+||pinterest.com^$removeparam=epik

@@ -118,6 +118,9 @@ declare namespace chrome {
       | 'object' | 'xmlhttprequest' | 'ping' | 'csp_report' | 'media'
       | 'websocket' | 'webtransport' | 'webbundle' | 'other';
 
+    type RequestMethod =
+      | 'get' | 'head' | 'post' | 'put' | 'delete' | 'connect' | 'options' | 'patch' | 'trace' | 'other';
+
     interface QueryTransform { removeParams?: string[]; }
     interface URLTransform { queryTransform?: QueryTransform; }
     interface Redirect { url?: string; extensionPath?: string; transform?: URLTransform; }
@@ -134,6 +137,9 @@ declare namespace chrome {
       excludedInitiatorDomains?: string[];
       domainType?: 'firstParty' | 'thirdParty';
       resourceTypes?: ResourceType[];
+      excludedResourceTypes?: ResourceType[];
+      requestMethods?: RequestMethod[];
+      excludedRequestMethods?: RequestMethod[];
       tabIds?: number[];
       excludedTabIds?: number[];
     }
@@ -157,6 +163,7 @@ declare namespace chrome {
     function updateDynamicRules(options: { addRules?: Rule[]; removeRuleIds?: number[] }): Promise<void>;
     function getSessionRules(): Promise<Rule[]>;
     function updateSessionRules(options: { addRules?: Rule[]; removeRuleIds?: number[] }): Promise<void>;
+    function getEnabledRulesets(): Promise<string[]>;
     function updateEnabledRulesets(options: { enableRulesetIds?: string[]; disableRulesetIds?: string[] }): Promise<void>;
     function setExtensionActionOptions(options: { displayActionCountAsBadgeText?: boolean }): Promise<void>;
     const onRuleMatchedDebug: Event<(info: MatchedRuleInfo) => void>;

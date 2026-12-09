@@ -7,6 +7,7 @@ import type { FilterIR } from '../../types/schemas.js';
 import { LIMITS, isRecord } from '../validation/schemas.js';
 import { normalizeHostname } from '../domain/normalize.js';
 import { validateRe2 } from '../rule-compiler/re2-validate.js';
+import { validateSelector } from '../cosmetic-engine/packs.js';
 
 export interface ParseStats {
   total: number;
@@ -18,6 +19,8 @@ export interface ParseResult {
   rules: FilterIR[];
   stats: ParseStats;
 }
+
+const DNR_HTTP_METHODS = new Set(['get', 'head', 'post', 'put', 'delete', 'connect', 'options', 'patch', 'trace']);
 
 const RESOURCE_TYPE_MAP: Record<string, string[]> = {
   image: ['image'],
@@ -113,6 +116,10 @@ export function canonicalKey(ir: FilterIR): string {
       (net.match.domains ?? []).slice().sort().join(','),
       (net.match.notDomains ?? []).slice().sort().join(','),
       net.match.resourceTypes.slice().sort().join(','),
+      (net.match.excludedResourceTypes ?? []).slice().sort().join(','),
+      (net.match.requestMethods ?? []).slice().sort().join(','),
+      (net.match.excludedRequestMethods ?? []).slice().sort().join(','),
+      (net.match.denyallow ?? []).slice().sort().join(','),
       net.match.thirdParty === undefined ? '' : String(net.match.thirdParty),
       net.important === true ? 'important' : '',
       (net.removeParams ?? []).slice().sort().join(',')
@@ -152,13 +159,21 @@ function parseLine(line: string, listId: string, lineNumber: number): FilterIR |
   }
   if (rest.length === 0 || rest === '||') return null;
 
-  // Split options at the LAST '$'
+  // Split options carefully: distinguish genuine /regex/($opts) from path filters like /ads.js$script
   let patternPart = rest;
   let optionsPart = '';
-  const dollar = rest.lastIndexOf('$');
-  if (dollar > 0) {
-    patternPart = rest.slice(0, dollar);
-    optionsPart = rest.slice(dollar + 1);
+  const regexWithOpts = rest.startsWith('/')
+    ? rest.match(/^(\/(?:\\.|[^/])+\/)(?:\$(.*))?$/)
+    : null;
+  if (regexWithOpts !== null) {
+    patternPart = regexWithOpts[1] ?? rest;
+    optionsPart = regexWithOpts[2] ?? '';
+  } else {
+    const dollar = rest.lastIndexOf('$');
+    if (dollar > 0) {
+      patternPart = rest.slice(0, dollar);
+      optionsPart = rest.slice(dollar + 1);
+    }
   }
 
   if (patternPart.length === 0 || patternPart === '||') return null;
@@ -206,6 +221,10 @@ function parseCosmetic(domainPart: string, body: string, listId: string, lineNum
   }
 
   const isGeneric = includeDomains.length === 0;
+  if (/(:style\(|:remove\(|:upward\(|:matches-css\(|:min-text-length\(|:watch-attr\(|:others\(|:nth-ancestor\(|:has-text\(|:-abp-has\(|:xpath\()/i.test(body)) {
+    return null;
+  }
+  if (!validateSelector(body).valid) return null;
   return {
     kind: 'cosmetic',
     source: { listId, line: lineNumber },
@@ -257,22 +276,41 @@ function parseNetwork(
   let thirdParty: boolean | undefined;
   let important = false;
   const resourceTypes = new Set<string>();
+  const excludedResourceTypes = new Set<string>();
+  const requestMethods = new Set<string>();
+  const excludedRequestMethods = new Set<string>();
   let domainList: string[] = [];
   let notDomainList: string[] = [];
+  let denyallowList: string[] = [];
   let removeParam: string | null = null;
   let redirectTarget: string | null = null;
 
   for (const rawOpt of options) {
     const option = rawOpt.trim();
-    if (option === 'third-party') thirdParty = true;
-    else if (option === 'first-party') thirdParty = false;
+    if (option === 'third-party' || option === '3p') thirdParty = true;
+    else if (option === 'first-party' || option === '1p' || option === '~third-party') thirdParty = false;
     else if (option === 'important') {
       important = true;
-    } else if (option.startsWith('domain=')) {
-      const parsed = parseDomainOption(option.slice('domain='.length));
+    } else if (option === '~document' || option === '~doc') {
+      excludedResourceTypes.add('main_frame');
+    } else if (option.startsWith('domain=') || option.startsWith('from=')) {
+      const eqIdx = option.indexOf('=');
+      const parsed = parseDomainOption(option.slice(eqIdx + 1));
       if (parsed === null) return null;
       domainList = parsed.domains;
       notDomainList = parsed.notDomains;
+    } else if (option.startsWith('denyallow=')) {
+      const vals = option.slice(10).split('|').map((d) => normalizeHostname(d)).filter(Boolean);
+      if (vals.length === 0 || vals.length > 64) return null;
+      denyallowList = vals;
+    } else if (option.startsWith('method=')) {
+      const rawMethods = option.slice(7).split('|').map((m) => m.trim().toLowerCase()).filter(Boolean);
+      if (rawMethods.length === 0) return null;
+      for (const m of rawMethods) {
+        if (m.startsWith('~') && DNR_HTTP_METHODS.has(m.slice(1))) excludedRequestMethods.add(m.slice(1));
+        else if (DNR_HTTP_METHODS.has(m)) requestMethods.add(m);
+        else return null;
+      }
     } else if (option.startsWith('removeparam')) {
       if (isException) return null;
       const eq = option.indexOf('=');
@@ -285,10 +323,27 @@ function parseNetwork(
       redirectTarget = '1x1.gif';
     } else if (RESOURCE_TYPE_MAP[option] !== undefined) {
       for (const t of RESOURCE_TYPE_MAP[option]) resourceTypes.add(t);
+    } else if (option.startsWith('~') && RESOURCE_TYPE_MAP[option.slice(1)] !== undefined) {
+      for (const t of RESOURCE_TYPE_MAP[option.slice(1)]) excludedResourceTypes.add(t);
     } else {
       return null; // unknown option: drop the rule (safe)
     }
   }
+
+  if (resourceTypes.size > 0 && excludedResourceTypes.size > 0) return null;
+  if (requestMethods.size > 0 && excludedRequestMethods.size > 0) return null;
+  const resolvedResourceTypes = resourceTypes.size > 0
+    ? [...resourceTypes]
+    : (excludedResourceTypes.size > 0
+        ? DEFAULT_RESOURCE_TYPES.filter((t) => !excludedResourceTypes.has(t))
+        : [...DEFAULT_RESOURCE_TYPES]);
+  if (resolvedResourceTypes.length === 0) return null;
+  const matchMethods = requestMethods.size > 0 ? { requestMethods: [...requestMethods] } : {};
+  const matchExcludedMethods = excludedRequestMethods.size > 0 ? { excludedRequestMethods: [...excludedRequestMethods] } : {};
+  const matchDenyallow = denyallowList.length > 0 ? { denyallow: denyallowList } : {};
+  const matchExcludedTypes = resourceTypes.size === 0 && excludedResourceTypes.size > 0
+    ? { excludedResourceTypes: [...excludedResourceTypes] }
+    : {};
 
   // $removeparam handling
   if (removeParam !== null && removeParam !== '*') {
@@ -334,7 +389,11 @@ function parseNetwork(
         match: {
           domains: anchoredDomains,
           notDomains: notDomainList,
-          resourceTypes: resourceTypes.size > 0 ? [...resourceTypes] : [...DEFAULT_RESOURCE_TYPES],
+          ...matchDenyallow,
+          resourceTypes: resolvedResourceTypes,
+          ...matchExcludedTypes,
+          ...matchMethods,
+          ...matchExcludedMethods,
           thirdParty
         },
         pattern: { urlFilter: undefined, isRegexValidRE2: true },
@@ -347,11 +406,40 @@ function parseNetwork(
 
   if (isException && anchoredDomains.length === 0 && domainList.length === 0) return null;
 
-  // Regex / urlFilter path.
-  const regex = patternToRegex(patternPart);
-  if (regex === null) return null;
-  const re2 = validateRe2(regex);
-  if (!re2.valid) return null;
+  // Explicit /regex/ rules use regexFilter + RE2 verification; standard ABP patterns use native Chrome urlFilter.
+  const isExplicitRegex = patternPart.startsWith('/') && patternPart.endsWith('/') && patternPart.length > 2;
+  if (isExplicitRegex) {
+    const regex = patternPart.slice(1, -1);
+    const re2 = validateRe2(regex);
+    if (!re2.valid) return null;
+    return {
+      kind,
+      source: { listId, line: lineNumber },
+      network: {
+        match: {
+          domains: domainList,
+          notDomains: notDomainList,
+          ...matchDenyallow,
+          resourceTypes: resolvedResourceTypes,
+          ...matchExcludedTypes,
+          ...matchMethods,
+          ...matchExcludedMethods,
+          thirdParty
+        },
+        pattern: { regex, isRegexValidRE2: true },
+        action: isException ? 'allow' : redirectTarget ? 'redirect' : 'block',
+        ...(important ? { important: true } : {}),
+        redirectTarget: redirectTarget ?? undefined
+      }
+    };
+  }
+
+  // Native urlFilter path (Chrome DNR supports ||, |, *, ^ natively without spending regex quota).
+  // eslint-disable-next-line no-control-regex
+  if (/[^\x20-\x7e]/.test(patternPart)) return null;
+  const normalizedUrlFilter = (patternPart.startsWith('|') && patternPart.endsWith('|') && patternPart.length > 2)
+    ? patternPart.slice(1, -1)
+    : patternPart;
 
   return {
     kind,
@@ -360,10 +448,14 @@ function parseNetwork(
       match: {
         domains: domainList,
         notDomains: notDomainList,
-        resourceTypes: resourceTypes.size > 0 ? [...resourceTypes] : [...DEFAULT_RESOURCE_TYPES],
+        ...matchDenyallow,
+        resourceTypes: resolvedResourceTypes,
+        ...matchExcludedTypes,
+        ...matchMethods,
+        ...matchExcludedMethods,
         thirdParty
       },
-      pattern: { regex, isRegexValidRE2: true },
+      pattern: { urlFilter: normalizedUrlFilter, isRegexValidRE2: true },
       action: isException ? 'allow' : redirectTarget ? 'redirect' : 'block',
       ...(important ? { important: true } : {}),
       redirectTarget: redirectTarget ?? undefined
@@ -391,9 +483,13 @@ export function diagnoseUnsupportedRule(rawLine: string): string | null {
     const opts = rest.slice(dollar + 1).split(',');
     for (const rawOpt of opts) {
       const opt = rawOpt.trim();
-      if (opt !== 'third-party' && opt !== 'first-party' && opt !== 'important' &&
-          !opt.startsWith('domain=') && !opt.startsWith('removeparam') &&
-          !opt.startsWith('redirect') && RESOURCE_TYPE_MAP[opt] === undefined) {
+      if (opt !== 'third-party' && opt !== 'first-party' && opt !== '1p' && opt !== '3p' &&
+          opt !== '~third-party' && opt !== 'important' && opt !== '~document' && opt !== '~doc' &&
+          !opt.startsWith('domain=') && !opt.startsWith('from=') && !opt.startsWith('denyallow=') &&
+          !opt.startsWith('method=') &&
+          !opt.startsWith('removeparam') && !opt.startsWith('redirect') &&
+          RESOURCE_TYPE_MAP[opt] === undefined &&
+          !(opt.startsWith('~') && RESOURCE_TYPE_MAP[opt.slice(1)] !== undefined)) {
         return `unsupported-option:${opt}`;
       }
     }

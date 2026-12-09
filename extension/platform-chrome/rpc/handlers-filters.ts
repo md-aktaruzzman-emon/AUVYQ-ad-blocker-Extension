@@ -15,8 +15,75 @@ import {
   createCosmeticKey,
   invalidateCosmeticCaches
 } from '../../core/cosmetic-engine/cache.js';
-import staticSpecificCosmetic from '../../data/cosmetic/specific.json';
-import staticGenericCosmetic from '../../data/cosmetic/generic.json';
+
+interface StaticGenericCosmetic {
+  ads?: string[];
+  annoyances?: string[];
+}
+
+let cachedStaticGeneric: StaticGenericCosmetic | null = null;
+let cachedStaticSpecific: Record<string, unknown> | null = null;
+let cachedStaticExceptions: Record<string, unknown> | null = null;
+let cachedGenerichideHosts: Set<string> | null = null;
+let staticCosmeticLoadPromise: Promise<void> | null = null;
+
+async function ensureStaticCosmeticLoaded(): Promise<{
+  generic: StaticGenericCosmetic;
+  specific: Record<string, unknown>;
+  exceptions: Record<string, unknown>;
+  generichideHosts: Set<string>;
+}> {
+  if (
+    cachedStaticGeneric !== null &&
+    cachedStaticSpecific !== null &&
+    cachedStaticExceptions !== null &&
+    cachedGenerichideHosts !== null
+  ) {
+    return {
+      generic: cachedStaticGeneric,
+      specific: cachedStaticSpecific,
+      exceptions: cachedStaticExceptions,
+      generichideHosts: cachedGenerichideHosts
+    };
+  }
+  if (staticCosmeticLoadPromise === null) {
+    staticCosmeticLoadPromise = (async () => {
+      try {
+        if (typeof chrome !== 'undefined' && chrome.runtime?.getURL && typeof fetch === 'function') {
+          const [genRes, specRes, excRes, ghRes] = await Promise.all([
+            fetch(chrome.runtime.getURL('data/cosmetic/generic.json')).catch(() => null),
+            fetch(chrome.runtime.getURL('data/cosmetic/specific.json')).catch(() => null),
+            fetch(chrome.runtime.getURL('data/cosmetic/exceptions.json')).catch(() => null),
+            fetch(chrome.runtime.getURL('data/cosmetic/generichide.json')).catch(() => null)
+          ]);
+          cachedStaticGeneric = genRes && genRes.ok ? (await genRes.json()) as StaticGenericCosmetic : {};
+          cachedStaticSpecific = specRes && specRes.ok ? (await specRes.json()) as Record<string, unknown> : {};
+          cachedStaticExceptions = excRes && excRes.ok ? (await excRes.json()) as Record<string, unknown> : {};
+          const ghRaw = ghRes && ghRes.ok ? (await ghRes.json()) as unknown : [];
+          cachedGenerichideHosts = new Set(
+            Array.isArray(ghRaw) ? ghRaw.filter((h): h is string => typeof h === 'string') : []
+          );
+          return;
+        }
+      } catch {
+        // non-fatal fallback in mocked environments
+      }
+      cachedStaticGeneric = {};
+      cachedStaticSpecific = {};
+      cachedStaticExceptions = {};
+      cachedGenerichideHosts = new Set();
+    })().finally(() => {
+      staticCosmeticLoadPromise = null;
+    });
+  }
+  await staticCosmeticLoadPromise;
+  return {
+    generic: cachedStaticGeneric ?? {},
+    specific: cachedStaticSpecific ?? {},
+    exceptions: cachedStaticExceptions ?? {},
+    generichideHosts: cachedGenerichideHosts ?? new Set()
+  };
+}
 import {
   loadStoredCustomRules,
   saveStoredCustomRules,
@@ -35,30 +102,40 @@ type StatsService = ReturnType<typeof createStatsService>;
 const ANNOYANCE_CSS_RE = /cookie|newsletter|subscribe|push-notification|web-push|onesignal|smart-banner|social-share|sticky-social/i;
 const customRulesMutex = new AsyncMutex();
 
-function pushUniqueLine(line: string, seen: Set<string>, out: string[]): void {
-  if (line.length > 0 && !seen.has(line)) {
-    seen.add(line);
-    out.push(line);
+function extractRuleSelector(ruleLine: string): string {
+  const idx = ruleLine.indexOf('{');
+  return idx >= 0 ? ruleLine.slice(0, idx).trim() : '';
+}
+
+function pushUniqueLine(line: string, seen: Set<string>, out: string[], exceptedSelectors?: Set<string>): void {
+  if (line.length === 0 || seen.has(line)) return;
+  if (exceptedSelectors && exceptedSelectors.size > 0) {
+    const sel = extractRuleSelector(line);
+    if (sel.length > 0 && exceptedSelectors.has(sel)) return;
   }
+  seen.add(line);
+  out.push(line);
 }
 
 function collectGenericCss(
   settings: Settings,
   packGeneric: unknown,
+  staticGeneric: StaticGenericCosmetic,
   seen: Set<string>,
-  out: string[]
+  out: string[],
+  exceptedSelectors?: Set<string>
 ): void {
   if (typeof packGeneric === 'string' && packGeneric.length > 0) {
     let lines = packGeneric.split('\n');
     if (!settings.modules.annoyances) lines = lines.filter((l) => !ANNOYANCE_CSS_RE.test(l));
     else if (!settings.modules.ads) lines = lines.filter((l) => ANNOYANCE_CSS_RE.test(l));
-    for (const line of lines) pushUniqueLine(line, seen, out);
+    for (const line of lines) pushUniqueLine(line, seen, out, exceptedSelectors);
   }
-  if (settings.modules.ads && Array.isArray(staticGenericCosmetic.ads)) {
-    for (const line of staticGenericCosmetic.ads) pushUniqueLine(line, seen, out);
+  if (settings.modules.ads && Array.isArray(staticGeneric.ads)) {
+    for (const line of staticGeneric.ads) pushUniqueLine(line, seen, out, exceptedSelectors);
   }
-  if (settings.modules.annoyances && Array.isArray(staticGenericCosmetic.annoyances)) {
-    for (const line of staticGenericCosmetic.annoyances) pushUniqueLine(line, seen, out);
+  if (settings.modules.annoyances && Array.isArray(staticGeneric.annoyances)) {
+    for (const line of staticGeneric.annoyances) pushUniqueLine(line, seen, out, exceptedSelectors);
   }
 }
 
@@ -67,16 +144,17 @@ function collectDomainCss(
   dynamicDomainMap: Record<string, unknown>,
   staticDomainMap: Record<string, unknown>,
   seen: Set<string>,
-  out: string[]
+  out: string[],
+  exceptedSelectors?: Set<string>
 ): void {
   for (const candidate of candidates) {
     for (const rules of [dynamicDomainMap[candidate], staticDomainMap[candidate]]) {
       if (Array.isArray(rules)) {
         for (const r of rules) {
-          if (typeof r === 'string') pushUniqueLine(r, seen, out);
+          if (typeof r === 'string') pushUniqueLine(r, seen, out, exceptedSelectors);
         }
       } else if (typeof rules === 'string') {
-        pushUniqueLine(rules, seen, out);
+        pushUniqueLine(rules, seen, out, exceptedSelectors);
       }
     }
   }
@@ -118,13 +196,34 @@ export function createFilterHandlers(stats: StatsService): Record<string, RpcHan
       const seenRules = new Set<string>();
       const candidates = getDomainCandidates(host.value);
 
-      collectGenericCss(settings, cosmetic?.['genericCss'], seenRules, cssParts);
+      const {
+        generic: staticGenericCosmetic,
+        specific: staticSpecificCosmetic,
+        exceptions: staticCosmeticExceptions,
+        generichideHosts
+      } = await ensureStaticCosmeticLoaded();
+
+      const exceptedSelectors = new Set<string>();
+      for (const candidate of candidates) {
+        const exc = staticCosmeticExceptions[candidate];
+        if (Array.isArray(exc)) {
+          for (const sel of exc) {
+            if (typeof sel === 'string' && sel.length > 0) exceptedSelectors.add(sel);
+          }
+        }
+      }
+
+      const isGenerichide = candidates.some((candidate) => generichideHosts.has(candidate));
+      if (!isGenerichide) {
+        collectGenericCss(settings, cosmetic?.['genericCss'], staticGenericCosmetic, seenRules, cssParts, exceptedSelectors);
+      }
       collectDomainCss(
         candidates,
         cosmetic && isRecord(cosmetic['perDomain']) ? cosmetic['perDomain'] : {},
         isRecord(staticSpecificCosmetic) ? staticSpecificCosmetic : {},
         seenRules,
-        cssParts
+        cssParts,
+        exceptedSelectors
       );
 
       for (const rule of await loadStoredCustomRules().catch(() => [])) {
@@ -135,7 +234,13 @@ export function createFilterHandlers(stats: StatsService): Record<string, RpcHan
 
       const css = cssParts.join('\n').slice(0, 1024 * 1024);
       const selectors = css.split('\n').map((l) => { const i = l.indexOf('{'); return i >= 0 ? l.slice(0, i).trim() : ''; }).filter(Boolean).slice(0, 500);
-      const response = { css, selectors, enabled: true };
+      const response = {
+        css,
+        selectors,
+        enabled: true,
+        genericHidden: isGenerichide,
+        exceptedSelectors: exceptedSelectors.size > 0 ? [...exceptedSelectors] : []
+      };
       cosmeticCache.set(cacheKey, response);
       return response;
     },

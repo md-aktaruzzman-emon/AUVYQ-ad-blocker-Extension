@@ -41,7 +41,7 @@ describe('Phase D (Task D5) — Expanded Filter-List Validation & Conversion Rep
           '||imp-ad.example^$important',
           '/(?<=lookbehind)bad-regex/',
           '||unsupported-csp.example^$csp=script-src',
-          'example.com#@#.whitelist-cosmetic'
+          'example.com#@#.whitelist-cosmetic:has-text(Sponsored)'
         ].join('\n'),
         'utf8'
       );

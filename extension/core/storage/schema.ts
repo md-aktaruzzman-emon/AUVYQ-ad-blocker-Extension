@@ -10,6 +10,7 @@ export const STORAGE_KEYS = {
   threatLog: 'threatLog',
   threatFeed: 'threatFeed',
   pack: 'pack',
+  lastGoodPack: 'lastGoodPack',
   packRuleIds: 'packRuleIds',
   packRuleCategories: 'packRuleCategories',
   telemetryQueue: 'telemetryQueue',

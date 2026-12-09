@@ -48,6 +48,8 @@ function populateMinimalDist(distDir: string, version = '0.4.0'): void {
     'data/cosmetic/generic.css',
     'data/cosmetic/generic.json',
     'data/cosmetic/specific.json',
+    'data/cosmetic/exceptions.json',
+    'data/cosmetic/generichide.json',
     'data/scriptlets/dispatch.json',
     'data/tracking-params.json',
     'data/default-filters.txt',

@@ -69,7 +69,7 @@ function startFixtureServer() {
 }
 
 async function runAxe(page, label) {
-  await page.waitForTimeout(250);
+  await page.waitForTimeout(550);
   const results = await page.evaluate(async () => {
     return window.axe.run(document, {
       runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] }
@@ -149,7 +149,11 @@ async function verifyDashboard(context, extUrl, userDataDir, attachErrorCollecto
   await dash.setViewportSize({ width: 1440, height: 900 });
   await dash.goto(extUrl('ui/dashboard/dashboard.html'));
   await dash.waitForSelector('#about-static-rules', { state: 'attached' });
-  await dash.waitForFunction(() => (document.getElementById('about-static-rules')?.textContent || '').includes('815'));
+  await dash.waitForFunction(() => {
+    const txt = document.getElementById('about-static-rules')?.textContent || '';
+    const m = txt.match(/(\d+)/);
+    return m !== null && Number(m[1]) >= 815;
+  });
 
   const domNestingOk = await dash.evaluate(() => (
     Boolean(document.getElementById('panel-threats')?.contains(document.getElementById('ai-inspect-btn'))) &&

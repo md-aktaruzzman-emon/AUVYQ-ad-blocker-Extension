@@ -78,7 +78,7 @@
   1. The Prompt API is an experimental feature requiring origin trial tokens or developer flags.
   2. Not supported on Firefox, Safari, or machines without compatible local hardware.
 - **Decision:**
-  - Deterministic heuristics ([tier1.ts](file:///c:/z code emon/Extrention for crome/extension/core/heuristic/tier1.ts)) must remain the primary, guaranteed threat engine.
+  - Deterministic heuristics ([tier1.ts](../../../extension/core/heuristic/tier1.ts)) must remain the primary, guaranteed threat engine.
   - Chrome Built-in AI will be implemented strictly as a **progressive enhancement** (used for natural language explanations when available, but never as a blocking dependency).
 - **Risk Avoided:** Guarantees universal cross-browser functionality regardless of device AI hardware.
 
@@ -640,9 +640,9 @@
 - **Context:** Real-world evaluation across 2,631 independent domains exposed a 100% false-positive rate on legitimate Tranco IDNs (`17/17` in `test`), Punycode bootstring distortion in `features.ts`, sub-threshold ML score inflation in `url-classifier.ts`, and regression risk on dictionary-word domains (`chased.com`) when training heavily on synthetic typosquats.
 - **Decisions:**
   - **DR-062:** Partition MIT `Phishing.Database` (`1,200` apex domains) cleanly from `.gitignore`d Tranco `GQ5JK` raw files and local-only OpenPhish `external` holdout; skip URLhaus (Auth-Key / non-CC0) and PhishTank (`HTTP 403`). Enforce domain/cluster splitting and near-duplicate quarantine (`0` overlap).
-  - **DR-063 & DR-064:** Replace blanket `xn--` homoglyph alerts with [idn.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/heuristic/idn.ts) script-mixing + confusable-skeleton matching + decoded Punycode lexical extraction (`idn_benign` test FPs `17/17` -> `1/17`).
+  - **DR-063 & DR-064:** Replace blanket `xn--` homoglyph alerts with [idn.ts](../../../extension/core/heuristic/idn.ts) script-mixing + confusable-skeleton matching + decoded Punycode lexical extraction (`idn_benign` test FPs `17/17` -> `1/17`).
   - **DR-065:** Restrict `classify()` ML warning escalation to `probability >= artifact.decisionThreshold` (`150/150` eval parity).
-  - **DR-066:** Validate external threat feeds purely as inert JSON data with monotonic version, 90d entry TTL, protected top-domain guard, SHA-256 + ECDSA P-256 verification, and atomic rollback ([feed-validator.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/threat-intelligence/feed-validator.ts)).
+  - **DR-066:** Validate external threat feeds purely as inert JSON data with monotonic version, 90d entry TTL, protected top-domain guard, SHA-256 + ECDSA P-256 verification, and atomic rollback ([feed-validator.ts](../../../extension/core/threat-intelligence/feed-validator.ts)).
   - **DR-067:** Formally **`REJECT`** candidate `cand-1` after single-use holdout evaluation (`test` FPR `0.72%`, Brier `0.2086`, 14/15 gates passed) solely on `regression-guard` (`chased.com/about` scored `91`), executing `--rollback` to retain verified `v2.1.0-int8-lr` without post-holdout tuning.
 - **Status:** **ACCEPTED (40/40 Vitest Files / 351/351 Tests & Chromium E2E Passing)**.
 
@@ -673,10 +673,10 @@
 ### Decision Record 076–079: Phase C Smart Cookie Guardian, `$important` DNR Priority, Cosmetic Perf & Popup Timer (`2026-12-09`)
 - **Context:** Audit findings highlighted (1) unrestricted `chrome.cookies.getAll({})` fallback inside `cleanupForTab()`, missing pause checks (`isSitePausedForCookie`), `onChanged` re-entrancy, and divergent cookie classifiers across `guard.ts` and `handlers-privacy.ts`, (2) discarded `$important` options in `parser.ts` / `compiler.ts`, (3) `100`-iteration whole-DOM `document.querySelectorAll()` scans triggered from `cosmetic-injector.js` `MutationObserver`, and (4) missing `pausedUntil` / `remainingSeconds` data in `GET_SNAPSHOT` preventing popup pause countdown display.
 - **Decisions:**
-  - **DR-076:** Centralize cookie classification into [`core/cookie-classifier/classifier.ts`](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/cookie-classifier/classifier.ts) (`8` granular categories prioritizing security/authentication/shopping protection), constrain `cleanupForTab()` strictly to observed tracker domains (skipping when empty), enforce `getDomainCandidates()` + `isSitePaused()` expiration checks on every deletion candidate + `tabHost`, and add `inFlightCookieOps` / `2000ms` TTL guards per `(storeId, domainScope, name, path)`.
+  - **DR-076:** Centralize cookie classification into [`core/cookie-classifier/classifier.ts`](../../../extension/core/cookie-classifier/classifier.ts) (`8` granular categories prioritizing security/authentication/shopping protection), constrain `cleanupForTab()` strictly to observed tracker domains (skipping when empty), enforce `getDomainCandidates()` + `isSitePaused()` expiration checks on every deletion candidate + `tabHost`, and add `inFlightCookieOps` / `2000ms` TTL guards per `(storeId, domainScope, name, path)`.
   - **DR-077:** Preserve `important?: boolean` in `FilterIR` and map 4 disjoint priority tiers (`normal block < normal allow < $important block < @@$important allow`) cleanly inside dynamic packs (`1000..6999 < 7000..7499 < 7500..7749 < 7750..7999`), user rules (`9000 < 9500 < 9700 < 9900`), and static rules (`1 < 2 < 3 < 4`).
-  - **DR-078:** Replace 100-query `countHidden()` calls in [`cosmetic-injector.js`](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/content/cosmetic-injector.js) with pre-validated combined selector chunks (`<= 25`), lazy `requestIdleCallback` initial counting (`6` chunks), `0` whole-DOM scans on `MutationObserver` via ancestor-deduplicated subtree collapsing (`WeakSet`), and deterministic teardown.
-  - **DR-079:** Expose authoritative `pausedUntil` and `remainingSeconds` on `GET_SNAPSHOT`, render live countdown + single-shot expiry refresh in [`popup.js`](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/ui/popup/popup.js), and clear the interval on resume, disable, host change, and `pagehide`.
+  - **DR-078:** Replace 100-query `countHidden()` calls in [`cosmetic-injector.js`](../../../extension/content/cosmetic-injector.js) with pre-validated combined selector chunks (`<= 25`), lazy `requestIdleCallback` initial counting (`6` chunks), `0` whole-DOM scans on `MutationObserver` via ancestor-deduplicated subtree collapsing (`WeakSet`), and deterministic teardown.
+  - **DR-079:** Expose authoritative `pausedUntil` and `remainingSeconds` on `GET_SNAPSHOT`, render live countdown + single-shot expiry refresh in [`popup.js`](../../../extension/ui/popup/popup.js), and clear the interval on resume, disable, host change, and `pagehide`.
 - **Status:** **ACCEPTED (47/47 Vitest Files / 379/379 Tests, 133/133 Ad Audit, `1,243,852`-byte `dist/`, `113.1ms` Chromium Cosmetic Benchmark, & E2E Passing)**.
 
 ---
@@ -690,5 +690,27 @@
   - **DR-083:** Eliminate hardcoded `memoryHeapEstimatedKb: 42`; expose real serialized `artifactBytes`, runtime `performance.memory.usedJSHeapSize` (or `null` cleanly when unsupported), and integrity-checked `localMlActive` in `GET_AI_STATUS` + `ai-intelligence.js`.
   - **DR-084:** Record maintainer/verifiedAt/updateStrategy in `vendor/sources.json`, enforce RE2 lookaround/backreference rejection (`regex:invalid-re2`) and unsupported conversion reporting + Chrome DNR `30,000` quota tracking in `compile-filters.mjs`.
 - **Status:** **ACCEPTED (51/51 Vitest Files / 391/391 Tests, 133/133 Ad Audit, `1,258,327`-byte `dist/`, `112.8ms` Chromium Cosmetic Benchmark, & E2E Passing)**.
+
+---
+
+### Decision Record 085–088: Real-World Ad-Blocking Coverage, Parser Hardening & Static Ruleset Sharding (`2026-12-09`)
+- **Context:** Independent testing on `https://adblock.turtlecute.org/` scored `59/130` (`45.4%`) user-reported / `60/130` (`46.15%`) Chromium baseline because `extension/vendor/lists/` held tiny 2.2–11 KB synthetic excerpts (`815` rules total). Auditing the compiler against real upstream lists also exposed silent option-stripping in `compile-filters.mjs`, regex `$/` split and regex-quota waste in `parser.ts`, CSS `>` rejection in `packs.ts`, and `dist/sw.js` bundle bloat risk.
+- **Decisions:**
+  - **DR-085:** Fix parser/compiler defects first (`splitNetworkOptions` regex safety, strict unknown-option rejection, native `urlFilter` routing in `parser.ts`, `isValidDnrHostname` + non-`main_frame` defaults + subdomain collapse, `packs.ts` `>` combinator support).
+  - **DR-086:** Integrate verified upstream EasyList, EasyPrivacy, Peter Lowe's List, and HaGeZi Multi LIGHT (with explicit `GPLv3` / `CC BY 3.0` / `CC BY-SA 3.0` license files and curated YouTube/CMP preservation) compiled into **10 sharded static rulesets** (`14,359` DNR rules total, each shard `< 922 KB` to comply with Chrome MV3 and `validate-resources.mjs`).
+  - **DR-087:** Eliminate large JSON static imports from `observer.ts` and lazy-load `generic.json`/`specific.json` in `handlers-filters.ts`, reducing `dist/sw.js` from `469.2 kb` to **`350.8 kb`**.
+  - **DR-088:** Decline adding a benchmark-specific bare-domain block on `metrika.yandex.ru` (preserving first-party Yandex Metrica console access consistently with upstream EasyPrivacy and HaGeZi Multi LIGHT; `129/130` = `99.23%`).
+- **Status:** **ACCEPTED (`129/130` Live Turtlecute Benchmark, 53/53 Vitest Files / 402/402 Tests, 133/133 Ad Audit, `129.8ms` Chromium Cosmetic Benchmark, & E2E Passing)**.
+
+---
+
+### Decision Record 089–092: Phase E Syntax Classification, Update Rollback, Atomic DNR & Compatibility (`2026-12-09`)
+- **Context:** Phase E audited the `5,332` skipped upstream rules, the runtime filter-update/rollback channel (`channel.ts` / `lifecycle.ts` / `adapter.ts`), 10-ruleset MV3 DNR quota management, Chromium resource/heap performance, offline dependency hygiene, and multi-workflow website compatibility.
+- **Decisions:**
+  - **DR-089:** Support only safe, zero-JS declarative filter constructs from the `5,332` skipped pool: native Chrome `:has(...)`, bracket-scoped `[style*="...;"]` attribute selectors, per-domain `#@#` cosmetic exceptions (`data/cosmetic/exceptions.json`), FQDN `$generichide` exclusions (`data/cosmetic/generichide.json` excluding IP/loopback test harnesses), and Chrome DNR `$method=` / `$~method=`. Keep `$popup`, blocking `$document`, AdGuard `#?#`/`#%#`, `:has-text()`, and unverified `$redirect` surrogates intentionally unsupported (`4,144` remaining) rather than risking navigation breakage or dynamic code execution.
+  - **DR-090:** Enforce strict 2-phase verification and transactional activation in `runUpdateCheck()` (HTTPS endpoint check, `If-None-Match` / `If-Modified-Since` / `304`, UTF-8/HTML/null-byte guards, full signature + hash + compile staging across all packages prior to mutation), paired with `STORAGE_KEYS.lastGoodPack` snapshotting, `rollbackToLastGoodPack()`, empty/zero-rule pack rejection, and storage-failure DNR revert inside `lifecycle.ts`.
+  - **DR-091:** Issue `updateEnabledRulesets()` with both `enableRulesetIds` and `disableRulesetIds` in a single atomic call, enforce partitioned dynamic `REGEX_RULE_CAPACITY` (`900`) and `UNSAFE_DYNAMIC_CAPACITY` (`4,500`) limits pre-install, and perform single-call atomic `updateDynamicRules()` diffs when delta count is `<= 1000` (with chunked rollback for large packs).
+  - **DR-092:** Keep `0` runtime third-party npm dependencies (`devDependencies` locked with `206` verified SRI hashes, `0` source maps in `dist/`), and maintain independent module rulesets (`ads` vs `trackers`) rather than deduplicating shared HaGeZi telemetry across them so toggling presets preserves expected coverage.
+- **Status:** **ACCEPTED (55/55 Vitest Files / 411/411 Tests, 133/133 Ad Audit, `129/130` Turtlecute Benchmark, `6/6` Chromium Compat Workflows, `9.39 MB` Shipped `dist/` (`sw.js` `367.7 kb`), & E2E Passing)**.
 
 *Proceed to `IMPLEMENTATION_BASELINE.json` for machine-readable verification data.*

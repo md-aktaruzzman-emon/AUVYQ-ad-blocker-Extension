@@ -33,17 +33,46 @@ export const DEV_VERIFY_KEY_JWK = {
 export const PROD_VERIFY_KEY_JWK = DEV_VERIFY_KEY_JWK;
 
 export interface FetchLike {
-  (url: string, init?: { signal?: AbortSignal }): Promise<Response>;
+  (url: string, init?: { signal?: AbortSignal; headers?: Record<string, string> }): Promise<Response>;
 }
 
 export interface UpdateStage {
   compileAndActivate(packText: string, listId: string): Promise<{ activated: boolean; error?: string }>;
+  rollback?: () => Promise<{ restored: boolean; error?: string }>;
 }
 
 export interface UpdateOutcome {
   ok: boolean;
-  stage: 'metadata' | 'signature' | 'download' | 'hash' | 'version' | 'compile' | 'activate' | 'network';
+  stage: 'metadata' | 'signature' | 'download' | 'hash' | 'version' | 'not-modified' | 'compile' | 'activate' | 'network';
   error?: string;
+  appliedVersion?: string;
+  etag?: string;
+  lastModified?: string;
+  packagesUpdated?: number;
+}
+
+const MAX_METADATA_BYTES = 256 * 1024;
+const MAX_PAYLOAD_BYTES = 8 * 1024 * 1024;
+
+function utf8ByteLength(text: string): number {
+  return new TextEncoder().encode(text).byteLength;
+}
+
+export function validateListPayload(payloadText: string): { ok: true } | { ok: false; error: string } {
+  if (typeof payloadText !== 'string' || payloadText.trim().length === 0) {
+    return { ok: false, error: 'payload is empty' };
+  }
+  if (utf8ByteLength(payloadText) > MAX_PAYLOAD_BYTES) {
+    return { ok: false, error: 'payload too large' };
+  }
+  const head = payloadText.slice(0, 512).trimStart().toLowerCase();
+  if (head.startsWith('<!doctype html') || head.startsWith('<html')) {
+    return { ok: false, error: 'unexpected HTML response instead of filter list' };
+  }
+  if (payloadText.includes('\u0000')) {
+    return { ok: false, error: 'binary null byte detected in filter payload' };
+  }
+  return { ok: true };
 }
 
 function versionCompare(a: string, b: string): number {
@@ -109,11 +138,19 @@ export function signatureMessage(pkgId: string, version: string, sha256: string)
 
 const FETCH_TIMEOUT_MS = 20000;
 
-async function fetchWithTimeout(fetchImpl: FetchLike, url: string): Promise<Response> {
+async function fetchWithTimeout(
+  fetchImpl: FetchLike,
+  url: string,
+  headers?: Record<string, string>
+): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    return await fetchImpl(url, { signal: controller.signal });
+    const init: { signal?: AbortSignal; headers?: Record<string, string> } = { signal: controller.signal };
+    if (headers && Object.keys(headers).length > 0) {
+      init.headers = headers;
+    }
+    return await fetchImpl(url, init);
   } finally {
     clearTimeout(timer);
   }
@@ -125,23 +162,55 @@ export interface UpdateDeps {
   endpoint: string;
   stage: UpdateStage;
   verifyKeyJwk?: JsonWebKey;
+  etag?: string;
+  lastModified?: string;
 }
 
-/** Runs the full pipeline. Never throws; every failure is a structured UpdateOutcome. */
+/** Runs the full staged verification pipeline. Never throws; every failure is a structured UpdateOutcome. */
 export async function runUpdateCheck(deps: UpdateDeps): Promise<UpdateOutcome> {
   const fetchImpl = deps.fetchImpl ?? fetch;
   if (deps.endpoint.length === 0) {
     return { ok: false, stage: 'network', error: 'no update endpoint configured' };
   }
+  if (!/^https:\/\//i.test(deps.endpoint)) {
+    return { ok: false, stage: 'network', error: 'update endpoint must use https' };
+  }
+
+  const condHeaders: Record<string, string> = {};
+  if (typeof deps.etag === 'string' && deps.etag.length > 0) condHeaders['If-None-Match'] = deps.etag;
+  if (typeof deps.lastModified === 'string' && deps.lastModified.length > 0) condHeaders['If-Modified-Since'] = deps.lastModified;
+
   let metadataText: string;
+  let responseEtag: string | undefined = deps.etag;
+  let responseLastModified: string | undefined = deps.lastModified;
+
   try {
-    const response = await fetchWithTimeout(fetchImpl, deps.endpoint);
+    const response = await fetchWithTimeout(fetchImpl, deps.endpoint, condHeaders);
+    responseEtag = response.headers?.get?.('etag') ?? responseEtag;
+    responseLastModified = response.headers?.get?.('last-modified') ?? responseLastModified;
+    if (response.status === 304) {
+      return {
+        ok: true,
+        stage: 'not-modified',
+        appliedVersion: deps.currentVersion,
+        etag: responseEtag,
+        lastModified: responseLastModified,
+        packagesUpdated: 0
+      };
+    }
     if (!response.ok) return { ok: false, stage: 'network', error: `metadata http ${String(response.status)}` };
+    const contentLength = Number(response.headers?.get?.('content-length') || '0');
+    if (Number.isFinite(contentLength) && contentLength > MAX_METADATA_BYTES) {
+      return { ok: false, stage: 'metadata', error: 'metadata content-length exceeds limit' };
+    }
     metadataText = await response.text();
   } catch (error) {
     return { ok: false, stage: 'network', error: error instanceof Error ? error.message : 'metadata fetch failed' };
   }
-  if (metadataText.length > 256 * 1024) {
+  if (metadataText.trim().length === 0) {
+    return { ok: false, stage: 'metadata', error: 'metadata is empty' };
+  }
+  if (utf8ByteLength(metadataText) > MAX_METADATA_BYTES) {
     return { ok: false, stage: 'metadata', error: 'metadata too large' };
   }
 
@@ -156,8 +225,19 @@ export async function runUpdateCheck(deps: UpdateDeps): Promise<UpdateOutcome> {
   const metadata: UpdateMetadata = validated.value;
 
   if (versionCompare(metadata.version, deps.currentVersion) <= 0) {
-    return { ok: true, stage: 'version' }; // already up to date
+    return {
+      ok: true,
+      stage: 'version',
+      appliedVersion: deps.currentVersion,
+      etag: responseEtag,
+      lastModified: responseLastModified,
+      packagesUpdated: 0
+    }; // already up to date
   }
+
+  // Stage 1: Verify all signatures, download payloads, validate SHA-256 hashes, and compile/parse BEFORE activating anything.
+  const stagedFilterPacks: Array<{ id: string; payloadText: string }> = [];
+  const stagedThreatFeeds: Array<{ feedJson: unknown }> = [];
 
   for (const pkg of metadata.packages) {
     const message = signatureMessage(pkg.id, metadata.version, pkg.sha256);
@@ -168,12 +248,17 @@ export async function runUpdateCheck(deps: UpdateDeps): Promise<UpdateOutcome> {
     try {
       const response = await fetchWithTimeout(fetchImpl, pkg.url);
       if (!response.ok) return { ok: false, stage: 'download', error: `payload http ${String(response.status)}` };
+      const contentLength = Number(response.headers?.get?.('content-length') || '0');
+      if (Number.isFinite(contentLength) && contentLength > MAX_PAYLOAD_BYTES) {
+        return { ok: false, stage: 'download', error: 'payload content-length exceeds limit' };
+      }
       payloadText = await response.text();
     } catch (error) {
       return { ok: false, stage: 'download', error: error instanceof Error ? error.message : 'payload fetch failed' };
     }
-    if (payloadText.length > 8 * 1024 * 1024) {
-      return { ok: false, stage: 'download', error: 'payload too large' };
+    const payloadCheck = validateListPayload(payloadText);
+    if (!payloadCheck.ok) {
+      return { ok: false, stage: 'download', error: `${pkg.id}: ${payloadCheck.error}` };
     }
     const hash = await sha256Hex(new TextEncoder().encode(payloadText));
     if (hash !== pkg.sha256) return { ok: false, stage: 'hash', error: `hash mismatch for ${pkg.id}` };
@@ -185,25 +270,44 @@ export async function runUpdateCheck(deps: UpdateDeps): Promise<UpdateOutcome> {
       } catch {
         return { ok: false, stage: 'compile', error: 'malformed threat-feed JSON' };
       }
-      const feedOutcome = await installVerifiedThreatFeed(feedJson, { signingKey: deps.verifyKeyJwk });
-      if (!feedOutcome.applied) {
-        return { ok: false, stage: 'activate', error: feedOutcome.reason };
-      }
+      stagedThreatFeeds.push({ feedJson });
       continue;
     }
 
-    // Stage compile: failure here rejects the update before activation.
     const parsed = parseFilterListWithStats(payloadText, pkg.id);
     const compiled = compileRulesDetailed(parsed.rules);
-    if (compiled.pack.stats.rulesCompiled === 0 && parsed.stats.dropped > 0) {
+    if (compiled.pack.stats.rulesCompiled === 0) {
       return { ok: false, stage: 'compile', error: 'compiled pack is empty' };
     }
-    const activation = await deps.stage.compileAndActivate(payloadText, pkg.id);
+    stagedFilterPacks.push({ id: pkg.id, payloadText });
+  }
+
+  // Stage 2: Atomic / transactional activation with rollback if any activation fails.
+  for (const feed of stagedThreatFeeds) {
+    const feedOutcome = await installVerifiedThreatFeed(feed.feedJson, { signingKey: deps.verifyKeyJwk });
+    if (!feedOutcome.applied) {
+      return { ok: false, stage: 'activate', error: feedOutcome.reason };
+    }
+  }
+
+  for (const staged of stagedFilterPacks) {
+    const activation = await deps.stage.compileAndActivate(staged.payloadText, staged.id);
     if (!activation.activated) {
+      if (deps.stage.rollback) {
+        await deps.stage.rollback().catch(() => undefined);
+      }
       return { ok: false, stage: 'activate', error: activation.error ?? 'activation failed' };
     }
   }
-  return { ok: true, stage: 'activate' };
+
+  return {
+    ok: true,
+    stage: 'activate',
+    appliedVersion: metadata.version,
+    etag: responseEtag,
+    lastModified: responseLastModified,
+    packagesUpdated: stagedFilterPacks.length + stagedThreatFeeds.length
+  };
 }
 
 export function defaultUpdateState(endpoint: string): UpdateState {

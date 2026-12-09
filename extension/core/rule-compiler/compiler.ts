@@ -253,7 +253,21 @@ function convertNetworkRule(ir: FilterIR): NetworkConversion | string {
 
   const condition: DnrRule['condition'] = {};
   const resourceTypes = sanitizeResourceTypes(network.match.resourceTypes);
-  if (resourceTypes !== undefined) condition.resourceTypes = resourceTypes;
+  if (network.match.excludedResourceTypes && network.match.excludedResourceTypes.length > 0) {
+    const excluded = sanitizeResourceTypes(network.match.excludedResourceTypes);
+    if (excluded !== undefined) condition.excludedResourceTypes = excluded;
+  } else if (resourceTypes !== undefined) {
+    condition.resourceTypes = resourceTypes;
+  }
+  if (network.match.requestMethods && network.match.requestMethods.length > 0) {
+    condition.requestMethods = network.match.requestMethods as chrome.declarativeNetRequest.RequestMethod[];
+  }
+  if (network.match.excludedRequestMethods && network.match.excludedRequestMethods.length > 0) {
+    condition.excludedRequestMethods = network.match.excludedRequestMethods as chrome.declarativeNetRequest.RequestMethod[];
+  }
+  if (network.match.denyallow && network.match.denyallow.length > 0) {
+    condition.excludedRequestDomains = network.match.denyallow.slice(0, 64);
+  }
   if (network.match.thirdParty === true) condition.domainType = 'thirdParty';
   if (network.match.thirdParty === false) condition.domainType = 'firstParty';
 
@@ -266,7 +280,9 @@ function convertNetworkRule(ir: FilterIR): NetworkConversion | string {
     if (network.match.notDomains && network.match.notDomains.length > 0) condition.excludedInitiatorDomains = network.match.notDomains.slice(0, 64);
   } else {
     if (network.match.domains && network.match.domains.length > 0) condition.requestDomains = network.match.domains.slice(0, 64);
-    if (network.match.notDomains && network.match.notDomains.length > 0) condition.excludedRequestDomains = network.match.notDomains.slice(0, 64);
+    if (network.match.notDomains && network.match.notDomains.length > 0 && condition.excludedRequestDomains === undefined) {
+      condition.excludedRequestDomains = network.match.notDomains.slice(0, 64);
+    }
   }
 
   // Regex rules must be RE2-valid; invalid regex with explicit domains downgrades to

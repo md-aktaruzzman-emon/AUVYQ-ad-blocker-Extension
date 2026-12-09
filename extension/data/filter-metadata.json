@@ -1,38 +1,64 @@
 {
-  "version": "2026.11.01",
-  "compiledAt": "2026-12-09T06:55:17.734Z",
-  "engine": "AUVYQ-Declarative-Compiler/3.0.0",
+  "version": "2026.12.09",
+  "compiledAt": "2026-12-09T07:55:27.652Z",
+  "engine": "AUVYQ-Declarative-Compiler/3.1.0",
   "statistics": {
-    "totalParsedLines": 989,
-    "totalCompiledDnrRules": 815,
-    "importantRulesCount": 0,
+    "totalParsedLines": 231415,
+    "totalCompiledDnrRules": 14347,
+    "importantRulesCount": 7,
     "dnrQuota": {
       "guaranteedStaticLimit": 30000,
-      "used": 815,
-      "remaining": 29185,
-      "utilizationPct": 2.72
+      "used": 14347,
+      "remaining": 15653,
+      "utilizationPct": 47.82
     },
     "staticRulesets": {
-      "rules/easylist.json": 634,
-      "rules/easyprivacy.json": 102,
+      "rules/easylist.json": 3981,
+      "rules/easylist-extra.json": 213,
+      "rules/easyprivacy.json": 6462,
+      "rules/easyprivacy-extra.json": 3012,
+      "rules/easyprivacy-extra2.json": 175,
       "rules/annoyances.json": 21,
       "rules/main.json": 48,
-      "rules/ads-trackers.json": 10
+      "rules/ads-trackers.json": 195,
+      "rules/telemetry.json": 196,
+      "rules/telemetry-2.json": 44
     },
     "cosmeticSelectors": {
-      "total": 137,
-      "genericUnique": 126,
-      "scopedDomains": 1
+      "total": 23955,
+      "genericUnique": 13726,
+      "scopedDomains": 7777,
+      "domainExceptions": 524,
+      "generichideHosts": 153
     },
-    "scriptletRules": 4,
-    "duplicatesEliminated": 91,
-    "unsupportedSkipped": 0,
-    "unsupportedBreakdown": {}
+    "scriptletRules": 18,
+    "duplicatesEliminated": 2096,
+    "unsupportedSkipped": 4144,
+    "unsupportedBreakdown": {
+      "option:document-block": 563,
+      "option:invalid-domain-scope": 6,
+      "option:popup": 2760,
+      "cosmetic-syntax": 454,
+      "option:redirect-unsupported": 16,
+      "option:csp": 5,
+      "cosmetic:adguard-syntax": 293,
+      "option:document-pattern": 3,
+      "directive:generichide": 14,
+      "network:empty-pattern": 1,
+      "scriptlet-rejected": 26,
+      "cosmetic:html-filtering": 1,
+      "option:redirect-rule": 1,
+      "directive:badfilter": 1
+    }
   },
   "sources": {
-    "easylist.txt": "87fbbbcfe8899ccdf25b205afd987169afd7c4d69d68837925ee6056d2a7dd89",
-    "peter-lowe.txt": "3cfeaebfffcf9940f13593875b18ca86e510f321ef4459626e0e5f903fac7f9d",
-    "easyprivacy.txt": "f74207e762acc9e1eb5e16100ff20386ec09bd01269940b5c763e836d1d8569f",
-    "annoyances.txt": "3bcd17187adfb4f42d0c2e21b84c61eb9a64b5359f6edc519db2590f0c618fcd"
+    "easylist.txt": "077d93106073e6edb633a10d2043cb46ce4ede1941af51c2313e65d5d7ea51d8",
+    "peter-lowe.txt": "cc4ea07436574b5760713ba314c81f09f3857fc9f912b8e9ddf7e79b934e4fce",
+    "easylist-curated.txt": "9ea8e1afad1438fd30dbb9e61f39857c538a6423f7f94b43b71a462c7dbb471f",
+    "easyprivacy.txt": "9a6359a2d45bd0073e56fdf5646ff579c91b04bb92c2507cbc170feefda92161",
+    "easyprivacy-curated.txt": "da4b6d4072b5f45fc9aa9891034037d5ff325deb8e629fe46e0e12c981efd202",
+    "annoyances.txt": "3bcd17187adfb4f42d0c2e21b84c61eb9a64b5359f6edc519db2590f0c618fcd",
+    "ads-trackers-curated.txt": "cb984db96e31570c1275f490bc266e0cd08b3d1c5be348425ee61f2a212c8cc1",
+    "hagezi-light.txt": "f15512947ac60e9d0106a996076b94f2fd466007292d78830a61f528e5115b71"
   }
 }

@@ -12,9 +12,50 @@ export interface CosmeticBuild {
 }
 
 const FORBIDDEN_SELECTOR_TOKENS = [
-  '{', '}', '<', '>', '@', '\\', 'url(', 'expression', 'javascript:', 'behavior',
-  'import', 'charset', '/*', '*/', ';'
+  '{', '}', '<', '@', '\\', 'url(', 'expression', 'javascript:', 'behavior',
+  'import', 'charset', '/*', '*/'
 ];
+
+function checkBracketsAndSemicolons(selector: string): SelectorCheck {
+  let bracketDepth = 0;
+  let parenDepth = 0;
+  let inSingle = false;
+  let inDouble = false;
+
+  for (let i = 0; i < selector.length; i++) {
+    const ch = selector[i];
+    if (inSingle) {
+      if (ch === "'") inSingle = false;
+      continue;
+    }
+    if (inDouble) {
+      if (ch === '"') inDouble = false;
+      continue;
+    }
+    if (ch === "'") {
+      inSingle = true;
+    } else if (ch === '"') {
+      inDouble = true;
+    } else if (ch === '[') {
+      bracketDepth += 1;
+    } else if (ch === ']') {
+      bracketDepth -= 1;
+      if (bracketDepth < 0) return { valid: false, reason: 'unbalanced-brackets' };
+    } else if (ch === '(') {
+      parenDepth += 1;
+    } else if (ch === ')') {
+      parenDepth -= 1;
+      if (parenDepth < 0) return { valid: false, reason: 'unbalanced-parens' };
+    } else if (ch === ';' && bracketDepth === 0) {
+      return { valid: false, reason: 'forbidden: ;' };
+    }
+  }
+
+  if (inSingle || inDouble) return { valid: false, reason: 'unbalanced-quotes' };
+  if (bracketDepth !== 0) return { valid: false, reason: 'unbalanced-brackets' };
+  if (parenDepth !== 0) return { valid: false, reason: 'unbalanced-parens' };
+  return { valid: true };
+}
 
 export interface SelectorCheck {
   valid: boolean;
@@ -28,9 +69,11 @@ export function validateSelector(selector: string): SelectorCheck {
   for (const token of FORBIDDEN_SELECTOR_TOKENS) {
     if (lowered.includes(token)) return { valid: false, reason: `forbidden: ${token}` };
   }
-  // Allowlist of characters that can legitimately appear in a CSS selector.
+  const balance = checkBracketsAndSemicolons(selector);
+  if (!balance.valid) return balance;
+  // Allowlist of characters that can legitimately appear in a CSS selector (including scoped attribute matchers like [style*="width:100%;"]).
   // eslint-disable-next-line no-control-regex
-  if (!/^[a-zA-Z0-9_\u00A0-\uFFFF\s.#\[\]()>:~+*,='"|^$-]+$/.test(selector)) {
+  if (!/^[a-zA-Z0-9_\u00A0-\uFFFF\s.#\[\]()>:~+*,='"|^$%;!/?&-]+$/.test(selector)) {
     return { valid: false, reason: 'charset' };
   }
   return { valid: true };

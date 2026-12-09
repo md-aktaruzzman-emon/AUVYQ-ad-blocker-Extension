@@ -1,0 +1,6 @@
+HaGeZi's DNS Blocklists (Multi LIGHT)
+Licensed under GNU General Public License v3 (GPLv3).
+Source: https://github.com/hagezi/dns-blocklists
+Copyright (C) Gerd Zipfel (HaGeZi) and contributors.
+
+Compiled for AUVYQ local Declarative Net Request static rulesets.

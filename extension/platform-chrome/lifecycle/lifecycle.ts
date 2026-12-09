@@ -8,15 +8,24 @@ import { loadSettings, saveSettings, isSitePaused } from '../../core/storage/set
 import { STORAGE_KEYS, defaultSettings } from '../../core/storage/schema.js';
 import { isRecord, isFiniteNumber } from '../../core/validation/schemas.js';
 import { compileRulesDetailed } from '../../core/rule-compiler/compiler.js';
-import { applyQuota, SAFE_DYNAMIC_CAPACITY } from '../../core/quota-manager/quota.js';
+import {
+  applyQuota,
+  SAFE_DYNAMIC_CAPACITY,
+  UNSAFE_DYNAMIC_CAPACITY,
+  REGEX_RULE_CAPACITY,
+  classifyRuleSafety,
+  isRegexRule,
+  validateDynamicRuleQuota
+} from '../../core/quota-manager/quota.js';
 import { applyPackDiff, setSitePause, dnrMutex, assignPackIds } from '../dnr-adapter/adapter.js';
 import { COOKIE_SWEEP_ALARM, COOKIE_SWEEP_PERIOD_MINUTES } from '../cookie-guard/guard.js';
-import { defaultUpdateState } from '../../core/update-channel/channel.js';
+import { defaultUpdateState, validateListPayload } from '../../core/update-channel/channel.js';
 import { registerPackRuleCategories } from '../request-observer/observer.js';
 import { updateBadge } from '../badge/badge.js';
 import { invalidateCosmeticCaches } from '../../core/cosmetic-engine/cache.js';
 import { hydrateThreatFeedFromStorage } from '../../core/threat-intelligence/intel.js';
-import type { Settings, UpdateState } from '../../types/schemas.js';
+import { validateCompiledPack } from '../../core/validation/schemas.js';
+import type { CompiledPack, Settings, UpdateState } from '../../types/schemas.js';
 
 const log = createLogger('lifecycle');
 
@@ -45,7 +54,10 @@ let defaultPackChecked = false;
 
 export const DEFAULT_LIST_URL = 'data/default-filters.txt';
 export const DEFAULT_LIST_ID = 'default';
-export const STATIC_RULESET_IDS = ['main', 'ads', 'trackers', 'annoyances', 'ads-trackers'];
+export const STATIC_RULESET_IDS = [
+  'main', 'ads', 'ads-2', 'trackers', 'trackers-2', 'trackers-3',
+  'annoyances', 'ads-trackers', 'telemetry', 'telemetry-2'
+];
 export const MASTER_ALLOW_RULE_ID = 30000;
 
 export function getCachedSettings(): Settings | null {
@@ -122,6 +134,7 @@ export async function ensureInitialized(): Promise<Settings> {
           }
         }
       }
+      await rehydratePackRuleCategories();
       void activateDefaultPackIfNeeded();
       await syncFastBypassCache(cachedSettings);
       void updateBadge(cachedSettings);
@@ -192,23 +205,23 @@ export async function syncNetworkBlocking(enabled: boolean, settings?: Settings)
         const trackersOn = settings ? settings.modules.trackers : true;
         const annoyancesOn = settings ? (settings.modules.annoyances === true) : false;
 
-        if (adsOn) enableIds.push('ads');
-        else disableIds.push('ads');
+        if (adsOn) enableIds.push('ads', 'ads-2');
+        else disableIds.push('ads', 'ads-2');
 
-        if (trackersOn) enableIds.push('trackers');
-        else disableIds.push('trackers');
+        if (trackersOn) enableIds.push('trackers', 'trackers-2', 'trackers-3');
+        else disableIds.push('trackers', 'trackers-2', 'trackers-3');
 
         if (annoyancesOn) enableIds.push('annoyances');
         else disableIds.push('annoyances');
 
-        if (adsOn || trackersOn) enableIds.push('ads-trackers');
-        else disableIds.push('ads-trackers');
+        if (adsOn || trackersOn) enableIds.push('ads-trackers', 'telemetry', 'telemetry-2');
+        else disableIds.push('ads-trackers', 'telemetry', 'telemetry-2');
 
-        if (enableIds.length > 0 && chrome.declarativeNetRequest?.updateEnabledRulesets) {
-          await chrome.declarativeNetRequest.updateEnabledRulesets({ enableRulesetIds: enableIds });
-        }
-        if (disableIds.length > 0 && chrome.declarativeNetRequest?.updateEnabledRulesets) {
-          await chrome.declarativeNetRequest.updateEnabledRulesets({ disableRulesetIds: disableIds });
+        if ((enableIds.length > 0 || disableIds.length > 0) && chrome.declarativeNetRequest?.updateEnabledRulesets) {
+          await chrome.declarativeNetRequest.updateEnabledRulesets({
+            ...(enableIds.length > 0 ? { enableRulesetIds: enableIds } : {}),
+            ...(disableIds.length > 0 ? { disableRulesetIds: disableIds } : {})
+          });
         }
       } else if (chrome.declarativeNetRequest?.updateEnabledRulesets) {
         await chrome.declarativeNetRequest.updateEnabledRulesets({ disableRulesetIds: [...STATIC_RULESET_IDS] });
@@ -238,14 +251,56 @@ export async function syncNetworkBlocking(enabled: boolean, settings?: Settings)
   });
 }
 
+function extractPackDnrEntries(pack: CompiledPack): { key: string; rule: chrome.declarativeNetRequest.Rule }[] {
+  const entries: { key: string; rule: chrome.declarativeNetRequest.Rule }[] = [];
+  for (const [cat, arr] of Object.entries(pack.dnrRules)) {
+    if (!Array.isArray(arr)) continue;
+    for (let i = 0; i < arr.length; i++) {
+      const rule = arr[i] as chrome.declarativeNetRequest.Rule | undefined;
+      if (!rule || typeof rule !== 'object') continue;
+      entries.push({ key: `lkg:${cat}:${i}:${JSON.stringify(rule.condition)}`, rule });
+    }
+  }
+  return entries;
+}
+
 /**
- * Compiles a raw filter list text and applies it to DNR with automatic rollback on error.
+ * Restores the last-known-good compiled pack from chrome.storage.local when an update or write fails.
+ */
+export async function rollbackToLastGoodPack(): Promise<{ restored: boolean; error?: string }> {
+  try {
+    const stored = await chrome.storage.local.get([STORAGE_KEYS.lastGoodPack, STORAGE_KEYS.pack]);
+    const candidate = stored[STORAGE_KEYS.lastGoodPack] ?? stored[STORAGE_KEYS.pack];
+    const valid = validateCompiledPack(candidate);
+    if (!valid.ok) {
+      return { restored: false, error: 'no valid last-known-good pack available' };
+    }
+    const entries = extractPackDnrEntries(valid.value);
+    const report = await applyPackDiff(entries);
+    if (report.rolledBack && report.error) {
+      return { restored: false, error: report.error };
+    }
+    await chrome.storage.local.set({ [STORAGE_KEYS.pack]: valid.value });
+    invalidateCosmeticCaches();
+    return { restored: true };
+  } catch (error) {
+    return { restored: false, error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/**
+ * Compiles a raw filter list text and applies it to DNR with quota checks,
+ * last-known-good snapshot preservation, and automatic rollback on error.
  */
 export async function activatePackFromListText(
   listText: string,
   listId: string
 ): Promise<{ activated: boolean; error?: string; stats?: unknown }> {
   if (activating) return { activated: false, error: 'activation already in progress' };
+  const payloadCheck = validateListPayload(listText);
+  if (!payloadCheck.ok) {
+    return { activated: false, error: payloadCheck.error };
+  }
   activating = true;
   try {
     const parsed = await import('../../core/rule-parser/parser.js').then((m) => m.parseFilterListWithStats(listText, listId));
@@ -261,6 +316,38 @@ export async function activatePackFromListText(
       SAFE_DYNAMIC_CAPACITY
     );
 
+    // Enforce partitioned MV3 unsafe (4,500) and regex (900) budgets cleanly before Chrome DNR calls.
+    let keptEntries = quota.kept;
+    const quotaCheck = validateDynamicRuleQuota(keptEntries.map((k) => k.rule));
+    let partitionDropped = 0;
+    if (!quotaCheck.valid) {
+      let safeCount = 0;
+      let unsafeCount = 0;
+      let regexCount = 0;
+      const filtered: typeof keptEntries = [];
+      for (const item of keptEntries) {
+        const unsafe = classifyRuleSafety(item.rule) === 'unsafe';
+        const regex = isRegexRule(item.rule);
+        if (regex && regexCount >= REGEX_RULE_CAPACITY) {
+          partitionDropped += 1;
+          continue;
+        }
+        if (unsafe && unsafeCount >= UNSAFE_DYNAMIC_CAPACITY) {
+          partitionDropped += 1;
+          continue;
+        }
+        if (!unsafe && safeCount >= SAFE_DYNAMIC_CAPACITY) {
+          partitionDropped += 1;
+          continue;
+        }
+        if (regex) regexCount += 1;
+        if (unsafe) unsafeCount += 1;
+        else safeCount += 1;
+        filtered.push(item);
+      }
+      keptEntries = filtered;
+    }
+
     const perDomainCss = compiled.pack.cosmetic.perDomain;
     const demoted = quota.demotedCss;
     const additionalGeneric = demoted.join('\n');
@@ -268,42 +355,61 @@ export async function activatePackFromListText(
       ? (additionalGeneric.length > 0 ? `${compiled.pack.cosmetic.genericCss}\n${additionalGeneric}` : compiled.pack.cosmetic.genericCss)
       : additionalGeneric;
 
-    const pack = {
+    const pack: CompiledPack = {
       ...compiled.pack,
       cosmetic: {
         genericCss: mergedGenericCss,
         perDomain: perDomainCss
       },
       stats: {
-        rulesCompiled: compiled.pack.stats.rulesCompiled + demoted.length,
-        dropped: compiled.pack.stats.dropped + quota.dropped,
+        rulesCompiled: compiled.pack.stats.rulesCompiled + demoted.length - partitionDropped,
+        dropped: compiled.pack.stats.dropped + quota.dropped + partitionDropped,
         downgradedToCosmetic: compiled.pack.stats.downgradedToCosmetic + quota.stats.demotedToCosmetic
       }
     };
 
-    const report = await applyPackDiff(quota.kept.map((kept) => ({ key: kept.key, rule: kept.rule })));
+    if (pack.stats.rulesCompiled <= 0) {
+      return { activated: false, error: 'compiled pack produced 0 active rules' };
+    }
+
+    // Preserve previous valid pack as last-known-good snapshot prior to mutating live rules.
+    const existingRaw = await chrome.storage.local.get(STORAGE_KEYS.pack).catch(() => ({} as Record<string, unknown>));
+    const prevPackCheck = validateCompiledPack(existingRaw[STORAGE_KEYS.pack]);
+    const previousValidPack = prevPackCheck.ok ? prevPackCheck.value : null;
+
+    const report = await applyPackDiff(keptEntries.map((kept) => ({ key: kept.key, rule: kept.rule })));
     if (report.rolledBack) {
       return { activated: false, error: report.error ?? 'DNR update failed; previous rules remain active' };
     }
 
     const categories = new Map<number, 'ads' | 'trackers' | 'params'>();
-    const withIds = assignPackIds(quota.kept.map((k) => ({ key: k.key, rule: k.rule })));
-    for (let i = 0; i < quota.kept.length; i++) {
-      const kept = quota.kept[i];
+    const withIds = assignPackIds(keptEntries.map((k) => ({ key: k.key, rule: k.rule })));
+    for (let i = 0; i < keptEntries.length; i++) {
+      const kept = keptEntries[i];
       const assigned = withIds[i];
       if (!kept || !assigned) continue;
       if (assigned.action.redirect?.transform !== undefined) categories.set(assigned.id, 'params');
       else if (kept.category === 'trackers') categories.set(assigned.id, 'trackers');
       else categories.set(assigned.id, 'ads');
     }
-    registerPackRuleCategories(categories);
 
-    await chrome.storage.local.set({
-      [STORAGE_KEYS.pack]: pack,
-      [STORAGE_KEYS.packRuleCategories]: Array.from(categories.entries())
-    });
+    try {
+      await chrome.storage.local.set({
+        ...(previousValidPack ? { [STORAGE_KEYS.lastGoodPack]: previousValidPack } : {}),
+        [STORAGE_KEYS.pack]: pack,
+        [STORAGE_KEYS.packRuleCategories]: Array.from(categories.entries())
+      });
+    } catch (storageErr) {
+      // Storage persistence failed after DNR mutation: revert DNR back to previous valid snapshot.
+      if (previousValidPack) {
+        await applyPackDiff(extractPackDnrEntries(previousValidPack)).catch(() => undefined);
+      }
+      return { activated: false, error: `pack storage failed: ${storageErr instanceof Error ? storageErr.message : String(storageErr)}` };
+    }
+
+    registerPackRuleCategories(categories);
     invalidateCosmeticCaches();
-    log.info(`pack applied: +${report.added} -${report.removed}, demoted ${quota.stats.demotedToCosmetic}, dropped ${quota.dropped}`);
+    log.info(`pack applied: +${report.added} -${report.removed}, demoted ${quota.stats.demotedToCosmetic}, dropped ${quota.dropped + partitionDropped}`);
     return { activated: true, stats: pack.stats };
   } catch (error) {
     return { activated: false, error: error instanceof Error ? error.message : String(error) };

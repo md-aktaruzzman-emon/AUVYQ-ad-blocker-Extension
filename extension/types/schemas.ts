@@ -12,7 +12,11 @@ export interface FilterIR {
     match: {
       domains?: string[];
       notDomains?: string[];
+      denyallow?: string[];
       resourceTypes: string[];
+      excludedResourceTypes?: string[];
+      requestMethods?: string[];
+      excludedRequestMethods?: string[];
       thirdParty?: boolean;
     };
     pattern: {
@@ -153,6 +157,11 @@ export interface UpdateState {
   status: 'up-to-date' | 'update-available' | 'checking' | 'failed';
   lastError?: string;
   endpoint: string;
+  etag?: string;
+  lastModified?: string;
+  lastSuccessAt?: number;
+  lastRollbackAt?: number;
+  packagesUpdated?: number;
 }
 
 export type CookieCategory = 'tracker' | 'analytics' | 'session' | 'essential';

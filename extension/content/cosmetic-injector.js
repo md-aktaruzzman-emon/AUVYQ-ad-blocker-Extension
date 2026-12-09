@@ -572,11 +572,18 @@
 
     authoritativeRpcEnabled = true;
     isProtectionActive = true;
+    const exceptedSet = new Set(Array.isArray(data?.exceptedSelectors) ? data.exceptedSelectors : []);
+    const effectiveBuiltin = exceptedSet.size > 0
+      ? BUILTIN_SELECTORS.filter((sel) => !exceptedSet.has(sel))
+      : BUILTIN_SELECTORS;
     tryInjectBuiltin();
+    if (exceptedSet.size > 0 && builtinStyle !== null) {
+      builtinStyle.textContent = effectiveBuiltin.map((s) => `${s}{display:none !important}`).join('\n');
+    }
     injectPackCss(data && typeof data.css === 'string' ? data.css : '');
 
     const extraSelectors = data && Array.isArray(data.selectors) ? sanitizeNativeSelectors(data.selectors) : [];
-    activeSelectors = BUILTIN_SELECTORS.concat(extraSelectors);
+    activeSelectors = effectiveBuiltin.concat(extraSelectors);
     compileSelectorGroups(activeSelectors);
 
     // Bounded initial scan scheduled off critical path (combined selector chunks only)

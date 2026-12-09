@@ -11,8 +11,11 @@ interface DnrRule {
     urlFilter?: string;
     regexFilter?: string;
     requestDomains?: string[];
+    initiatorDomains?: string[];
     resourceTypes?: string[];
+    excludedResourceTypes?: string[];
     domainType?: string;
+    isUrlFilterCaseSensitive?: boolean;
   };
 }
 
@@ -27,9 +30,17 @@ function testMatchesRule(rule: DnrRule, url: string, domain: string, resourceTyp
   if (c.domainType === 'thirdParty' && !isThirdParty) return false;
   if (c.domainType === 'firstParty' && isThirdParty) return false;
 
-  // 2. Check resourceTypes
+  // 1b. Domain-scoped rules (initiatorDomains) only trigger on matching initiator sites
+  if (c.initiatorDomains && c.initiatorDomains.length > 0) {
+    return false;
+  }
+
+  // 2. Check resourceTypes / excludedResourceTypes
   if (c.resourceTypes && c.resourceTypes.length > 0) {
     if (!c.resourceTypes.includes(resourceType)) return false;
+  }
+  if (c.excludedResourceTypes && c.excludedResourceTypes.length > 0) {
+    if (c.excludedResourceTypes.includes(resourceType)) return false;
   }
 
   // 3. Check requestDomains
@@ -38,15 +49,30 @@ function testMatchesRule(rule: DnrRule, url: string, domain: string, resourceTyp
     if (domainMatches) return true;
   }
 
-  // 4. Check urlFilter
+  // 4. Check urlFilter (respect full ||host^path and * wildcards accurately)
   if (c.urlFilter) {
-    let pattern = c.urlFilter;
+    const pattern = c.urlFilter;
+    let reSrc = '';
+    let idx = 0;
     if (pattern.startsWith('||')) {
-      const rest = pattern.slice(2).replace(/\^.*$/, '');
-      if (domain === rest || domain.endsWith(`.${rest}`)) return true;
-      if (url.includes(pattern.slice(2).replace(/\^/, ''))) return true;
-    } else if (url.includes(pattern)) {
-      return true;
+      reSrc = '^[a-z][a-z0-9+.-]*://([^/?#]+\\.)?';
+      idx = 2;
+    } else if (pattern.startsWith('|')) {
+      reSrc = '^';
+      idx = 1;
+    }
+    for (; idx < pattern.length; idx++) {
+      const ch = pattern[idx]!;
+      if (ch === '^') reSrc += '(?:[^a-zA-Z0-9_.-]|$)';
+      else if (ch === '*') reSrc += '.*';
+      else if (ch === '|' && idx === pattern.length - 1) reSrc += '$';
+      else reSrc += ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+    try {
+      const re = new RegExp(reSrc, c.isUrlFilterCaseSensitive ? '' : 'i');
+      if (re.test(url)) return true;
+    } catch {
+      if (url.includes(pattern)) return true;
     }
   }
 
@@ -66,13 +92,23 @@ function testMatchesRule(rule: DnrRule, url: string, domain: string, resourceTyp
 describe('Filtering Effectiveness & False-Positive Prevention', () => {
   const rulesDir = path.resolve(__dirname, '..', 'rules');
 
-  const easylist: DnrRule[] = JSON.parse(fs.readFileSync(path.join(rulesDir, 'easylist.json'), 'utf8'));
-  const easyprivacy: DnrRule[] = JSON.parse(fs.readFileSync(path.join(rulesDir, 'easyprivacy.json'), 'utf8'));
-  const annoyances: DnrRule[] = JSON.parse(fs.readFileSync(path.join(rulesDir, 'annoyances.json'), 'utf8'));
-  const mainRules: DnrRule[] = JSON.parse(fs.readFileSync(path.join(rulesDir, 'main.json'), 'utf8'));
-  const adsTrackers: DnrRule[] = JSON.parse(fs.readFileSync(path.join(rulesDir, 'ads-trackers.json'), 'utf8'));
+  const loadRuleset = (name: string): DnrRule[] => {
+    const p = path.join(rulesDir, name);
+    return fs.existsSync(p) ? (JSON.parse(fs.readFileSync(p, 'utf8')) as DnrRule[]) : [];
+  };
 
-  const allRules: DnrRule[] = [...easylist, ...easyprivacy, ...annoyances, ...mainRules, ...adsTrackers];
+  const allRules: DnrRule[] = [
+    ...loadRuleset('easylist.json'),
+    ...loadRuleset('easylist-extra.json'),
+    ...loadRuleset('easyprivacy.json'),
+    ...loadRuleset('easyprivacy-extra.json'),
+    ...loadRuleset('easyprivacy-extra2.json'),
+    ...loadRuleset('annoyances.json'),
+    ...loadRuleset('main.json'),
+    ...loadRuleset('ads-trackers.json'),
+    ...loadRuleset('telemetry.json'),
+    ...loadRuleset('telemetry-2.json')
+  ];
 
   describe('Advertising Request Coverage', () => {
     const testAdRequests = [

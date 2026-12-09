@@ -1,10 +1,10 @@
 {
   "version": "2026.12.09",
-  "updatedAt": "2026-12-09T12:00:00Z",
+  "updatedAt": "2026-12-09T13:35:00Z",
   "sources": [
     {
       "id": "easylist",
-      "name": "EasyList Core Pinned Snapshot",
+      "name": "EasyList (Official Upstream)",
       "category": "ads",
       "maintainer": "The EasyList Authors",
       "upstreamUrl": "https://easylist.to/easylist/easylist.txt",
@@ -13,11 +13,11 @@
       "licenseFile": "licenses/EASYLIST-LICENSE.txt",
       "attribution": "Copyright (C) EasyList authors and contributors (https://easylist.to)",
       "verifiedAt": "2026-12-09",
-      "updateStrategy": "signed-offline-curated-snapshot"
+      "updateStrategy": "signed-offline-upstream-snapshot"
     },
     {
       "id": "easyprivacy",
-      "name": "EasyPrivacy Core Pinned Snapshot",
+      "name": "EasyPrivacy (Official Upstream)",
       "category": "trackers",
       "maintainer": "The EasyList / EasyPrivacy Authors",
       "upstreamUrl": "https://easylist.to/easylist/easyprivacy.txt",
@@ -26,7 +26,7 @@
       "licenseFile": "licenses/EASYPRIVACY-LICENSE.txt",
       "attribution": "Copyright (C) EasyList / EasyPrivacy authors and contributors (https://easylist.to)",
       "verifiedAt": "2026-12-09",
-      "updateStrategy": "signed-offline-curated-snapshot"
+      "updateStrategy": "signed-offline-upstream-snapshot"
     },
     {
       "id": "peter-lowe",
@@ -39,7 +39,7 @@
       "licenseFile": "licenses/PETER-LOWE-LICENSE.txt",
       "attribution": "Copyright (C) Peter Lowe (pgl@yoyo.org - https://pgl.yoyo.org/adservers/)",
       "verifiedAt": "2026-12-09",
-      "updateStrategy": "signed-offline-curated-snapshot"
+      "updateStrategy": "signed-offline-upstream-snapshot"
     },
     {
       "id": "annoyances",
@@ -53,6 +53,19 @@
       "attribution": "Copyright (C) Fanboy / EasyList contributors (https://easylist.to)",
       "verifiedAt": "2026-12-09",
       "updateStrategy": "signed-offline-curated-snapshot"
+    },
+    {
+      "id": "hagezi-light",
+      "name": "HaGeZi's Multi LIGHT DNS & Telemetry Blocklist",
+      "category": "telemetry",
+      "maintainer": "Gerd Zipfel (HaGeZi)",
+      "upstreamUrl": "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/light.txt",
+      "localFile": "vendor/lists/hagezi-light.txt",
+      "license": "GPLv3",
+      "licenseFile": "licenses/HAGEZI-LICENSE.txt",
+      "attribution": "Copyright (C) Gerd Zipfel (https://github.com/hagezi/dns-blocklists)",
+      "verifiedAt": "2026-12-09",
+      "updateStrategy": "signed-offline-upstream-snapshot"
     }
   ]
 }
