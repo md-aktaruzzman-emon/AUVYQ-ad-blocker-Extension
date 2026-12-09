@@ -93,6 +93,13 @@ jobs:
           xvfb-run --auto-servernum node tools/verify-dnr-chrome.mjs --exe="${CHROME_BIN}" > /tmp/dnr-verify.log 2>&1
           EXIT_CODE=$?
           cat /tmp/dnr-verify.log
+          if [ "${EXIT_CODE}" -ne 0 ]; then
+            ERR_TAIL=$(tail -n 12 /tmp/dnr-verify.log | tr '\n' ' ' | sed 's/%/%25/g')
+            echo "::error title=Chrome ${CHROME_VERSION} DNR Verification Failed::${ERR_TAIL}"
+          else
+            SUMMARY_LINE=$(node -e "const fs=require('fs'); const txt=fs.readFileSync('/tmp/dnr-verify.log','utf8'); const i=txt.indexOf('{'); const j=JSON.parse(txt.slice(i)); console.log(JSON.stringify({ ua: j.userAgent, constants: j.runtimeConstants, quotaProbe: j.quotaProbe, priorityMatrixVerified: j.priorityMatrixVerified, adBlockedInBrowser: j.adBlockedInBrowser }));" 2>/dev/null || echo "verified")
+            echo "::notice title=Chrome ${CHROME_VERSION} Passed::${SUMMARY_LINE}"
+          fi
           {
             echo "### Chrome ${CHROME_VERSION} (\`${{ matrix.chrome_target }}\`)"
             echo ""
