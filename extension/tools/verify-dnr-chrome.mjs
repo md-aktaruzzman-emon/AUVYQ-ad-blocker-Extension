@@ -412,11 +412,15 @@ async function main() {
     assert.equal(adBlockedInBrowser, true, 'real browser page must block http://doubleclick.net/ads.js');
 
     if (quotaProbe) {
-      const hasLargeQuota = (baseReport.runtimeConstants.MAX_NUMBER_OF_DYNAMIC_RULES ?? 0) >= 30000;
-      if (hasLargeQuota) {
+      const browserMajor = Number((baseReport.userAgent.match(/(?:Chrome|HeadlessChrome)\/(\d+)\./) || [])[1] || 0);
+      const expectsLargeQuota = (baseReport.runtimeConstants.MAX_NUMBER_OF_DYNAMIC_RULES ?? 0) >= 30000 && browserMajor >= 121;
+      if (expectsLargeQuota) {
         assert.equal(quotaProbe.installed5100, true, 'Chrome 121+ must allow >5,000 safe dynamic rules');
+        assert.equal(baseReport.diagnostics.dnr.capabilityMode, 'chrome-121-plus', 'Chrome 121+ must resolve chrome-121-plus');
       } else {
         assert.equal(quotaProbe.installed5100, false, 'Chrome 120 must enforce 5,000 dynamic rule ceiling');
+        assert.equal(baseReport.diagnostics.dnr.capabilityMode, 'chrome-120', 'Chrome 120 must resolve chrome-120');
+        assert.equal(baseReport.diagnostics.dnr.dynamicRulesMax, 5000, 'Chrome 120 must cap dynamicRulesMax at 5000');
       }
     }
 

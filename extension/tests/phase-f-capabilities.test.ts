@@ -136,6 +136,23 @@ describe('Phase F — DNR Capability Detection & Chrome Compatibility', () => {
     expect(caps.uncertaintyReasons.some((r) => r.includes('MAX_NUMBER_OF_DYNAMIC_RULES'))).toBe(true);
   });
 
+  it('enforces conservative 5,000 fallback on Chrome 120 even when MAX_NUMBER_OF_DYNAMIC_RULES=30000 is exposed', () => {
+    const caps = resolveDnrCapabilities({
+      userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/120.0.0.0 Safari/537.36',
+      dnr: {
+        MAX_NUMBER_OF_DYNAMIC_RULES: 30000,
+        MAX_NUMBER_OF_UNSAFE_DYNAMIC_RULES: 5000
+      } as unknown as Partial<typeof chrome.declarativeNetRequest>
+    });
+
+    expect(caps.browserMajorVersion).toBe(120);
+    expect(caps.capabilityMode).toBe('chrome-120');
+    expect(caps.supportsLargeSafeDynamicQuota).toBe(false);
+    expect(caps.maxDynamicRules).toBe(5000);
+    expect(caps.effectiveBudgets.totalDynamicBudget).toBeLessThanOrEqual(5000);
+    expect(caps.uncertaintyReasons.some((r) => r.includes('contradicts Chrome 120'))).toBe(true);
+  });
+
   it('detects contradictory unsafe > total dynamic limits and clamps safely', () => {
     const caps = resolveDnrCapabilities({
       userAgent: 'Mozilla/5.0 Chrome/120.0.0.0 Safari/537.36',

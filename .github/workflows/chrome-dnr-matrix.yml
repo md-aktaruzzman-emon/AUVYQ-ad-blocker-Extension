@@ -51,9 +51,9 @@ jobs:
         working-directory: extension
         run: npm ci
 
-      - name: Build and validate production extension
+      - name: Typecheck, lint, build, and validate production extension
         working-directory: extension
-        run: npm run check
+        run: npm run typecheck && npm run lint && npx vitest run tests/phase-f-capabilities.test.ts tests/phase-f-quota-and-recovery.test.ts tests/phase-f-priority-matrix.test.ts && npm run build && npm run validate
 
       - name: Install Linux Chrome runtime dependencies
         working-directory: extension

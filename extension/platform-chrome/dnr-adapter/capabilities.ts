@@ -157,12 +157,17 @@ export function resolveDnrCapabilities(options?: {
 
   if (runtimeDynamicMax !== null) {
     runtimeConstantsFound += 1;
-    maxDynamicRules = runtimeDynamicMax;
-    supportsLargeSafeDynamicQuota = runtimeDynamicMax >= CHROME_121_DYNAMIC_QUOTA;
-    if (browserMajorVersion === 120 && supportsLargeSafeDynamicQuota) {
+    if (browserMajorVersion === 120 && runtimeDynamicMax >= CHROME_121_DYNAMIC_QUOTA) {
+      // Verified on Chrome 120.0.6099.109: runtime exposes MAX_NUMBER_OF_DYNAMIC_RULES=30000
+      // while actual dynamic rule installation is still capped at 5,000.
+      maxDynamicRules = CHROME_120_DYNAMIC_BASELINE;
+      supportsLargeSafeDynamicQuota = false;
       uncertaintyReasons.push(
-        `MAX_NUMBER_OF_DYNAMIC_RULES (${runtimeDynamicMax}) contradicts Chrome 120 User-Agent`
+        `MAX_NUMBER_OF_DYNAMIC_RULES (${runtimeDynamicMax}) contradicts Chrome 120 User-Agent; enforcing conservative ${CHROME_120_DYNAMIC_BASELINE} fallback`
       );
+    } else {
+      maxDynamicRules = runtimeDynamicMax;
+      supportsLargeSafeDynamicQuota = runtimeDynamicMax >= CHROME_121_DYNAMIC_QUOTA;
     }
   } else {
     inferredConstantsCount += 1;
