@@ -85,7 +85,21 @@ jobs:
           echo "CHROME_VERSION=${CHROME_VERSION}" >> "${GITHUB_ENV}"
 
       - name: Run real-browser DNR verification (${{ matrix.chrome_target }})
+        id: verify-dnr
         working-directory: extension
         run: |
+          set +e
           echo "Testing Chrome binary version: ${CHROME_VERSION}"
-          xvfb-run --auto-servernum node tools/verify-dnr-chrome.mjs --exe="${CHROME_BIN}"
+          xvfb-run --auto-servernum node tools/verify-dnr-chrome.mjs --exe="${CHROME_BIN}" > /tmp/dnr-verify.log 2>&1
+          EXIT_CODE=$?
+          cat /tmp/dnr-verify.log
+          {
+            echo "### Chrome ${CHROME_VERSION} (\`${{ matrix.chrome_target }}\`)"
+            echo ""
+            echo "Exit code: \`${EXIT_CODE}\`"
+            echo ""
+            echo '```text'
+            tail -n 80 /tmp/dnr-verify.log
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY}"
+          exit "${EXIT_CODE}"
