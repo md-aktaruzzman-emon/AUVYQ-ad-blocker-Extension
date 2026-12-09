@@ -1,0 +1,2330 @@
+{
+  "generatedAt": "2026-12-09T05:36:20.422Z",
+  "splits": [
+    "test",
+    "external"
+  ],
+  "thresholds": {
+    "flag": 0.4,
+    "hardBlock": 0.65,
+    "baselineML": 0.5,
+    "candidateML": 0.7
+  },
+  "tier1Frozen": "HEAD",
+  "integrity": {
+    "baseline": "verified",
+    "candidate": "verified"
+  },
+  "perSplit": {
+    "test": {
+      "records": 641,
+      "positives": 365,
+      "variants": {
+        "tier1_frozen": {
+          "samples": 641,
+          "positives": 365,
+          "negatives": 276,
+          "confusion": {
+            "tp": 121,
+            "fp": 22,
+            "tn": 254,
+            "fn": 244
+          },
+          "accuracy": 0.585,
+          "precision": 0.8462,
+          "recall": 0.3315,
+          "f1": 0.4764,
+          "fpr": 0.0797,
+          "fnr": 0.6685,
+          "rocAuc": 0.6511,
+          "prAuc": 0.6154,
+          "brier": 0.4215,
+          "ece": 0.4572,
+          "fprWilson95": [
+            0.0532,
+            0.1177
+          ],
+          "ci95": {
+            "iterations": 500,
+            "accuracy": [
+              0.5429,
+              0.624
+            ],
+            "f1": [
+              0.4196,
+              0.5296
+            ],
+            "fpr": [
+              0.0504,
+              0.1083
+            ],
+            "recall": [
+              0.2787,
+              0.381
+            ]
+          },
+          "precisionAtPrevalence": {
+            "1": 0.0403,
+            "10": 0.3161
+          },
+          "hardBlock": {
+            "fp": 17,
+            "tp": 21,
+            "fn": 344,
+            "recall": 0.0575,
+            "fpr": 0.0616
+          }
+        },
+        "tier1_current": {
+          "samples": 641,
+          "positives": 365,
+          "negatives": 276,
+          "confusion": {
+            "tp": 121,
+            "fp": 1,
+            "tn": 275,
+            "fn": 244
+          },
+          "accuracy": 0.6178,
+          "precision": 0.9918,
+          "recall": 0.3315,
+          "f1": 0.4969,
+          "fpr": 0.0036,
+          "fnr": 0.6685,
+          "rocAuc": 0.683,
+          "prAuc": 0.709,
+          "brier": 0.4049,
+          "ece": 0.4439,
+          "fprWilson95": [
+            0.0006,
+            0.0202
+          ],
+          "ci95": {
+            "iterations": 500,
+            "accuracy": [
+              0.5741,
+              0.6568
+            ],
+            "f1": [
+              0.4355,
+              0.5516
+            ],
+            "fpr": [
+              0,
+              0.0119
+            ],
+            "recall": [
+              0.2787,
+              0.381
+            ]
+          },
+          "precisionAtPrevalence": {
+            "1": 0.4819,
+            "10": 0.911
+          },
+          "hardBlock": {
+            "fp": 1,
+            "tp": 21,
+            "fn": 344,
+            "recall": 0.0575,
+            "fpr": 0.0036
+          }
+        },
+        "ml_baseline": {
+          "samples": 641,
+          "positives": 365,
+          "negatives": 276,
+          "confusion": {
+            "tp": 45,
+            "fp": 5,
+            "tn": 271,
+            "fn": 320
+          },
+          "accuracy": 0.493,
+          "precision": 0.9,
+          "recall": 0.1233,
+          "f1": 0.2169,
+          "fpr": 0.0181,
+          "fnr": 0.8767,
+          "rocAuc": 0.7684,
+          "prAuc": 0.7954,
+          "brier": 0.4137,
+          "ece": 0.4361,
+          "fprWilson95": [
+            0.0078,
+            0.0417
+          ],
+          "ci95": {
+            "iterations": 500,
+            "accuracy": [
+              0.454,
+              0.5289
+            ],
+            "f1": [
+              0.1655,
+              0.267
+            ],
+            "fpr": [
+              0.0038,
+              0.0364
+            ],
+            "recall": [
+              0.0919,
+              0.1567
+            ]
+          },
+          "precisionAtPrevalence": {
+            "1": 0.0644,
+            "10": 0.4308
+          },
+          "hardBlock": null
+        },
+        "hybrid_baseline_frozenT1": {
+          "samples": 641,
+          "positives": 365,
+          "negatives": 276,
+          "confusion": {
+            "tp": 143,
+            "fp": 27,
+            "tn": 249,
+            "fn": 222
+          },
+          "accuracy": 0.6115,
+          "precision": 0.8412,
+          "recall": 0.3918,
+          "f1": 0.5346,
+          "fpr": 0.0978,
+          "fnr": 0.6082,
+          "rocAuc": 0.7299,
+          "prAuc": 0.7267,
+          "brier": 0.3599,
+          "ece": 0.3867,
+          "fprWilson95": [
+            0.0681,
+            0.1386
+          ],
+          "ci95": {
+            "iterations": 500,
+            "accuracy": [
+              0.5694,
+              0.6505
+            ],
+            "f1": [
+              0.4822,
+              0.585
+            ],
+            "fpr": [
+              0.0659,
+              0.1317
+            ],
+            "recall": [
+              0.3404,
+              0.4422
+            ]
+          },
+          "precisionAtPrevalence": {
+            "1": 0.0389,
+            "10": 0.308
+          },
+          "hardBlock": {
+            "fp": 17,
+            "tp": 39,
+            "fn": 326,
+            "recall": 0.1068,
+            "fpr": 0.0616
+          }
+        },
+        "hybrid_baseline_currentT1": {
+          "samples": 641,
+          "positives": 365,
+          "negatives": 276,
+          "confusion": {
+            "tp": 143,
+            "fp": 6,
+            "tn": 270,
+            "fn": 222
+          },
+          "accuracy": 0.6443,
+          "precision": 0.9597,
+          "recall": 0.3918,
+          "f1": 0.5564,
+          "fpr": 0.0217,
+          "fnr": 0.6082,
+          "rocAuc": 0.7656,
+          "prAuc": 0.8023,
+          "brier": 0.3434,
+          "ece": 0.3748,
+          "fprWilson95": [
+            0.01,
+            0.0466
+          ],
+          "ci95": {
+            "iterations": 500,
+            "accuracy": [
+              0.6006,
+              0.6786
+            ],
+            "f1": [
+              0.502,
+              0.6064
+            ],
+            "fpr": [
+              0.007,
+              0.0415
+            ],
+            "recall": [
+              0.3404,
+              0.4422
+            ]
+          },
+          "precisionAtPrevalence": {
+            "1": 0.1542,
+            "10": 0.6673
+          },
+          "hardBlock": {
+            "fp": 1,
+            "tp": 39,
+            "fn": 326,
+            "recall": 0.1068,
+            "fpr": 0.0036
+          }
+        },
+        "ml_candidate": {
+          "samples": 641,
+          "positives": 365,
+          "negatives": 276,
+          "confusion": {
+            "tp": 141,
+            "fp": 2,
+            "tn": 274,
+            "fn": 224
+          },
+          "accuracy": 0.6474,
+          "precision": 0.986,
+          "recall": 0.3863,
+          "f1": 0.5551,
+          "fpr": 0.0072,
+          "fnr": 0.6137,
+          "rocAuc": 0.7888,
+          "prAuc": 0.8534,
+          "brier": 0.1969,
+          "ece": 0.1377,
+          "fprWilson95": [
+            0.002,
+            0.026
+          ],
+          "ci95": {
+            "iterations": 500,
+            "accuracy": [
+              0.6037,
+              0.6833
+            ],
+            "f1": [
+              0.4978,
+              0.6054
+            ],
+            "fpr": [
+              0,
+              0.0189
+            ],
+            "recall": [
+              0.3333,
+              0.437
+            ]
+          },
+          "precisionAtPrevalence": {
+            "1": 0.3515,
+            "10": 0.8564
+          },
+          "hardBlock": null
+        },
+        "hybrid_candidate_currentT1": {
+          "samples": 641,
+          "positives": 365,
+          "negatives": 276,
+          "confusion": {
+            "tp": 142,
+            "fp": 2,
+            "tn": 274,
+            "fn": 223
+          },
+          "accuracy": 0.649,
+          "precision": 0.9861,
+          "recall": 0.389,
+          "f1": 0.558,
+          "fpr": 0.0072,
+          "fnr": 0.611,
+          "rocAuc": 0.7781,
+          "prAuc": 0.8253,
+          "brier": 0.2086,
+          "ece": 0.1566,
+          "fprWilson95": [
+            0.002,
+            0.026
+          ],
+          "ci95": {
+            "iterations": 500,
+            "accuracy": [
+              0.6069,
+              0.688
+            ],
+            "f1": [
+              0.5041,
+              0.6087
+            ],
+            "fpr": [
+              0,
+              0.0189
+            ],
+            "recall": [
+              0.3388,
+              0.4399
+            ]
+          },
+          "precisionAtPrevalence": {
+            "1": 0.3531,
+            "10": 0.8572
+          },
+          "hardBlock": {
+            "fp": 2,
+            "tp": 141,
+            "fn": 224,
+            "recall": 0.3863,
+            "fpr": 0.0072
+          }
+        },
+        "hybrid_candidate_frozenT1": {
+          "samples": 641,
+          "positives": 365,
+          "negatives": 276,
+          "confusion": {
+            "tp": 142,
+            "fp": 23,
+            "tn": 253,
+            "fn": 223
+          },
+          "accuracy": 0.6162,
+          "precision": 0.8606,
+          "recall": 0.389,
+          "f1": 0.5358,
+          "fpr": 0.0833,
+          "fnr": 0.611,
+          "rocAuc": 0.7544,
+          "prAuc": 0.8047,
+          "brier": 0.2223,
+          "ece": 0.1814,
+          "fprWilson95": [
+            0.0562,
+            0.1219
+          ],
+          "ci95": {
+            "iterations": 500,
+            "accuracy": [
+              0.5741,
+              0.6537
+            ],
+            "f1": [
+              0.483,
+              0.5835
+            ],
+            "fpr": [
+              0.0517,
+              0.1139
+            ],
+            "recall": [
+              0.3388,
+              0.4399
+            ]
+          },
+          "precisionAtPrevalence": {
+            "1": 0.045,
+            "10": 0.3416
+          },
+          "hardBlock": {
+            "fp": 18,
+            "tp": 141,
+            "fn": 224,
+            "recall": 0.3863,
+            "fpr": 0.0652
+          }
+        }
+      }
+    },
+    "external": {
+      "records": 362,
+      "positives": 64,
+      "variants": {
+        "tier1_frozen": {
+          "samples": 362,
+          "positives": 64,
+          "negatives": 298,
+          "confusion": {
+            "tp": 1,
+            "fp": 2,
+            "tn": 296,
+            "fn": 63
+          },
+          "accuracy": 0.8204,
+          "precision": 0.3333,
+          "recall": 0.0156,
+          "f1": 0.0299,
+          "fpr": 0.0067,
+          "fnr": 0.9844,
+          "rocAuc": 0.5627,
+          "prAuc": 0.1515,
+          "brier": 0.1679,
+          "ece": 0.1666,
+          "fprWilson95": [
+            0.0018,
+            0.0241
+          ],
+          "ci95": {
+            "iterations": 500,
+            "accuracy": [
+              0.7818,
+              0.8619
+            ],
+            "f1": [
+              0,
+              0.0952
+            ],
+            "fpr": [
+              0,
+              0.017
+            ],
+            "recall": [
+              0,
+              0.0508
+            ]
+          },
+          "precisionAtPrevalence": {
+            "1": 0.023,
+            "10": 0.2055
+          },
+          "hardBlock": {
+            "fp": 0,
+            "tp": 0,
+            "fn": 64,
+            "recall": 0,
+            "fpr": 0
+          }
+        },
+        "tier1_current": {
+          "samples": 362,
+          "positives": 64,
+          "negatives": 298,
+          "confusion": {
+            "tp": 1,
+            "fp": 2,
+            "tn": 296,
+            "fn": 63
+          },
+          "accuracy": 0.8204,
+          "precision": 0.3333,
+          "recall": 0.0156,
+          "f1": 0.0299,
+          "fpr": 0.0067,
+          "fnr": 0.9844,
+          "rocAuc": 0.5627,
+          "prAuc": 0.1515,
+          "brier": 0.1679,
+          "ece": 0.1666,
+          "fprWilson95": [
+            0.0018,
+            0.0241
+          ],
+          "ci95": {
+            "iterations": 500,
+            "accuracy": [
+              0.7818,
+              0.8619
+            ],
+            "f1": [
+              0,
+              0.0952
+            ],
+            "fpr": [
+              0,
+              0.017
+            ],
+            "recall": [
+              0,
+              0.0508
+            ]
+          },
+          "precisionAtPrevalence": {
+            "1": 0.023,
+            "10": 0.2055
+          },
+          "hardBlock": {
+            "fp": 0,
+            "tp": 0,
+            "fn": 64,
+            "recall": 0,
+            "fpr": 0
+          }
+        },
+        "ml_baseline": {
+          "samples": 362,
+          "positives": 64,
+          "negatives": 298,
+          "confusion": {
+            "tp": 3,
+            "fp": 5,
+            "tn": 293,
+            "fn": 61
+          },
+          "accuracy": 0.8177,
+          "precision": 0.375,
+          "recall": 0.0469,
+          "f1": 0.0833,
+          "fpr": 0.0168,
+          "fnr": 0.9531,
+          "rocAuc": 0.5785,
+          "prAuc": 0.2431,
+          "brier": 0.1575,
+          "ece": 0.1332,
+          "fprWilson95": [
+            0.0072,
+            0.0387
+          ],
+          "ci95": {
+            "iterations": 500,
+            "accuracy": [
+              0.7762,
+              0.8591
+            ],
+            "f1": [
+              0,
+              0.1795
+            ],
+            "fpr": [
+              0.0034,
+              0.0325
+            ],
+            "recall": [
+              0,
+              0.1029
+            ]
+          },
+          "precisionAtPrevalence": {
+            "1": 0.0274,
+            "10": 0.2367
+          },
+          "hardBlock": null
+        },
+        "hybrid_baseline_frozenT1": {
+          "samples": 362,
+          "positives": 64,
+          "negatives": 298,
+          "confusion": {
+            "tp": 4,
+            "fp": 6,
+            "tn": 292,
+            "fn": 60
+          },
+          "accuracy": 0.8177,
+          "precision": 0.4,
+          "recall": 0.0625,
+          "f1": 0.1081,
+          "fpr": 0.0201,
+          "fnr": 0.9375,
+          "rocAuc": 0.5849,
+          "prAuc": 0.2265,
+          "brier": 0.1563,
+          "ece": 0.1285,
+          "fprWilson95": [
+            0.0093,
+            0.0432
+          ],
+          "ci95": {
+            "iterations": 500,
+            "accuracy": [
+              0.7762,
+              0.8591
+            ],
+            "f1": [
+              0.0247,
+              0.2154
+            ],
+            "fpr": [
+              0.0066,
+              0.0396
+            ],
+            "recall": [
+              0.0141,
+              0.1296
+            ]
+          },
+          "precisionAtPrevalence": {
+            "1": 0.0305,
+            "10": 0.2568
+          },
+          "hardBlock": {
+            "fp": 1,
+            "tp": 0,
+            "fn": 64,
+            "recall": 0,
+            "fpr": 0.0034
+          }
+        },
+        "hybrid_baseline_currentT1": {
+          "samples": 362,
+          "positives": 64,
+          "negatives": 298,
+          "confusion": {
+            "tp": 4,
+            "fp": 6,
+            "tn": 292,
+            "fn": 60
+          },
+          "accuracy": 0.8177,
+          "precision": 0.4,
+          "recall": 0.0625,
+          "f1": 0.1081,
+          "fpr": 0.0201,
+          "fnr": 0.9375,
+          "rocAuc": 0.5849,
+          "prAuc": 0.2265,
+          "brier": 0.1563,
+          "ece": 0.1285,
+          "fprWilson95": [
+            0.0093,
+            0.0432
+          ],
+          "ci95": {
+            "iterations": 500,
+            "accuracy": [
+              0.7762,
+              0.8591
+            ],
+            "f1": [
+              0.0247,
+              0.2154
+            ],
+            "fpr": [
+              0.0066,
+              0.0396
+            ],
+            "recall": [
+              0.0141,
+              0.1296
+            ]
+          },
+          "precisionAtPrevalence": {
+            "1": 0.0305,
+            "10": 0.2568
+          },
+          "hardBlock": {
+            "fp": 1,
+            "tp": 0,
+            "fn": 64,
+            "recall": 0,
+            "fpr": 0.0034
+          }
+        },
+        "ml_candidate": {
+          "samples": 362,
+          "positives": 64,
+          "negatives": 298,
+          "confusion": {
+            "tp": 7,
+            "fp": 2,
+            "tn": 296,
+            "fn": 57
+          },
+          "accuracy": 0.837,
+          "precision": 0.7778,
+          "recall": 0.1094,
+          "f1": 0.1918,
+          "fpr": 0.0067,
+          "fnr": 0.8906,
+          "rocAuc": 0.6172,
+          "prAuc": 0.3327,
+          "brier": 0.1563,
+          "ece": 0.1436,
+          "fprWilson95": [
+            0.0018,
+            0.0241
+          ],
+          "ci95": {
+            "iterations": 500,
+            "accuracy": [
+              0.8011,
+              0.8729
+            ],
+            "f1": [
+              0.0845,
+              0.3125
+            ],
+            "fpr": [
+              0,
+              0.0171
+            ],
+            "recall": [
+              0.0441,
+              0.1935
+            ]
+          },
+          "precisionAtPrevalence": {
+            "1": 0.1416,
+            "10": 0.6447
+          },
+          "hardBlock": null
+        },
+        "hybrid_candidate_currentT1": {
+          "samples": 362,
+          "positives": 64,
+          "negatives": 298,
+          "confusion": {
+            "tp": 8,
+            "fp": 4,
+            "tn": 294,
+            "fn": 56
+          },
+          "accuracy": 0.8343,
+          "precision": 0.6667,
+          "recall": 0.125,
+          "f1": 0.2105,
+          "fpr": 0.0134,
+          "fnr": 0.875,
+          "rocAuc": 0.6108,
+          "prAuc": 0.2641,
+          "brier": 0.1506,
+          "ece": 0.1255,
+          "fprWilson95": [
+            0.0052,
+            0.034
+          ],
+          "ci95": {
+            "iterations": 500,
+            "accuracy": [
+              0.7983,
+              0.8702
+            ],
+            "f1": [
+              0.1,
+              0.3377
+            ],
+            "fpr": [
+              0.0033,
+              0.0275
+            ],
+            "recall": [
+              0.0563,
+              0.2115
+            ]
+          },
+          "precisionAtPrevalence": {
+            "1": 0.0861,
+            "10": 0.509
+          },
+          "hardBlock": {
+            "fp": 2,
+            "tp": 7,
+            "fn": 57,
+            "recall": 0.1094,
+            "fpr": 0.0067
+          }
+        },
+        "hybrid_candidate_frozenT1": {
+          "samples": 362,
+          "positives": 64,
+          "negatives": 298,
+          "confusion": {
+            "tp": 8,
+            "fp": 4,
+            "tn": 294,
+            "fn": 56
+          },
+          "accuracy": 0.8343,
+          "precision": 0.6667,
+          "recall": 0.125,
+          "f1": 0.2105,
+          "fpr": 0.0134,
+          "fnr": 0.875,
+          "rocAuc": 0.6108,
+          "prAuc": 0.2641,
+          "brier": 0.1506,
+          "ece": 0.1255,
+          "fprWilson95": [
+            0.0052,
+            0.034
+          ],
+          "ci95": {
+            "iterations": 500,
+            "accuracy": [
+              0.7983,
+              0.8702
+            ],
+            "f1": [
+              0.1,
+              0.3377
+            ],
+            "fpr": [
+              0.0033,
+              0.0275
+            ],
+            "recall": [
+              0.0563,
+              0.2115
+            ]
+          },
+          "precisionAtPrevalence": {
+            "1": 0.0861,
+            "10": 0.509
+          },
+          "hardBlock": {
+            "fp": 2,
+            "tp": 7,
+            "fn": 57,
+            "recall": 0.1094,
+            "fpr": 0.0067
+          }
+        }
+      }
+    }
+  },
+  "slices": {
+    "popular_benign": {
+      "test": {
+        "n": 105,
+        "positives": 0,
+        "variants": {
+          "tier1_frozen": {
+            "fp": 0,
+            "tn": 105,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.0353,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "tier1_current": {
+            "fp": 0,
+            "tn": 105,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.0353,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "ml_baseline": {
+            "fp": 0,
+            "tn": 105,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.0353,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_baseline_frozenT1": {
+            "fp": 0,
+            "tn": 105,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.0353,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "hybrid_baseline_currentT1": {
+            "fp": 0,
+            "tn": 105,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.0353,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "ml_candidate": {
+            "fp": 0,
+            "tn": 105,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.0353,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_candidate_currentT1": {
+            "fp": 0,
+            "tn": 105,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.0353,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "hybrid_candidate_frozenT1": {
+            "fp": 0,
+            "tn": 105,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.0353,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          }
+        }
+      }
+    },
+    "nonpopular_benign": {
+      "test": {
+        "n": 137,
+        "positives": 0,
+        "variants": {
+          "tier1_frozen": {
+            "fp": 4,
+            "tn": 133,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0.0292,
+            "fprUpper95": 0.0727,
+            "hardBlockFp": 4,
+            "hardBlockTp": 0
+          },
+          "tier1_current": {
+            "fp": 0,
+            "tn": 137,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.0273,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "ml_baseline": {
+            "fp": 4,
+            "tn": 133,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0.0292,
+            "fprUpper95": 0.0727,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_baseline_frozenT1": {
+            "fp": 8,
+            "tn": 129,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0.0584,
+            "fprUpper95": 0.111,
+            "hardBlockFp": 4,
+            "hardBlockTp": 0
+          },
+          "hybrid_baseline_currentT1": {
+            "fp": 4,
+            "tn": 133,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0.0292,
+            "fprUpper95": 0.0727,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "ml_candidate": {
+            "fp": 1,
+            "tn": 136,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0.0073,
+            "fprUpper95": 0.0402,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_candidate_currentT1": {
+            "fp": 1,
+            "tn": 136,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0.0073,
+            "fprUpper95": 0.0402,
+            "hardBlockFp": 1,
+            "hardBlockTp": 0
+          },
+          "hybrid_candidate_frozenT1": {
+            "fp": 5,
+            "tn": 132,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0.0365,
+            "fprUpper95": 0.0826,
+            "hardBlockFp": 5,
+            "hardBlockTp": 0
+          }
+        }
+      },
+      "external": {
+        "n": 298,
+        "positives": 0,
+        "variants": {
+          "tier1_frozen": {
+            "fp": 2,
+            "tn": 296,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0.0067,
+            "fprUpper95": 0.0241,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "tier1_current": {
+            "fp": 2,
+            "tn": 296,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0.0067,
+            "fprUpper95": 0.0241,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "ml_baseline": {
+            "fp": 5,
+            "tn": 293,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0.0168,
+            "fprUpper95": 0.0387,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_baseline_frozenT1": {
+            "fp": 6,
+            "tn": 292,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0.0201,
+            "fprUpper95": 0.0432,
+            "hardBlockFp": 1,
+            "hardBlockTp": 0
+          },
+          "hybrid_baseline_currentT1": {
+            "fp": 6,
+            "tn": 292,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0.0201,
+            "fprUpper95": 0.0432,
+            "hardBlockFp": 1,
+            "hardBlockTp": 0
+          },
+          "ml_candidate": {
+            "fp": 2,
+            "tn": 296,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0.0067,
+            "fprUpper95": 0.0241,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_candidate_currentT1": {
+            "fp": 4,
+            "tn": 294,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0.0134,
+            "fprUpper95": 0.034,
+            "hardBlockFp": 2,
+            "hardBlockTp": 0
+          },
+          "hybrid_candidate_frozenT1": {
+            "fp": 4,
+            "tn": 294,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0.0134,
+            "fprUpper95": 0.034,
+            "hardBlockFp": 2,
+            "hardBlockTp": 0
+          }
+        }
+      }
+    },
+    "oauth_saas": {
+      "test": {
+        "n": 4,
+        "positives": 0,
+        "variants": {
+          "tier1_frozen": {
+            "fp": 0,
+            "tn": 4,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.4899,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "tier1_current": {
+            "fp": 0,
+            "tn": 4,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.4899,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "ml_baseline": {
+            "fp": 0,
+            "tn": 4,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.4899,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_baseline_frozenT1": {
+            "fp": 0,
+            "tn": 4,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.4899,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "hybrid_baseline_currentT1": {
+            "fp": 0,
+            "tn": 4,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.4899,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "ml_candidate": {
+            "fp": 0,
+            "tn": 4,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.4899,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_candidate_currentT1": {
+            "fp": 0,
+            "tn": 4,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.4899,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "hybrid_candidate_frozenT1": {
+            "fp": 0,
+            "tn": 4,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.4899,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          }
+        }
+      }
+    },
+    "ecommerce": {
+      "test": {
+        "n": 3,
+        "positives": 0,
+        "variants": {
+          "tier1_frozen": {
+            "fp": 0,
+            "tn": 3,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.5615,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "tier1_current": {
+            "fp": 0,
+            "tn": 3,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.5615,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "ml_baseline": {
+            "fp": 0,
+            "tn": 3,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.5615,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_baseline_frozenT1": {
+            "fp": 0,
+            "tn": 3,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.5615,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "hybrid_baseline_currentT1": {
+            "fp": 0,
+            "tn": 3,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.5615,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "ml_candidate": {
+            "fp": 0,
+            "tn": 3,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.5615,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_candidate_currentT1": {
+            "fp": 0,
+            "tn": 3,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.5615,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "hybrid_candidate_frozenT1": {
+            "fp": 0,
+            "tn": 3,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.5615,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          }
+        }
+      }
+    },
+    "financial": {
+      "test": {
+        "n": 8,
+        "positives": 3,
+        "variants": {
+          "tier1_frozen": {
+            "fp": 0,
+            "tn": 5,
+            "tp": 2,
+            "fn": 1,
+            "recall": 0.6667,
+            "fpr": 0,
+            "fprUpper95": 0.4345,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "tier1_current": {
+            "fp": 0,
+            "tn": 5,
+            "tp": 2,
+            "fn": 1,
+            "recall": 0.6667,
+            "fpr": 0,
+            "fprUpper95": 0.4345,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "ml_baseline": {
+            "fp": 0,
+            "tn": 5,
+            "tp": 2,
+            "fn": 1,
+            "recall": 0.6667,
+            "fpr": 0,
+            "fprUpper95": 0.4345,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_baseline_frozenT1": {
+            "fp": 0,
+            "tn": 5,
+            "tp": 3,
+            "fn": 0,
+            "recall": 1,
+            "fpr": 0,
+            "fprUpper95": 0.4345,
+            "hardBlockFp": 0,
+            "hardBlockTp": 2
+          },
+          "hybrid_baseline_currentT1": {
+            "fp": 0,
+            "tn": 5,
+            "tp": 3,
+            "fn": 0,
+            "recall": 1,
+            "fpr": 0,
+            "fprUpper95": 0.4345,
+            "hardBlockFp": 0,
+            "hardBlockTp": 2
+          },
+          "ml_candidate": {
+            "fp": 0,
+            "tn": 5,
+            "tp": 3,
+            "fn": 0,
+            "recall": 1,
+            "fpr": 0,
+            "fprUpper95": 0.4345,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_candidate_currentT1": {
+            "fp": 0,
+            "tn": 5,
+            "tp": 3,
+            "fn": 0,
+            "recall": 1,
+            "fpr": 0,
+            "fprUpper95": 0.4345,
+            "hardBlockFp": 0,
+            "hardBlockTp": 3
+          },
+          "hybrid_candidate_frozenT1": {
+            "fp": 0,
+            "tn": 5,
+            "tp": 3,
+            "fn": 0,
+            "recall": 1,
+            "fpr": 0,
+            "fprUpper95": 0.4345,
+            "hardBlockFp": 0,
+            "hardBlockTp": 3
+          }
+        }
+      }
+    },
+    "idn_benign": {
+      "test": {
+        "n": 17,
+        "positives": 0,
+        "variants": {
+          "tier1_frozen": {
+            "fp": 17,
+            "tn": 0,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 1,
+            "fprUpper95": 1,
+            "hardBlockFp": 12,
+            "hardBlockTp": 0
+          },
+          "tier1_current": {
+            "fp": 1,
+            "tn": 16,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0.0588,
+            "fprUpper95": 0.2698,
+            "hardBlockFp": 1,
+            "hardBlockTp": 0
+          },
+          "ml_baseline": {
+            "fp": 0,
+            "tn": 17,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0,
+            "fprUpper95": 0.1843,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_baseline_frozenT1": {
+            "fp": 17,
+            "tn": 0,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 1,
+            "fprUpper95": 1,
+            "hardBlockFp": 12,
+            "hardBlockTp": 0
+          },
+          "hybrid_baseline_currentT1": {
+            "fp": 1,
+            "tn": 16,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0.0588,
+            "fprUpper95": 0.2698,
+            "hardBlockFp": 1,
+            "hardBlockTp": 0
+          },
+          "ml_candidate": {
+            "fp": 1,
+            "tn": 16,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0.0588,
+            "fprUpper95": 0.2698,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_candidate_currentT1": {
+            "fp": 1,
+            "tn": 16,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 0.0588,
+            "fprUpper95": 0.2698,
+            "hardBlockFp": 1,
+            "hardBlockTp": 0
+          },
+          "hybrid_candidate_frozenT1": {
+            "fp": 17,
+            "tn": 0,
+            "tp": 0,
+            "fn": 0,
+            "recall": null,
+            "fpr": 1,
+            "fprUpper95": 1,
+            "hardBlockFp": 12,
+            "hardBlockTp": 0
+          }
+        }
+      }
+    },
+    "idn_all": {
+      "test": {
+        "n": 29,
+        "positives": 12,
+        "variants": {
+          "tier1_frozen": {
+            "fp": 17,
+            "tn": 0,
+            "tp": 12,
+            "fn": 0,
+            "recall": 1,
+            "fpr": 1,
+            "fprUpper95": 1,
+            "hardBlockFp": 12,
+            "hardBlockTp": 12
+          },
+          "tier1_current": {
+            "fp": 1,
+            "tn": 16,
+            "tp": 12,
+            "fn": 0,
+            "recall": 1,
+            "fpr": 0.0588,
+            "fprUpper95": 0.2698,
+            "hardBlockFp": 1,
+            "hardBlockTp": 12
+          },
+          "ml_baseline": {
+            "fp": 0,
+            "tn": 17,
+            "tp": 0,
+            "fn": 12,
+            "recall": 0,
+            "fpr": 0,
+            "fprUpper95": 0.1843,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_baseline_frozenT1": {
+            "fp": 17,
+            "tn": 0,
+            "tp": 12,
+            "fn": 0,
+            "recall": 1,
+            "fpr": 1,
+            "fprUpper95": 1,
+            "hardBlockFp": 12,
+            "hardBlockTp": 12
+          },
+          "hybrid_baseline_currentT1": {
+            "fp": 1,
+            "tn": 16,
+            "tp": 12,
+            "fn": 0,
+            "recall": 1,
+            "fpr": 0.0588,
+            "fprUpper95": 0.2698,
+            "hardBlockFp": 1,
+            "hardBlockTp": 12
+          },
+          "ml_candidate": {
+            "fp": 1,
+            "tn": 16,
+            "tp": 12,
+            "fn": 0,
+            "recall": 1,
+            "fpr": 0.0588,
+            "fprUpper95": 0.2698,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_candidate_currentT1": {
+            "fp": 1,
+            "tn": 16,
+            "tp": 12,
+            "fn": 0,
+            "recall": 1,
+            "fpr": 0.0588,
+            "fprUpper95": 0.2698,
+            "hardBlockFp": 1,
+            "hardBlockTp": 12
+          },
+          "hybrid_candidate_frozenT1": {
+            "fp": 17,
+            "tn": 0,
+            "tp": 12,
+            "fn": 0,
+            "recall": 1,
+            "fpr": 1,
+            "fprUpper95": 1,
+            "hardBlockFp": 12,
+            "hardBlockTp": 12
+          }
+        }
+      }
+    },
+    "phishing_real": {
+      "test": {
+        "n": 236,
+        "positives": 236,
+        "variants": {
+          "tier1_frozen": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 6,
+            "fn": 230,
+            "recall": 0.0254,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 2
+          },
+          "tier1_current": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 6,
+            "fn": 230,
+            "recall": 0.0254,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 2
+          },
+          "ml_baseline": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 16,
+            "fn": 220,
+            "recall": 0.0678,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_baseline_frozenT1": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 17,
+            "fn": 219,
+            "recall": 0.072,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 8
+          },
+          "hybrid_baseline_currentT1": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 17,
+            "fn": 219,
+            "recall": 0.072,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 8
+          },
+          "ml_candidate": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 18,
+            "fn": 218,
+            "recall": 0.0763,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_candidate_currentT1": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 18,
+            "fn": 218,
+            "recall": 0.0763,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 18
+          },
+          "hybrid_candidate_frozenT1": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 18,
+            "fn": 218,
+            "recall": 0.0763,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 18
+          }
+        }
+      },
+      "external": {
+        "n": 64,
+        "positives": 64,
+        "variants": {
+          "tier1_frozen": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 1,
+            "fn": 63,
+            "recall": 0.0156,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "tier1_current": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 1,
+            "fn": 63,
+            "recall": 0.0156,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "ml_baseline": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 3,
+            "fn": 61,
+            "recall": 0.0469,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_baseline_frozenT1": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 4,
+            "fn": 60,
+            "recall": 0.0625,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "hybrid_baseline_currentT1": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 4,
+            "fn": 60,
+            "recall": 0.0625,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "ml_candidate": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 7,
+            "fn": 57,
+            "recall": 0.1094,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_candidate_currentT1": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 8,
+            "fn": 56,
+            "recall": 0.125,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 7
+          },
+          "hybrid_candidate_frozenT1": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 8,
+            "fn": 56,
+            "recall": 0.125,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 7
+          }
+        }
+      }
+    },
+    "phishing_fixture": {
+      "test": {
+        "n": 7,
+        "positives": 7,
+        "variants": {
+          "tier1_frozen": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 3,
+            "fn": 4,
+            "recall": 0.4286,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 3
+          },
+          "tier1_current": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 3,
+            "fn": 4,
+            "recall": 0.4286,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 3
+          },
+          "ml_baseline": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 7,
+            "fn": 0,
+            "recall": 1,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_baseline_frozenT1": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 7,
+            "fn": 0,
+            "recall": 1,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 5
+          },
+          "hybrid_baseline_currentT1": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 7,
+            "fn": 0,
+            "recall": 1,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 5
+          },
+          "ml_candidate": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 4,
+            "fn": 3,
+            "recall": 0.5714,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_candidate_currentT1": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 5,
+            "fn": 2,
+            "recall": 0.7143,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 5
+          },
+          "hybrid_candidate_frozenT1": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 5,
+            "fn": 2,
+            "recall": 0.7143,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 5
+          }
+        }
+      }
+    },
+    "typosquat": {
+      "test": {
+        "n": 100,
+        "positives": 100,
+        "variants": {
+          "tier1_frozen": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 95,
+            "fn": 5,
+            "recall": 0.95,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 1
+          },
+          "tier1_current": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 95,
+            "fn": 5,
+            "recall": 0.95,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 1
+          },
+          "ml_baseline": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 14,
+            "fn": 86,
+            "recall": 0.14,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_baseline_frozenT1": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 98,
+            "fn": 2,
+            "recall": 0.98,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 8
+          },
+          "hybrid_baseline_currentT1": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 98,
+            "fn": 2,
+            "recall": 0.98,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 8
+          },
+          "ml_candidate": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 97,
+            "fn": 3,
+            "recall": 0.97,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_candidate_currentT1": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 97,
+            "fn": 3,
+            "recall": 0.97,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 97
+          },
+          "hybrid_candidate_frozenT1": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 97,
+            "fn": 3,
+            "recall": 0.97,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 97
+          }
+        }
+      }
+    },
+    "homoglyph": {
+      "test": {
+        "n": 15,
+        "positives": 15,
+        "variants": {
+          "tier1_frozen": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 15,
+            "fn": 0,
+            "recall": 1,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 15
+          },
+          "tier1_current": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 15,
+            "fn": 0,
+            "recall": 1,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 15
+          },
+          "ml_baseline": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 3,
+            "fn": 12,
+            "recall": 0.2,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_baseline_frozenT1": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 15,
+            "fn": 0,
+            "recall": 1,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 15
+          },
+          "hybrid_baseline_currentT1": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 15,
+            "fn": 0,
+            "recall": 1,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 15
+          },
+          "ml_candidate": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 15,
+            "fn": 0,
+            "recall": 1,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_candidate_currentT1": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 15,
+            "fn": 0,
+            "recall": 1,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 15
+          },
+          "hybrid_candidate_frozenT1": {
+            "fp": 0,
+            "tn": 0,
+            "tp": 15,
+            "fn": 0,
+            "recall": 1,
+            "fpr": null,
+            "fprUpper95": null,
+            "hardBlockFp": 0,
+            "hardBlockTp": 15
+          }
+        }
+      }
+    },
+    "redirect_pattern": {
+      "test": {
+        "n": 4,
+        "positives": 2,
+        "variants": {
+          "tier1_frozen": {
+            "fp": 0,
+            "tn": 2,
+            "tp": 0,
+            "fn": 2,
+            "recall": 0,
+            "fpr": 0,
+            "fprUpper95": 0.6576,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "tier1_current": {
+            "fp": 0,
+            "tn": 2,
+            "tp": 0,
+            "fn": 2,
+            "recall": 0,
+            "fpr": 0,
+            "fprUpper95": 0.6576,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "ml_baseline": {
+            "fp": 1,
+            "tn": 1,
+            "tp": 2,
+            "fn": 0,
+            "recall": 1,
+            "fpr": 0.5,
+            "fprUpper95": 0.9055,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_baseline_frozenT1": {
+            "fp": 1,
+            "tn": 1,
+            "tp": 2,
+            "fn": 0,
+            "recall": 1,
+            "fpr": 0.5,
+            "fprUpper95": 0.9055,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "hybrid_baseline_currentT1": {
+            "fp": 1,
+            "tn": 1,
+            "tp": 2,
+            "fn": 0,
+            "recall": 1,
+            "fpr": 0.5,
+            "fprUpper95": 0.9055,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "ml_candidate": {
+            "fp": 0,
+            "tn": 2,
+            "tp": 2,
+            "fn": 0,
+            "recall": 1,
+            "fpr": 0,
+            "fprUpper95": 0.6576,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_candidate_currentT1": {
+            "fp": 0,
+            "tn": 2,
+            "tp": 2,
+            "fn": 0,
+            "recall": 1,
+            "fpr": 0,
+            "fprUpper95": 0.6576,
+            "hardBlockFp": 0,
+            "hardBlockTp": 1
+          },
+          "hybrid_candidate_frozenT1": {
+            "fp": 0,
+            "tn": 2,
+            "tp": 2,
+            "fn": 0,
+            "recall": 1,
+            "fpr": 0,
+            "fprUpper95": 0.6576,
+            "hardBlockFp": 0,
+            "hardBlockTp": 1
+          }
+        }
+      }
+    },
+    "unusual_structure": {
+      "test": {
+        "n": 4,
+        "positives": 2,
+        "variants": {
+          "tier1_frozen": {
+            "fp": 0,
+            "tn": 2,
+            "tp": 0,
+            "fn": 2,
+            "recall": 0,
+            "fpr": 0,
+            "fprUpper95": 0.6576,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "tier1_current": {
+            "fp": 0,
+            "tn": 2,
+            "tp": 0,
+            "fn": 2,
+            "recall": 0,
+            "fpr": 0,
+            "fprUpper95": 0.6576,
+            "hardBlockFp": 0,
+            "hardBlockTp": 0
+          },
+          "ml_baseline": {
+            "fp": 0,
+            "tn": 2,
+            "tp": 1,
+            "fn": 1,
+            "recall": 0.5,
+            "fpr": 0,
+            "fprUpper95": 0.6576,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_baseline_frozenT1": {
+            "fp": 0,
+            "tn": 2,
+            "tp": 1,
+            "fn": 1,
+            "recall": 0.5,
+            "fpr": 0,
+            "fprUpper95": 0.6576,
+            "hardBlockFp": 0,
+            "hardBlockTp": 1
+          },
+          "hybrid_baseline_currentT1": {
+            "fp": 0,
+            "tn": 2,
+            "tp": 1,
+            "fn": 1,
+            "recall": 0.5,
+            "fpr": 0,
+            "fprUpper95": 0.6576,
+            "hardBlockFp": 0,
+            "hardBlockTp": 1
+          },
+          "ml_candidate": {
+            "fp": 0,
+            "tn": 2,
+            "tp": 2,
+            "fn": 0,
+            "recall": 1,
+            "fpr": 0,
+            "fprUpper95": 0.6576,
+            "hardBlockFp": null,
+            "hardBlockTp": null
+          },
+          "hybrid_candidate_currentT1": {
+            "fp": 0,
+            "tn": 2,
+            "tp": 2,
+            "fn": 0,
+            "recall": 1,
+            "fpr": 0,
+            "fprUpper95": 0.6576,
+            "hardBlockFp": 0,
+            "hardBlockTp": 2
+          },
+          "hybrid_candidate_frozenT1": {
+            "fp": 0,
+            "tn": 2,
+            "tp": 2,
+            "fn": 0,
+            "recall": 1,
+            "fpr": 0,
+            "fprUpper95": 0.6576,
+            "hardBlockFp": 0,
+            "hardBlockTp": 2
+          }
+        }
+      }
+    }
+  },
+  "fusionConsistency": {
+    "checked": 150,
+    "identical": 150
+  }
+}

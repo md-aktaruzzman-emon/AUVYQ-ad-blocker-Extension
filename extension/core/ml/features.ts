@@ -16,6 +16,7 @@ import {
   detectBrandKeywordImpersonation,
   isKnownSsoProvider
 } from '../heuristic/tier1.js';
+import { analyzeLabel } from '../heuristic/idn.js';
 
 export const FEATURE_NAMES = [
   'urlLength',
@@ -195,7 +196,16 @@ export function extractUrlFeatures(rawUrl: string, domFeatures?: DomFeatures): U
   const subString = subParts.join('.');
 
   const trusted = isTrustedAuthorityHost(host) ? 1 : 0;
-  const domainCore = domain.replace(/\.[^.]+$/, '').toLowerCase();
+  // Decode Punycode labels before lexical measurements so RFC 3492 base-36 checksums do not masquerade as DGA digits/consonants/hyphens.
+  const domainCore = domain
+    .replace(/\.[^.]+$/, '')
+    .toLowerCase()
+    .split('.')
+    .map((lbl) => (lbl.startsWith('xn--') ? (analyzeLabel(lbl).decoded ?? lbl) : lbl))
+    .join('.');
+  const decodedSub = subParts
+    .map((lbl) => (lbl.startsWith('xn--') ? (analyzeLabel(lbl).decoded ?? lbl) : lbl))
+    .join('.');
   const letters = domainCore.replace(/[^a-z]/g, '');
   const vowels = letters.replace(/[^aeiou]/g, '').length;
   const consonantRatioRaw = letters.length > 0 ? (letters.length - vowels) / letters.length : 0;
@@ -203,9 +213,8 @@ export function extractUrlFeatures(rawUrl: string, domFeatures?: DomFeatures): U
 
   const decodedPathAndQuery = safeDecode(`${parsed.pathname}${parsed.search}`);
   const hDom = calculateShannonEntropy(domainCore);
-  const hSub = calculateShannonEntropy(subString);
-  const hyphenCheckCore = domainCore.startsWith('xn--') ? domainCore.slice(4) : domainCore;
-  const rawHyphens = (hyphenCheckCore.match(/-/g) || []).length;
+  const hSub = calculateShannonEntropy(decodedSub);
+  const rawHyphens = (domainCore.match(/-/g) || []).length;
   const maxCons = maxConsecutiveConsonants(domainCore);
   const targetText = `${subString}/${decodedPathAndQuery}`.toLowerCase();
   const tokenMatches = AUTH_KEYWORDS_REGEX.test(targetText) && trusted === 0 && !isLoopbackHost(host) ? 1 : 0;

@@ -1,0 +1,294 @@
+{
+  "decidedAt": "2026-12-09T05:38:21.595Z",
+  "candidateId": "cand-1",
+  "baselineVersion": "2.1.0-int8-lr",
+  "candidateVersion": "2.2.0-candidate-cand-1-int8-lr",
+  "decision": "REJECT",
+  "gates": [
+    {
+      "gate": "dataset-size",
+      "pass": true,
+      "detail": "2631 real domain groups (minimum 1000)"
+    },
+    {
+      "gate": "no-leakage",
+      "pass": true,
+      "detail": "domain overlap 0, exact URL overlap 0, near-duplicate pairs 0"
+    },
+    {
+      "gate": "holdout-discipline",
+      "pass": true,
+      "detail": "holdout untouched during tuning"
+    },
+    {
+      "gate": "reproducible",
+      "pass": true,
+      "detail": "hash 4f82eb4f1ecf vs re-run 4f82eb4f1ecf"
+    },
+    {
+      "gate": "artifact-integrity",
+      "pass": true,
+      "detail": "integrity status: verified"
+    },
+    {
+      "gate": "fpr-test",
+      "pass": true,
+      "detail": "candidate FPR 0.0072 (2/276) vs baseline 0.0217 (6/276), cap 0.02"
+    },
+    {
+      "gate": "recall-test",
+      "pass": true,
+      "detail": "candidate recall 0.389 vs baseline 0.3918"
+    },
+    {
+      "gate": "calibration-test",
+      "pass": true,
+      "detail": "Brier 0.2086 vs 0.3434, ECE 0.1566 vs 0.3748"
+    },
+    {
+      "gate": "fpr-external",
+      "pass": true,
+      "detail": "candidate FPR 0.0134 (4/298) vs baseline 0.0201 (6/298), cap 0.02"
+    },
+    {
+      "gate": "recall-external",
+      "pass": true,
+      "detail": "candidate recall 0.125 vs baseline 0.0625"
+    },
+    {
+      "gate": "calibration-external",
+      "pass": true,
+      "detail": "Brier 0.1506 vs 0.1563, ECE 0.1255 vs 0.1285"
+    },
+    {
+      "gate": "protected-slices",
+      "pass": true,
+      "detail": "no extra false positives on protected slices"
+    },
+    {
+      "gate": "regression-guard",
+      "pass": false,
+      "detail": "max benign regression probe score 91 (limit <= 20)"
+    },
+    {
+      "gate": "latency",
+      "pass": true,
+      "detail": "p95 0.3983 ms vs baseline 0.4228 ms"
+    },
+    {
+      "gate": "measurable-benefit",
+      "pass": true,
+      "detail": "F1 or recall improved by the required margin on a holdout"
+    }
+  ],
+  "reasons": [
+    "regression-guard: max benign regression probe score 91 (limit <= 20)"
+  ],
+  "evidence": {
+    "baseline": {
+      "version": "2.1.0-int8-lr",
+      "artifactBytes": 4812,
+      "integrity": "verified",
+      "test": {
+        "fp": 6,
+        "negatives": 276,
+        "recall": 0.3918,
+        "f1": 0.5564,
+        "brier": 0.3434,
+        "ece": 0.3748
+      },
+      "external": {
+        "fp": 6,
+        "negatives": 298,
+        "recall": 0.0625,
+        "f1": 0.1081,
+        "brier": 0.1563,
+        "ece": 0.1285
+      },
+      "slices": {
+        "popular_benign": {
+          "n": 105,
+          "negatives": 105,
+          "fp": 0
+        },
+        "nonpopular_benign": {
+          "n": 137,
+          "negatives": 137,
+          "fp": 4
+        },
+        "oauth_saas": {
+          "n": 4,
+          "negatives": 4,
+          "fp": 0
+        },
+        "ecommerce": {
+          "n": 3,
+          "negatives": 3,
+          "fp": 0
+        },
+        "financial": {
+          "n": 8,
+          "negatives": 5,
+          "fp": 0,
+          "recall": 1
+        },
+        "idn_benign": {
+          "n": 17,
+          "negatives": 17,
+          "fp": 1
+        },
+        "idn_all": {
+          "n": 29,
+          "negatives": 17,
+          "fp": 1,
+          "recall": 1
+        },
+        "phishing_real": {
+          "n": 236,
+          "negatives": 0,
+          "fp": 0,
+          "recall": 0.072
+        },
+        "phishing_fixture": {
+          "n": 7,
+          "negatives": 0,
+          "fp": 0,
+          "recall": 1
+        },
+        "typosquat": {
+          "n": 100,
+          "negatives": 0,
+          "fp": 0,
+          "recall": 0.98
+        },
+        "homoglyph": {
+          "n": 15,
+          "negatives": 0,
+          "fp": 0,
+          "recall": 1
+        },
+        "redirect_pattern": {
+          "n": 4,
+          "negatives": 2,
+          "fp": 1,
+          "recall": 1
+        },
+        "unusual_structure": {
+          "n": 4,
+          "negatives": 2,
+          "fp": 0,
+          "recall": 0.5
+        }
+      },
+      "latencyP95Ms": 0.4228,
+      "maxBenignRegressionScore": 10
+    },
+    "candidate": {
+      "version": "2.2.0-candidate-cand-1-int8-lr",
+      "artifactBytes": 1807,
+      "integrity": "verified",
+      "test": {
+        "fp": 2,
+        "negatives": 276,
+        "recall": 0.389,
+        "f1": 0.558,
+        "brier": 0.2086,
+        "ece": 0.1566
+      },
+      "external": {
+        "fp": 4,
+        "negatives": 298,
+        "recall": 0.125,
+        "f1": 0.2105,
+        "brier": 0.1506,
+        "ece": 0.1255
+      },
+      "slices": {
+        "popular_benign": {
+          "n": 105,
+          "negatives": 105,
+          "fp": 0
+        },
+        "nonpopular_benign": {
+          "n": 137,
+          "negatives": 137,
+          "fp": 1
+        },
+        "oauth_saas": {
+          "n": 4,
+          "negatives": 4,
+          "fp": 0
+        },
+        "ecommerce": {
+          "n": 3,
+          "negatives": 3,
+          "fp": 0
+        },
+        "financial": {
+          "n": 8,
+          "negatives": 5,
+          "fp": 0,
+          "recall": 1
+        },
+        "idn_benign": {
+          "n": 17,
+          "negatives": 17,
+          "fp": 1
+        },
+        "idn_all": {
+          "n": 29,
+          "negatives": 17,
+          "fp": 1,
+          "recall": 1
+        },
+        "phishing_real": {
+          "n": 236,
+          "negatives": 0,
+          "fp": 0,
+          "recall": 0.0763
+        },
+        "phishing_fixture": {
+          "n": 7,
+          "negatives": 0,
+          "fp": 0,
+          "recall": 0.7143
+        },
+        "typosquat": {
+          "n": 100,
+          "negatives": 0,
+          "fp": 0,
+          "recall": 0.97
+        },
+        "homoglyph": {
+          "n": 15,
+          "negatives": 0,
+          "fp": 0,
+          "recall": 1
+        },
+        "redirect_pattern": {
+          "n": 4,
+          "negatives": 2,
+          "fp": 0,
+          "recall": 1
+        },
+        "unusual_structure": {
+          "n": 4,
+          "negatives": 2,
+          "fp": 0,
+          "recall": 1
+        }
+      },
+      "latencyP95Ms": 0.3983,
+      "maxBenignRegressionScore": 91
+    },
+    "dataset": {
+      "realDomainGroups": 2631,
+      "domainOverlap": 0,
+      "exactUrlOverlap": 0,
+      "nearDuplicatePairs": 0,
+      "reproducibleHash": "4f82eb4f1ecf2f115c9d04671200d0f336ea8c60c229eb3cb151f9b2028c2919",
+      "reproducedHash": "4f82eb4f1ecf2f115c9d04671200d0f336ea8c60c229eb3cb151f9b2028c2919",
+      "holdoutTouchedDuringTuning": false
+    }
+  }
+}

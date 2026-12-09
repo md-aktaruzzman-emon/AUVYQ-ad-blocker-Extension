@@ -580,6 +580,12 @@
 | DR-059 | Path Segment PII/Secret Scrubbing | Scrub path emails, JWTs, UUIDs, API keys; block non-HTTP(S) schemes in sanitizer | **ACCEPTED** |
 | DR-060 | Local LLM Prompt & Output Guards | `<untrusted_url_metadata>` fencing + `validateLlmExplanationOutput()` anti-override | **ACCEPTED** |
 | DR-061 | Functional Third-Party CDN Guard | Exempt fonts, public JS CDNs, Stripe, hCaptcha/reCAPTCHA from tracker heuristics | **ACCEPTED** |
+| DR-062 | Licensed Real-World Dataset Segregation | Track MIT `Phishing.Database` sample & hash-only Tranco `GQ5JK`; keep raw/OpenPhish `.gitignore`d | **ACCEPTED** |
+| DR-063 | RFC 3492 + Skeleton IDN Classification | Replace blanket `xn--` homoglyph flagging with script-mixing & confusable-skeleton matching (`idn.ts`) | **ACCEPTED** |
+| DR-064 | Decoded-Punycode Feature Extraction | Decode `xn--` labels before entropy/digit/consonant extraction in `features.ts` | **ACCEPTED** |
+| DR-065 | Threshold-Gated Hybrid Escalation | Gate ML warnings on `probability >= decisionThreshold`; cap sub-threshold score `<= 34` (`url-classifier.ts`) | **ACCEPTED** |
+| DR-066 | Signed ECDSA Threat-Feed Validator | Enforce monotonic versions, 90d TTL, `top-domains` guard, SHA-256 + P-256 signature & rollback (`feed-validator.ts`) | **ACCEPTED** |
+| DR-067 | Candidate `cand-1` Rejection & Rollback | Reject `cand-1` on `regression-guard` (`chased.com` 91); retain `v2.1.0-int8-lr` cleanly | **ACCEPTED** |
 
 ### Decision Record 051: Production Build Key Check Refinement
 - **Context:** During Part 12 verification, `npm run build` with `NODE_ENV=production` failed because `esbuild.mjs` threw an error when finding the string `DEV_VERIFY_KEY_JWK` in `channel.ts`.
@@ -627,5 +633,17 @@
   - **DR-060:** Fence untrusted URL metadata in `<untrusted_url_metadata>` and block hallucinated/injected safe overrides on high-risk sites via `validateLlmExplanationOutput()`.
   - **DR-061:** Exempt functional fonts/CDNs/Stripe/CAPTCHA origins from heuristic tracker labeling in `tracker-analyzer.ts`.
 - **Status:** **ACCEPTED (344/344 Unit Tests & Chromium E2E Passing)**.
+
+---
+
+### Decision Record 062–067: Part 10.4 Real-World Validation, IDN/Typosquatting & Promotion Governance
+- **Context:** Real-world evaluation across 2,631 independent domains exposed a 100% false-positive rate on legitimate Tranco IDNs (`17/17` in `test`), Punycode bootstring distortion in `features.ts`, sub-threshold ML score inflation in `url-classifier.ts`, and regression risk on dictionary-word domains (`chased.com`) when training heavily on synthetic typosquats.
+- **Decisions:**
+  - **DR-062:** Partition MIT `Phishing.Database` (`1,200` apex domains) cleanly from `.gitignore`d Tranco `GQ5JK` raw files and local-only OpenPhish `external` holdout; skip URLhaus (Auth-Key / non-CC0) and PhishTank (`HTTP 403`). Enforce domain/cluster splitting and near-duplicate quarantine (`0` overlap).
+  - **DR-063 & DR-064:** Replace blanket `xn--` homoglyph alerts with [idn.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/heuristic/idn.ts) script-mixing + confusable-skeleton matching + decoded Punycode lexical extraction (`idn_benign` test FPs `17/17` -> `1/17`).
+  - **DR-065:** Restrict `classify()` ML warning escalation to `probability >= artifact.decisionThreshold` (`150/150` eval parity).
+  - **DR-066:** Validate external threat feeds purely as inert JSON data with monotonic version, 90d entry TTL, protected top-domain guard, SHA-256 + ECDSA P-256 verification, and atomic rollback ([feed-validator.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/threat-intelligence/feed-validator.ts)).
+  - **DR-067:** Formally **`REJECT`** candidate `cand-1` after single-use holdout evaluation (`test` FPR `0.72%`, Brier `0.2086`, 14/15 gates passed) solely on `regression-guard` (`chased.com/about` scored `91`), executing `--rollback` to retain verified `v2.1.0-int8-lr` without post-holdout tuning.
+- **Status:** **ACCEPTED (40/40 Vitest Files / 351/351 Tests & Chromium E2E Passing)**.
 
 *Proceed to `IMPLEMENTATION_BASELINE.json` for machine-readable verification data.*

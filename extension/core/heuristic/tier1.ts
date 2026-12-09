@@ -7,6 +7,7 @@ import type { RiskResult, RiskSeverity, DomFeatures, ThreatSignal } from '../../
 import { normalizeHostname, registrableDomain } from '../domain/normalize.js';
 import topDomains from '../../data/top-domains.json';
 import { checkMaliciousIntelligence } from '../threat-intelligence/intel.js';
+import { analyzeLabel, confusableSkeleton, isHomoglyphLabel, leetFold } from './idn.js';
 
 const TOP_DOMAINS: readonly string[] = topDomains;
 
@@ -95,21 +96,14 @@ export function makeRisk(
 // Homoglyph detection
 // ---------------------------------------------------------------------------
 
+const PROTECTED_BRAND_SKELETONS: ReadonlySet<string> = new Set(
+  Object.keys(PROTECTED_BRANDS).map((b) => confusableSkeleton(b))
+);
+
 export function detectHomoglyph(hostname: string): boolean {
   const host = normalizeHostname(hostname);
   if (host.length === 0) return false;
-  if (host.startsWith('xn--') || host.split('.').some((l) => l.startsWith('xn--'))) return true; // punycode label: requires user scrutiny
-  let hasLatin = false;
-  let hasNonLatin = false;
-  for (const ch of host) {
-    const code = ch.codePointAt(0) ?? 0;
-    if (code < 0x80) {
-      hasLatin = true;
-      continue;
-    }
-    if (HOMOGLYPH_RANGES.some(([lo, hi]) => code >= lo && code <= hi)) hasNonLatin = true;
-  }
-  return hasLatin && hasNonLatin;
+  return host.split('.').some((label) => isHomoglyphLabel(label, PROTECTED_BRAND_SKELETONS));
 }
 
 export function detectDeceptiveSubdomain(hostname: string): { suspicious: boolean; target?: string } {
@@ -335,6 +329,27 @@ export function typosquatCheck(hostname: string, maxDistance = 2): TyposquatResu
   if (TOP_DOMAINS.includes(base) || KNOWN_LEGITIMATE_DOMAINS.has(base)) return { suspicious: false };
 
   const baseLabel = extractBrandLabel(base);
+  const foldedLabel = leetFold(baseLabel);
+  if (foldedLabel !== baseLabel && PROTECTED_BRANDS[foldedLabel]) {
+    return { suspicious: true, target: PROTECTED_BRANDS[foldedLabel][0] ?? `${foldedLabel}.com`, distance: 1 };
+  }
+
+  // Check hyphen-separated prefix/tokens for explicit leet swaps (e.g. paypa1-help) or close imitations of long brands (>=7 chars)
+  const tokens = baseLabel.split('-').filter((t) => t.length >= 5);
+  for (const tok of tokens) {
+    const foldedTok = leetFold(tok);
+    if (foldedTok !== tok && PROTECTED_BRANDS[foldedTok]) {
+      return { suspicious: true, target: PROTECTED_BRANDS[foldedTok][0] ?? `${foldedTok}.com`, distance: 1 };
+    }
+    if (tok.length >= 7) {
+      for (const brand of Object.keys(PROTECTED_BRANDS)) {
+        if (brand.length >= 7 && tok !== brand && damerauLevenshtein(tok, brand, 1) === 1) {
+          return { suspicious: true, target: PROTECTED_BRANDS[brand][0] ?? `${brand}.com`, distance: 1 };
+        }
+      }
+    }
+  }
+
   // Short labels (<= 4 chars) are high-entropy acronyms/words (e.g. fox, ubs, ring, mac, king).
   // They must not be flagged by general edit distance unless an explicit digit substitution is present.
   const hasDigitSubstitution = /\d/.test(baseLabel);
@@ -343,28 +358,45 @@ export function typosquatCheck(hostname: string, maxDistance = 2): TyposquatResu
   }
 
   let best: { target: string; distance: number } | null = null;
-  for (const popular of TOP_DOMAINS) {
-    const popularLabel = extractBrandLabel(popular);
-    if (baseLabel === popularLabel) {
-      // Identical brand label on a legitimate alternate domain (e.g. github.io vs github.com)
-      continue;
-    }
+  const idnInfo = baseLabel.startsWith('xn--') ? analyzeLabel(baseLabel) : null;
+  const idnSkeleton = idnInfo && !idnInfo.malformed ? idnInfo.skeleton : '';
+  const candidates = idnSkeleton && idnSkeleton !== baseLabel && /^[a-z0-9-]+$/.test(idnSkeleton)
+    ? [baseLabel, idnSkeleton]
+    : [baseLabel];
 
-    // Distance 1 requires candidate and target to be at least 5 chars (or digit substitution present)
-    // Distance 2 requires longer words (at least 8 chars) to prevent false positives like okta vs ikea
-    const distance = damerauLevenshtein(baseLabel, popularLabel, maxDistance);
-    if (distance > 0 && distance <= maxDistance) {
-      if (distance === 1 && (baseLabel.length < 5 || popularLabel.length < 5) && !hasDigitSubstitution) {
+  for (const cand of candidates) {
+    if (cand.length <= 4 && !/\d/.test(cand)) continue;
+    for (const popular of TOP_DOMAINS) {
+      const popularLabel = extractBrandLabel(popular);
+      if (cand === popularLabel) {
+        if (cand !== baseLabel) {
+          return { suspicious: true, target: popular, distance: 0 };
+        }
+        // Identical ASCII brand label on a legitimate alternate domain (e.g. github.io vs github.com)
         continue;
       }
-      if (distance === 2 && (baseLabel.length < 8 || popularLabel.length < 8)) {
-        continue;
+
+      // Distance 1 requires candidate and target to be at least 5 chars (or digit substitution present)
+      // Distance 2 requires longer words (at least 8 chars) to prevent false positives like okta vs ikea
+      const candHasDigits = /\d/.test(cand);
+      const distance = damerauLevenshtein(cand, popularLabel, maxDistance);
+      if (distance > 0 && distance <= maxDistance) {
+        if (distance === 1 && (cand.length < 5 || popularLabel.length < 5) && !candHasDigits) {
+          continue;
+        }
+        if (distance === 2 && (cand.length < 8 || popularLabel.length < 8)) {
+          // For punycode IDN skeletons (e.g. xn--netfli-0ya -> netflui), flag distance-2 lookalikes of protected brands (>= 6 chars)
+          if (!(cand !== baseLabel && PROTECTED_BRANDS[popularLabel] && cand.length >= 6 && popularLabel.length >= 6)) {
+            continue;
+          }
+        }
+        if (best === null || distance < best.distance) {
+          best = { target: popular, distance };
+        }
+        if (distance === 1) break;
       }
-      if (best === null || distance < best.distance) {
-        best = { target: popular, distance };
-      }
-      if (distance === 1) break;
     }
+    if (best !== null && best.distance <= 1) break;
   }
   if (best === null) return { suspicious: false };
   return { suspicious: true, target: best.target, distance: best.distance };

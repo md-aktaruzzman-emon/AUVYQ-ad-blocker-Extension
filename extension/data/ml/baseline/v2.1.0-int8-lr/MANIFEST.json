@@ -1,0 +1,16 @@
+{
+  "frozenAt": "2026-12-09T05:21:24.744Z",
+  "version": "2.1.0-int8-lr",
+  "integrityDigest": "d780fa3c30cef19594aa10d14e9c240257a06b915f73af2717ac5931a7cd3b40",
+  "integrityDigestRecomputed": "d780fa3c30cef19594aa10d14e9c240257a06b915f73af2717ac5931a7cd3b40",
+  "artifactFileSha256": "816c9e55a66b2a97d94c9b8931914565b2da39818a301e99c40a3af98b75ae99",
+  "artifactBytes": 4812,
+  "featureSchemaVersion": 2,
+  "featureCount": 20,
+  "decisionThreshold": 0.5,
+  "l2": 0.0005,
+  "epochs": 8000,
+  "datasetFileSha256": "5a9459f95c685d914ce74950169b92a0262ea7d5ecac187d4ca8bdc4cbdbe7db",
+  "reportedTestMetrics": "0.9873 acc / 0 FPR",
+  "note": "Read-only frozen baseline. Never overwrite."
+}

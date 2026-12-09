@@ -1,0 +1,1757 @@
+{
+  "version": "2.1.0-int8-lr",
+  "sha256": "d780fa3c30cef19594aa10d14e9c240257a06b915f73af2717ac5931a7cd3b40",
+  "datasetCounts": {
+    "total": 503,
+    "benign": 354,
+    "threat": 149,
+    "train": 348,
+    "val": 76,
+    "test": 79,
+    "uniqueDomainGroups": 490,
+    "byCategory": {
+      "ecommerce": 25,
+      "oauth_saas": 35,
+      "non_top_benign": 111,
+      "normal_benign": 175,
+      "suspicious_patterns": 24,
+      "homoglyph_examples": 18,
+      "phishing_fixtures": 93,
+      "typosquat_examples": 22
+    }
+  },
+  "baselineV1Test": {
+    "samples": 79,
+    "confusionMatrix": {
+      "tp": 24,
+      "fp": 9,
+      "tn": 46,
+      "fn": 0
+    },
+    "accuracy": 0.8861,
+    "precision": 0.7273,
+    "recall": 1,
+    "f1Score": 0.8421,
+    "falsePositiveRate": 0.1636,
+    "falseNegativeRate": 0,
+    "rocAuc": 1,
+    "prAuc": 1,
+    "brierScore": 0.0434,
+    "expectedCalibrationError": 0.1007,
+    "calibrationBins": [
+      {
+        "bin": "0.0-0.2",
+        "count": 42,
+        "avgConfidence": 0.0365,
+        "empiricalPositiveRate": 0
+      },
+      {
+        "bin": "0.2-0.4",
+        "count": 4,
+        "avgConfidence": 0.2778,
+        "empiricalPositiveRate": 0
+      },
+      {
+        "bin": "0.4-0.6",
+        "count": 6,
+        "avgConfidence": 0.478,
+        "empiricalPositiveRate": 0
+      },
+      {
+        "bin": "0.6-0.8",
+        "count": 4,
+        "avgConfidence": 0.7145,
+        "empiricalPositiveRate": 0.25
+      },
+      {
+        "bin": "0.8-1.0",
+        "count": 23,
+        "avgConfidence": 0.9747,
+        "empiricalPositiveRate": 1
+      }
+    ]
+  },
+  "validation": {
+    "samples": 76,
+    "confusionMatrix": {
+      "tp": 18,
+      "fp": 0,
+      "tn": 54,
+      "fn": 4
+    },
+    "accuracy": 0.9474,
+    "precision": 1,
+    "recall": 0.8182,
+    "f1Score": 0.9,
+    "falsePositiveRate": 0,
+    "falseNegativeRate": 0.1818,
+    "rocAuc": 0.9949,
+    "prAuc": 0.9891,
+    "brierScore": 0.0325,
+    "expectedCalibrationError": 0.0487,
+    "calibrationBins": [
+      {
+        "bin": "0.0-0.2",
+        "count": 51,
+        "avgConfidence": 0.0269,
+        "empiricalPositiveRate": 0.0196
+      },
+      {
+        "bin": "0.2-0.4",
+        "count": 4,
+        "avgConfidence": 0.2708,
+        "empiricalPositiveRate": 0.25
+      },
+      {
+        "bin": "0.4-0.6",
+        "count": 4,
+        "avgConfidence": 0.4896,
+        "empiricalPositiveRate": 0.75
+      },
+      {
+        "bin": "0.6-0.8",
+        "count": 0,
+        "avgConfidence": null,
+        "empiricalPositiveRate": null
+      },
+      {
+        "bin": "0.8-1.0",
+        "count": 17,
+        "avgConfidence": 0.9471,
+        "empiricalPositiveRate": 1
+      }
+    ]
+  },
+  "testFloat32": {
+    "samples": 79,
+    "confusionMatrix": {
+      "tp": 23,
+      "fp": 0,
+      "tn": 55,
+      "fn": 1
+    },
+    "accuracy": 0.9873,
+    "precision": 1,
+    "recall": 0.9583,
+    "f1Score": 0.9787,
+    "falsePositiveRate": 0,
+    "falseNegativeRate": 0.0417,
+    "rocAuc": 0.9977,
+    "prAuc": 0.9954,
+    "brierScore": 0.0236,
+    "expectedCalibrationError": 0.0816,
+    "calibrationBins": [
+      {
+        "bin": "0.0-0.2",
+        "count": 48,
+        "avgConfidence": 0.0254,
+        "empiricalPositiveRate": 0
+      },
+      {
+        "bin": "0.2-0.4",
+        "count": 5,
+        "avgConfidence": 0.241,
+        "empiricalPositiveRate": 0.2
+      },
+      {
+        "bin": "0.4-0.6",
+        "count": 4,
+        "avgConfidence": 0.4846,
+        "empiricalPositiveRate": 0.25
+      },
+      {
+        "bin": "0.6-0.8",
+        "count": 4,
+        "avgConfidence": 0.7729,
+        "empiricalPositiveRate": 1
+      },
+      {
+        "bin": "0.8-1.0",
+        "count": 18,
+        "avgConfidence": 0.9455,
+        "empiricalPositiveRate": 1
+      }
+    ]
+  },
+  "testInt8Quantized": {
+    "samples": 79,
+    "confusionMatrix": {
+      "tp": 23,
+      "fp": 0,
+      "tn": 55,
+      "fn": 1
+    },
+    "accuracy": 0.9873,
+    "precision": 1,
+    "recall": 0.9583,
+    "f1Score": 0.9787,
+    "falsePositiveRate": 0,
+    "falseNegativeRate": 0.0417,
+    "rocAuc": 0.9977,
+    "prAuc": 0.9954,
+    "brierScore": 0.0236,
+    "expectedCalibrationError": 0.0815,
+    "calibrationBins": [
+      {
+        "bin": "0.0-0.2",
+        "count": 48,
+        "avgConfidence": 0.0253,
+        "empiricalPositiveRate": 0
+      },
+      {
+        "bin": "0.2-0.4",
+        "count": 5,
+        "avgConfidence": 0.2412,
+        "empiricalPositiveRate": 0.2
+      },
+      {
+        "bin": "0.4-0.6",
+        "count": 4,
+        "avgConfidence": 0.4831,
+        "empiricalPositiveRate": 0.25
+      },
+      {
+        "bin": "0.6-0.8",
+        "count": 4,
+        "avgConfidence": 0.7749,
+        "empiricalPositiveRate": 1
+      },
+      {
+        "bin": "0.8-1.0",
+        "count": 18,
+        "avgConfidence": 0.9452,
+        "empiricalPositiveRate": 1
+      }
+    ]
+  },
+  "testConfidenceIntervals": {
+    "iterations": 1000,
+    "accuracy95CI": [
+      0.962,
+      1
+    ],
+    "f1Score95CI": [
+      0.9231,
+      1
+    ],
+    "falsePositiveRate95CI": [
+      0,
+      0
+    ],
+    "rocAuc95CI": [
+      0.9898,
+      1
+    ]
+  },
+  "byCategory": {
+    "ecommerce": {
+      "fullDataset": {
+        "samples": 25,
+        "confusionMatrix": {
+          "tp": 0,
+          "fp": 2,
+          "tn": 23,
+          "fn": 0
+        },
+        "accuracy": 0.92,
+        "precision": 0,
+        "recall": 1,
+        "f1Score": 0,
+        "falsePositiveRate": 0.08,
+        "falseNegativeRate": 0,
+        "rocAuc": null,
+        "prAuc": null,
+        "brierScore": 0.0462,
+        "expectedCalibrationError": 0.1142,
+        "calibrationBins": [
+          {
+            "bin": "0.0-0.2",
+            "count": 20,
+            "avgConfidence": 0.0314,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.2-0.4",
+            "count": 1,
+            "avgConfidence": 0.2007,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.4-0.6",
+            "count": 3,
+            "avgConfidence": 0.4738,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.6-0.8",
+            "count": 1,
+            "avgConfidence": 0.6053,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.8-1.0",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          }
+        ]
+      },
+      "heldOutTest": {
+        "samples": 4,
+        "confusionMatrix": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 4,
+          "fn": 0
+        },
+        "accuracy": 1,
+        "precision": 1,
+        "recall": 1,
+        "f1Score": 1,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0,
+        "rocAuc": null,
+        "prAuc": null,
+        "brierScore": 0,
+        "expectedCalibrationError": 0.0024,
+        "calibrationBins": [
+          {
+            "bin": "0.0-0.2",
+            "count": 4,
+            "avgConfidence": 0.0024,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.2-0.4",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.4-0.6",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.6-0.8",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.8-1.0",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          }
+        ]
+      },
+      "baselineV1Full": {
+        "samples": 25,
+        "confusionMatrix": {
+          "tp": 0,
+          "fp": 9,
+          "tn": 16,
+          "fn": 0
+        },
+        "accuracy": 0.64,
+        "precision": 0,
+        "recall": 1,
+        "f1Score": 0,
+        "falsePositiveRate": 0.36,
+        "falseNegativeRate": 0,
+        "rocAuc": null,
+        "prAuc": null,
+        "brierScore": 0.1991,
+        "expectedCalibrationError": 0.2815,
+        "calibrationBins": [
+          {
+            "bin": "0.0-0.2",
+            "count": 16,
+            "avgConfidence": 0.0321,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.2-0.4",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.4-0.6",
+            "count": 3,
+            "avgConfidence": 0.5433,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.6-0.8",
+            "count": 2,
+            "avgConfidence": 0.6901,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.8-1.0",
+            "count": 4,
+            "avgConfidence": 0.8784,
+            "empiricalPositiveRate": 0
+          }
+        ]
+      }
+    },
+    "oauth_saas": {
+      "fullDataset": {
+        "samples": 35,
+        "confusionMatrix": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 35,
+          "fn": 0
+        },
+        "accuracy": 1,
+        "precision": 1,
+        "recall": 1,
+        "f1Score": 1,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0,
+        "rocAuc": null,
+        "prAuc": null,
+        "brierScore": 0.0178,
+        "expectedCalibrationError": 0.0764,
+        "calibrationBins": [
+          {
+            "bin": "0.0-0.2",
+            "count": 24,
+            "avgConfidence": 0.0066,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.2-0.4",
+            "count": 10,
+            "avgConfidence": 0.2101,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.4-0.6",
+            "count": 1,
+            "avgConfidence": 0.4134,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.6-0.8",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.8-1.0",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          }
+        ]
+      },
+      "heldOutTest": {
+        "samples": 5,
+        "confusionMatrix": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 5,
+          "fn": 0
+        },
+        "accuracy": 1,
+        "precision": 1,
+        "recall": 1,
+        "f1Score": 1,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0,
+        "rocAuc": null,
+        "prAuc": null,
+        "brierScore": 0.0163,
+        "expectedCalibrationError": 0.0867,
+        "calibrationBins": [
+          {
+            "bin": "0.0-0.2",
+            "count": 3,
+            "avgConfidence": 0.0107,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.2-0.4",
+            "count": 2,
+            "avgConfidence": 0.2007,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.4-0.6",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.6-0.8",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.8-1.0",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          }
+        ]
+      },
+      "baselineV1Full": {
+        "samples": 35,
+        "confusionMatrix": {
+          "tp": 0,
+          "fp": 2,
+          "tn": 33,
+          "fn": 0
+        },
+        "accuracy": 0.9429,
+        "precision": 0,
+        "recall": 1,
+        "f1Score": 0,
+        "falsePositiveRate": 0.0571,
+        "falseNegativeRate": 0,
+        "rocAuc": null,
+        "prAuc": null,
+        "brierScore": 0.031,
+        "expectedCalibrationError": 0.1116,
+        "calibrationBins": [
+          {
+            "bin": "0.0-0.2",
+            "count": 28,
+            "avgConfidence": 0.0589,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.2-0.4",
+            "count": 5,
+            "avgConfidence": 0.2206,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.4-0.6",
+            "count": 1,
+            "avgConfidence": 0.5182,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.6-0.8",
+            "count": 1,
+            "avgConfidence": 0.6358,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.8-1.0",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          }
+        ]
+      }
+    },
+    "non_top_benign": {
+      "fullDataset": {
+        "samples": 111,
+        "confusionMatrix": {
+          "tp": 0,
+          "fp": 6,
+          "tn": 105,
+          "fn": 0
+        },
+        "accuracy": 0.9459,
+        "precision": 0,
+        "recall": 1,
+        "f1Score": 0,
+        "falsePositiveRate": 0.0541,
+        "falseNegativeRate": 0,
+        "rocAuc": null,
+        "prAuc": null,
+        "brierScore": 0.0521,
+        "expectedCalibrationError": 0.1575,
+        "calibrationBins": [
+          {
+            "bin": "0.0-0.2",
+            "count": 86,
+            "avgConfidence": 0.0794,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.2-0.4",
+            "count": 12,
+            "avgConfidence": 0.3145,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.4-0.6",
+            "count": 11,
+            "avgConfidence": 0.4761,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.6-0.8",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.8-1.0",
+            "count": 2,
+            "avgConfidence": 0.8226,
+            "empiricalPositiveRate": 0
+          }
+        ]
+      },
+      "heldOutTest": {
+        "samples": 17,
+        "confusionMatrix": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 17,
+          "fn": 0
+        },
+        "accuracy": 1,
+        "precision": 1,
+        "recall": 1,
+        "f1Score": 1,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0,
+        "rocAuc": null,
+        "prAuc": null,
+        "brierScore": 0.0486,
+        "expectedCalibrationError": 0.1676,
+        "calibrationBins": [
+          {
+            "bin": "0.0-0.2",
+            "count": 12,
+            "avgConfidence": 0.0844,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.2-0.4",
+            "count": 2,
+            "avgConfidence": 0.2486,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.4-0.6",
+            "count": 3,
+            "avgConfidence": 0.4463,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.6-0.8",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.8-1.0",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          }
+        ]
+      },
+      "baselineV1Full": {
+        "samples": 111,
+        "confusionMatrix": {
+          "tp": 0,
+          "fp": 42,
+          "tn": 69,
+          "fn": 0
+        },
+        "accuracy": 0.6216,
+        "precision": 0,
+        "recall": 1,
+        "f1Score": 0,
+        "falsePositiveRate": 0.3784,
+        "falseNegativeRate": 0,
+        "rocAuc": null,
+        "prAuc": null,
+        "brierScore": 0.1805,
+        "expectedCalibrationError": 0.3329,
+        "calibrationBins": [
+          {
+            "bin": "0.0-0.2",
+            "count": 43,
+            "avgConfidence": 0.0777,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.2-0.4",
+            "count": 26,
+            "avgConfidence": 0.2987,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.4-0.6",
+            "count": 25,
+            "avgConfidence": 0.4908,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.6-0.8",
+            "count": 8,
+            "avgConfidence": 0.6856,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.8-1.0",
+            "count": 9,
+            "avgConfidence": 0.8984,
+            "empiricalPositiveRate": 0
+          }
+        ]
+      }
+    },
+    "normal_benign": {
+      "fullDataset": {
+        "samples": 175,
+        "confusionMatrix": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 175,
+          "fn": 0
+        },
+        "accuracy": 1,
+        "precision": 1,
+        "recall": 1,
+        "f1Score": 1,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0,
+        "rocAuc": null,
+        "prAuc": null,
+        "brierScore": 0,
+        "expectedCalibrationError": 0.0025,
+        "calibrationBins": [
+          {
+            "bin": "0.0-0.2",
+            "count": 175,
+            "avgConfidence": 0.0025,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.2-0.4",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.4-0.6",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.6-0.8",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.8-1.0",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          }
+        ]
+      },
+      "heldOutTest": {
+        "samples": 27,
+        "confusionMatrix": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 27,
+          "fn": 0
+        },
+        "accuracy": 1,
+        "precision": 1,
+        "recall": 1,
+        "f1Score": 1,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0,
+        "rocAuc": null,
+        "prAuc": null,
+        "brierScore": 0,
+        "expectedCalibrationError": 0.0024,
+        "calibrationBins": [
+          {
+            "bin": "0.0-0.2",
+            "count": 27,
+            "avgConfidence": 0.0024,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.2-0.4",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.4-0.6",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.6-0.8",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.8-1.0",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          }
+        ]
+      },
+      "baselineV1Full": {
+        "samples": 175,
+        "confusionMatrix": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 175,
+          "fn": 0
+        },
+        "accuracy": 1,
+        "precision": 1,
+        "recall": 1,
+        "f1Score": 1,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0,
+        "rocAuc": null,
+        "prAuc": null,
+        "brierScore": 0.0003,
+        "expectedCalibrationError": 0.0161,
+        "calibrationBins": [
+          {
+            "bin": "0.0-0.2",
+            "count": 175,
+            "avgConfidence": 0.0161,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.2-0.4",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.4-0.6",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.6-0.8",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.8-1.0",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          }
+        ]
+      }
+    },
+    "suspicious_patterns": {
+      "fullDataset": {
+        "samples": 24,
+        "confusionMatrix": {
+          "tp": 13,
+          "fp": 0,
+          "tn": 8,
+          "fn": 3
+        },
+        "accuracy": 0.875,
+        "precision": 1,
+        "recall": 0.8125,
+        "f1Score": 0.8966,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0.1875,
+        "rocAuc": 1,
+        "prAuc": 1,
+        "brierScore": 0.0758,
+        "expectedCalibrationError": 0.138,
+        "calibrationBins": [
+          {
+            "bin": "0.0-0.2",
+            "count": 9,
+            "avgConfidence": 0.0646,
+            "empiricalPositiveRate": 0.1111
+          },
+          {
+            "bin": "0.2-0.4",
+            "count": 2,
+            "avgConfidence": 0.2587,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.4-0.6",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.6-0.8",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.8-1.0",
+            "count": 13,
+            "avgConfidence": 0.9504,
+            "empiricalPositiveRate": 1
+          }
+        ]
+      },
+      "heldOutTest": {
+        "samples": 5,
+        "confusionMatrix": {
+          "tp": 2,
+          "fp": 0,
+          "tn": 2,
+          "fn": 1
+        },
+        "accuracy": 0.8,
+        "precision": 1,
+        "recall": 0.6667,
+        "f1Score": 0.8,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0.3333,
+        "rocAuc": 1,
+        "prAuc": 1,
+        "brierScore": 0.0987,
+        "expectedCalibrationError": 0.1783,
+        "calibrationBins": [
+          {
+            "bin": "0.0-0.2",
+            "count": 2,
+            "avgConfidence": 0.0479,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.2-0.4",
+            "count": 1,
+            "avgConfidence": 0.3077,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.4-0.6",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.6-0.8",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.8-1.0",
+            "count": 2,
+            "avgConfidence": 0.9483,
+            "empiricalPositiveRate": 1
+          }
+        ]
+      },
+      "baselineV1Full": {
+        "samples": 24,
+        "confusionMatrix": {
+          "tp": 16,
+          "fp": 3,
+          "tn": 5,
+          "fn": 0
+        },
+        "accuracy": 0.875,
+        "precision": 0.8421,
+        "recall": 1,
+        "f1Score": 0.9143,
+        "falsePositiveRate": 0.375,
+        "falseNegativeRate": 0,
+        "rocAuc": 0.9688,
+        "prAuc": 0.985,
+        "brierScore": 0.0793,
+        "expectedCalibrationError": 0.1146,
+        "calibrationBins": [
+          {
+            "bin": "0.0-0.2",
+            "count": 3,
+            "avgConfidence": 0.0722,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.2-0.4",
+            "count": 2,
+            "avgConfidence": 0.3129,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.4-0.6",
+            "count": 1,
+            "avgConfidence": 0.4295,
+            "empiricalPositiveRate": 0
+          },
+          {
+            "bin": "0.6-0.8",
+            "count": 3,
+            "avgConfidence": 0.7063,
+            "empiricalPositiveRate": 0.6667
+          },
+          {
+            "bin": "0.8-1.0",
+            "count": 15,
+            "avgConfidence": 0.9711,
+            "empiricalPositiveRate": 0.9333
+          }
+        ]
+      }
+    },
+    "homoglyph_examples": {
+      "fullDataset": {
+        "samples": 18,
+        "confusionMatrix": {
+          "tp": 15,
+          "fp": 0,
+          "tn": 0,
+          "fn": 3
+        },
+        "accuracy": 0.8333,
+        "precision": 1,
+        "recall": 0.8333,
+        "f1Score": 0.9091,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0.1667,
+        "rocAuc": null,
+        "prAuc": 1,
+        "brierScore": 0.1008,
+        "expectedCalibrationError": 0.2588,
+        "calibrationBins": [
+          {
+            "bin": "0.0-0.2",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.2-0.4",
+            "count": 1,
+            "avgConfidence": 0.3069,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.4-0.6",
+            "count": 3,
+            "avgConfidence": 0.5033,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.6-0.8",
+            "count": 5,
+            "avgConfidence": 0.6983,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.8-1.0",
+            "count": 9,
+            "avgConfidence": 0.8925,
+            "empiricalPositiveRate": 1
+          }
+        ]
+      },
+      "heldOutTest": {
+        "samples": 3,
+        "confusionMatrix": {
+          "tp": 3,
+          "fp": 0,
+          "tn": 0,
+          "fn": 0
+        },
+        "accuracy": 1,
+        "precision": 1,
+        "recall": 1,
+        "f1Score": 1,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0,
+        "rocAuc": null,
+        "prAuc": 1,
+        "brierScore": 0.0191,
+        "expectedCalibrationError": 0.1243,
+        "calibrationBins": [
+          {
+            "bin": "0.0-0.2",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.2-0.4",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.4-0.6",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.6-0.8",
+            "count": 1,
+            "avgConfidence": 0.7974,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.8-1.0",
+            "count": 2,
+            "avgConfidence": 0.9149,
+            "empiricalPositiveRate": 1
+          }
+        ]
+      },
+      "baselineV1Full": {
+        "samples": 18,
+        "confusionMatrix": {
+          "tp": 13,
+          "fp": 0,
+          "tn": 0,
+          "fn": 5
+        },
+        "accuracy": 0.7222,
+        "precision": 1,
+        "recall": 0.7222,
+        "f1Score": 0.8387,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0.2778,
+        "rocAuc": null,
+        "prAuc": 1,
+        "brierScore": 0.2255,
+        "expectedCalibrationError": 0.3362,
+        "calibrationBins": [
+          {
+            "bin": "0.0-0.2",
+            "count": 3,
+            "avgConfidence": 0.1312,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.2-0.4",
+            "count": 2,
+            "avgConfidence": 0.2975,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.4-0.6",
+            "count": 2,
+            "avgConfidence": 0.4099,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.6-0.8",
+            "count": 1,
+            "avgConfidence": 0.7653,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.8-1.0",
+            "count": 10,
+            "avgConfidence": 0.9375,
+            "empiricalPositiveRate": 1
+          }
+        ]
+      }
+    },
+    "phishing_fixtures": {
+      "fullDataset": {
+        "samples": 93,
+        "confusionMatrix": {
+          "tp": 91,
+          "fp": 0,
+          "tn": 0,
+          "fn": 2
+        },
+        "accuracy": 0.9785,
+        "precision": 1,
+        "recall": 0.9785,
+        "f1Score": 0.9891,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0.0215,
+        "rocAuc": null,
+        "prAuc": 1,
+        "brierScore": 0.0201,
+        "expectedCalibrationError": 0.0689,
+        "calibrationBins": [
+          {
+            "bin": "0.0-0.2",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.2-0.4",
+            "count": 2,
+            "avgConfidence": 0.3041,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.4-0.6",
+            "count": 1,
+            "avgConfidence": 0.508,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.6-0.8",
+            "count": 4,
+            "avgConfidence": 0.7193,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.8-1.0",
+            "count": 86,
+            "avgConfidence": 0.9605,
+            "empiricalPositiveRate": 1
+          }
+        ]
+      },
+      "heldOutTest": {
+        "samples": 14,
+        "confusionMatrix": {
+          "tp": 14,
+          "fp": 0,
+          "tn": 0,
+          "fn": 0
+        },
+        "accuracy": 1,
+        "precision": 1,
+        "recall": 1,
+        "f1Score": 1,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0,
+        "rocAuc": null,
+        "prAuc": 1,
+        "brierScore": 0.0086,
+        "expectedCalibrationError": 0.0643,
+        "calibrationBins": [
+          {
+            "bin": "0.0-0.2",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.2-0.4",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.4-0.6",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.6-0.8",
+            "count": 1,
+            "avgConfidence": 0.7826,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.8-1.0",
+            "count": 13,
+            "avgConfidence": 0.9474,
+            "empiricalPositiveRate": 1
+          }
+        ]
+      },
+      "baselineV1Full": {
+        "samples": 93,
+        "confusionMatrix": {
+          "tp": 93,
+          "fp": 0,
+          "tn": 0,
+          "fn": 0
+        },
+        "accuracy": 1,
+        "precision": 1,
+        "recall": 1,
+        "f1Score": 1,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0,
+        "rocAuc": null,
+        "prAuc": 1,
+        "brierScore": 0.0028,
+        "expectedCalibrationError": 0.0185,
+        "calibrationBins": [
+          {
+            "bin": "0.0-0.2",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.2-0.4",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.4-0.6",
+            "count": 1,
+            "avgConfidence": 0.5883,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.6-0.8",
+            "count": 1,
+            "avgConfidence": 0.778,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.8-1.0",
+            "count": 91,
+            "avgConfidence": 0.9881,
+            "empiricalPositiveRate": 1
+          }
+        ]
+      }
+    },
+    "typosquat_examples": {
+      "fullDataset": {
+        "samples": 22,
+        "confusionMatrix": {
+          "tp": 13,
+          "fp": 0,
+          "tn": 0,
+          "fn": 9
+        },
+        "accuracy": 0.5909,
+        "precision": 1,
+        "recall": 0.5909,
+        "f1Score": 0.7429,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0.4091,
+        "rocAuc": null,
+        "prAuc": 1,
+        "brierScore": 0.2719,
+        "expectedCalibrationError": 0.4811,
+        "calibrationBins": [
+          {
+            "bin": "0.0-0.2",
+            "count": 3,
+            "avgConfidence": 0.1223,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.2-0.4",
+            "count": 1,
+            "avgConfidence": 0.3894,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.4-0.6",
+            "count": 11,
+            "avgConfidence": 0.5184,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.6-0.8",
+            "count": 6,
+            "avgConfidence": 0.6642,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.8-1.0",
+            "count": 1,
+            "avgConfidence": 0.9714,
+            "empiricalPositiveRate": 1
+          }
+        ]
+      },
+      "heldOutTest": {
+        "samples": 4,
+        "confusionMatrix": {
+          "tp": 4,
+          "fp": 0,
+          "tn": 0,
+          "fn": 0
+        },
+        "accuracy": 1,
+        "precision": 1,
+        "recall": 1,
+        "f1Score": 1,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0,
+        "rocAuc": null,
+        "prAuc": 1,
+        "brierScore": 0.0708,
+        "expectedCalibrationError": 0.2289,
+        "calibrationBins": [
+          {
+            "bin": "0.0-0.2",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.2-0.4",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.4-0.6",
+            "count": 1,
+            "avgConfidence": 0.5934,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.6-0.8",
+            "count": 2,
+            "avgConfidence": 0.7598,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.8-1.0",
+            "count": 1,
+            "avgConfidence": 0.9714,
+            "empiricalPositiveRate": 1
+          }
+        ]
+      },
+      "baselineV1Full": {
+        "samples": 22,
+        "confusionMatrix": {
+          "tp": 21,
+          "fp": 0,
+          "tn": 0,
+          "fn": 1
+        },
+        "accuracy": 0.9545,
+        "precision": 1,
+        "recall": 0.9545,
+        "f1Score": 0.9767,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0.0455,
+        "rocAuc": null,
+        "prAuc": 1,
+        "brierScore": 0.0791,
+        "expectedCalibrationError": 0.2183,
+        "calibrationBins": [
+          {
+            "bin": "0.0-0.2",
+            "count": 0,
+            "avgConfidence": null,
+            "empiricalPositiveRate": null
+          },
+          {
+            "bin": "0.2-0.4",
+            "count": 1,
+            "avgConfidence": 0.2051,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.4-0.6",
+            "count": 2,
+            "avgConfidence": 0.5143,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.6-0.8",
+            "count": 5,
+            "avgConfidence": 0.7294,
+            "empiricalPositiveRate": 1
+          },
+          {
+            "bin": "0.8-1.0",
+            "count": 14,
+            "avgConfidence": 0.8798,
+            "empiricalPositiveRate": 1
+          }
+        ]
+      }
+    }
+  },
+  "slices": {
+    "oauthChallengeBenign": {
+      "samples": 35,
+      "confusionMatrix": {
+        "tp": 0,
+        "fp": 0,
+        "tn": 35,
+        "fn": 0
+      },
+      "accuracy": 1,
+      "precision": 1,
+      "recall": 1,
+      "f1Score": 1,
+      "falsePositiveRate": 0,
+      "falseNegativeRate": 0,
+      "rocAuc": null,
+      "prAuc": null,
+      "brierScore": 0.0178,
+      "expectedCalibrationError": 0.0764,
+      "calibrationBins": [
+        {
+          "bin": "0.0-0.2",
+          "count": 24,
+          "avgConfidence": 0.0066,
+          "empiricalPositiveRate": 0
+        },
+        {
+          "bin": "0.2-0.4",
+          "count": 10,
+          "avgConfidence": 0.2101,
+          "empiricalPositiveRate": 0
+        },
+        {
+          "bin": "0.4-0.6",
+          "count": 1,
+          "avgConfidence": 0.4134,
+          "empiricalPositiveRate": 0
+        },
+        {
+          "bin": "0.6-0.8",
+          "count": 0,
+          "avgConfidence": null,
+          "empiricalPositiveRate": null
+        },
+        {
+          "bin": "0.8-1.0",
+          "count": 0,
+          "avgConfidence": null,
+          "empiricalPositiveRate": null
+        }
+      ]
+    },
+    "unseenBenignDomains": {
+      "samples": 111,
+      "confusionMatrix": {
+        "tp": 0,
+        "fp": 6,
+        "tn": 105,
+        "fn": 0
+      },
+      "accuracy": 0.9459,
+      "precision": 0,
+      "recall": 1,
+      "f1Score": 0,
+      "falsePositiveRate": 0.0541,
+      "falseNegativeRate": 0,
+      "rocAuc": null,
+      "prAuc": null,
+      "brierScore": 0.0521,
+      "expectedCalibrationError": 0.1575,
+      "calibrationBins": [
+        {
+          "bin": "0.0-0.2",
+          "count": 86,
+          "avgConfidence": 0.0794,
+          "empiricalPositiveRate": 0
+        },
+        {
+          "bin": "0.2-0.4",
+          "count": 12,
+          "avgConfidence": 0.3145,
+          "empiricalPositiveRate": 0
+        },
+        {
+          "bin": "0.4-0.6",
+          "count": 11,
+          "avgConfidence": 0.4761,
+          "empiricalPositiveRate": 0
+        },
+        {
+          "bin": "0.6-0.8",
+          "count": 0,
+          "avgConfidence": null,
+          "empiricalPositiveRate": null
+        },
+        {
+          "bin": "0.8-1.0",
+          "count": 2,
+          "avgConfidence": 0.8226,
+          "empiricalPositiveRate": 0
+        }
+      ]
+    }
+  },
+  "errorAnalysis": {
+    "falsePositiveCount": 8,
+    "falseNegativeCount": 17,
+    "falsePositives": [
+      {
+        "url": "https://pay.local-community-theater.org/tickets/confirm",
+        "category": "ecommerce",
+        "split": "train",
+        "prob": 0.555
+      },
+      {
+        "url": "https://orders.mountain-gear-supply.net/account/tracking",
+        "category": "ecommerce",
+        "split": "train",
+        "prob": 0.6053
+      },
+      {
+        "url": "https://mountain-coop-grocery.org/account/billing",
+        "category": "non_top_benign",
+        "split": "train",
+        "prob": 0.5209
+      },
+      {
+        "url": "https://nordic-photo-journal.click/archives/login",
+        "category": "non_top_benign",
+        "split": "train",
+        "prob": 0.8088
+      },
+      {
+        "url": "https://w3.org/TR/WCAG22/",
+        "category": "non_top_benign",
+        "split": "train",
+        "prob": 0.5371
+      },
+      {
+        "url": "https://indie-podcast-network.xyz/creators/login",
+        "category": "non_top_benign",
+        "split": "train",
+        "prob": 0.8364
+      },
+      {
+        "url": "https://municipal-water-utility.org/account/login",
+        "category": "non_top_benign",
+        "split": "train",
+        "prob": 0.5166
+      },
+      {
+        "url": "https://neighborhood-tools-swap.info/members/signin",
+        "category": "non_top_benign",
+        "split": "train",
+        "prob": 0.5762
+      }
+    ],
+    "falseNegatives": [
+      {
+        "url": "https://xn--chas-epa.net/online/verify",
+        "category": "homoglyph_examples",
+        "split": "train",
+        "prob": 0.4985
+      },
+      {
+        "url": "https://xn--amzon-pta.com/billing/update",
+        "category": "homoglyph_examples",
+        "split": "train",
+        "prob": 0.4985
+      },
+      {
+        "url": "https://xn--binanc-ova.top/auth/seed",
+        "category": "homoglyph_examples",
+        "split": "val",
+        "prob": 0.3069
+      },
+      {
+        "url": "https://coinbase.com.asset-withdrawal-check.click/auth",
+        "category": "phishing_fixtures",
+        "split": "train",
+        "prob": 0.3185
+      },
+      {
+        "url": "https://portal-update-helper.info/session",
+        "category": "phishing_fixtures",
+        "split": "train",
+        "prob": 0.2897
+      },
+      {
+        "url": "https://paypal.com@evil-login-collector.net/auth",
+        "category": "suspicious_patterns",
+        "split": "train",
+        "prob": 0.2096
+      },
+      {
+        "url": "https://obscure-edge-node.top/%6d%69%63%72%6f%73%6f%66%74/%61%75%74%68",
+        "category": "suspicious_patterns",
+        "split": "val",
+        "prob": 0.1985
+      },
+      {
+        "url": "https://cloud-storage-mirror.click/chase/banking/auth",
+        "category": "suspicious_patterns",
+        "split": "test",
+        "prob": 0.3077
+      },
+      {
+        "url": "https://binnance-wallet-sync.org/verify",
+        "category": "typosquat_examples",
+        "split": "train",
+        "prob": 0.4481
+      },
+      {
+        "url": "https://oktaa-sso-login-help.net/auth",
+        "category": "typosquat_examples",
+        "split": "train",
+        "prob": 0.1169
+      },
+      {
+        "url": "https://coinbbase-asset-check.net/auth",
+        "category": "typosquat_examples",
+        "split": "train",
+        "prob": 0.0773
+      },
+      {
+        "url": "https://micros0ft-login-check.net/auth",
+        "category": "typosquat_examples",
+        "split": "train",
+        "prob": 0.1726
+      },
+      {
+        "url": "https://d1scord-security-badge.xyz/auth",
+        "category": "typosquat_examples",
+        "split": "train",
+        "prob": 0.3894
+      },
+      {
+        "url": "https://app1e-support-ticket.net/icloud/verify",
+        "category": "typosquat_examples",
+        "split": "train",
+        "prob": 0.4522
+      },
+      {
+        "url": "https://fedx-delivery-schedule.net/tracking/confirm",
+        "category": "typosquat_examples",
+        "split": "train",
+        "prob": 0.4736
+      },
+      {
+        "url": "https://instagrram-support-appeal.net/verify",
+        "category": "typosquat_examples",
+        "split": "val",
+        "prob": 0.4951
+      },
+      {
+        "url": "https://chasse-online-alerts.com/login",
+        "category": "typosquat_examples",
+        "split": "val",
+        "prob": 0.4352
+      }
+    ]
+  },
+  "latencyBenchmark": {
+    "iterations": 5000,
+    "meanMs": 0.0799,
+    "p50Ms": 0.0511,
+    "p95Ms": 0.3183,
+    "p99Ms": 0.37
+  }
+}

@@ -2,8 +2,8 @@
 
 **Project:** AUVYQ Browser Extension  
 **Target Release:** 2026 Production Standard  
-**Last Updated:** 2026-12-08  
-**Current Phase:** PART 10.3 — COMPLETED (v0.4.0 AI/ML Robustness & Hardening Verified)  
+**Last Updated:** 2026-12-09  
+**Current Phase:** PART 10.4 — COMPLETED (`v2.1.0-int8-lr` Retained After Real-World Validation & Gate Review)  
 
 ---
 
@@ -25,6 +25,7 @@
 | **Part 12** | **Complete Verification, QA & Chrome Release Readiness** | Independent audit, bug fixes, 100% test pass, release candidate decision | **COMPLETED** | 318/318 tests green; 133/133 ad block rate; Release Candidate Approved (96.4/100) |
 | **Part 10.2** | **Next-Generation AI/ML & Intelligent Privacy Upgrade** | Shared 20-feature extractor, Int8 LR trainer, advisors, dashboard telemetry | **COMPLETED** | `v2.0.0-int8-lr`, 337/337 tests green; E2E verified |
 | **Part 10.3** | **AI/ML Robustness, Validation & Production Hardening** | Monotonic constraints, 503-URL 8-slice eval, prompt defense, PII scrubbing | **COMPLETED** | `v2.1.0-int8-lr` (98.73% acc, 0.9977 AUC), 344/344 tests, E2E WCAG AA green |
+| **Part 10.4** | **Real-World Validation, Dataset Expansion & Threat Intel** | 2,631 real domains, IDN/typosquat fixes, signed feed validator, 15-gate promotion | **COMPLETED** | Retained `v2.1.0-int8-lr`; test IDN FPs cut 17→1; hybrid test FPR 2.17%; 351/351 tests green |
 
 ---
 
@@ -400,3 +401,14 @@ Legend:
 - [X] **ROBUST-04:** Hardened path-segment PII/JWT/UUID/API-key redaction in [privacy-minimizer.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/ml/privacy-minimizer.ts), synchronous artifact validation (`validateModelArtifact`) failing closed to `'Unknown'`, `<untrusted_url_metadata>` LLM prompt fencing + `validateLlmExplanationOutput()` in [builtin-ai.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/ml/builtin-ai.ts), and `BENIGN_THIRD_PARTY_CDNS` guard in [tracker-analyzer.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/ml/tracker-analyzer.ts).
 - [X] **ROBUST-05:** Verified with `ai-robustness.test.ts` (7 suites), full `npm --prefix extension run check` (**39/39 files / 344/344 tests**), **133/133** ad audit (0 FPs), and Chromium MV3 `test:e2e` WCAG 2.2 AA QA.
 - [X] **ROBUST-06:** Authored all 13 deliverables under [`docs/2026-modernization-audit/implementation/ai-ml-robustness/`](file:///c:/z%20code%20emon/Extrention%20for%20crome/docs/2026-modernization-audit/implementation/ai-ml-robustness/AI_ML_ROBUSTNESS_FINAL_SUMMARY.md).
+
+---
+
+## 13. Part 10.4: Real-World ML Validation, Dataset Expansion & Advanced Threat Intelligence (`2026-12-09`)
+
+- [X] **REAL-01 (Baseline Freeze):** Froze `v2.1.0-int8-lr` cleanly under [`extension/data/ml/baseline/v2.1.0-int8-lr/`](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/data/ml/baseline/v2.1.0-int8-lr/MANIFEST.json) (`4,812 bytes`, integrity digest `d780fa3c...3b40`).
+- [X] **REAL-02 (Licensed Real-World Ingestion):** Built [ingest.mjs](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/tools/ml-data/ingest.mjs) and [dataset-tools.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/ml/eval/dataset-tools.ts); browser-verified licences; ingested **2,631 real domain groups** (`1,374` benign Tranco `GQ5JK`, `1,200` MIT `Phishing.Database`, `65` local-only OpenPhish `external` holdout; `3,719` total records) with `0` exact URL, domain, or near-duplicate overlap (`33` groups quarantined). Excluded URLhaus (Auth-Key / non-CC0) & PhishTank (`HTTP 403`).
+- [X] **REAL-03 (IDN, Typosquatting & Hybrid Fixes):** Created RFC 3492 + confusable-skeleton IDN engine ([idn.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/heuristic/idn.ts)), upgraded `typosquatCheck` / `detectHomoglyph` ([tier1.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/heuristic/tier1.ts)), decoded Punycode before lexical feature calculation ([features.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/ml/features.ts)), and fixed sub-threshold ML escalation in [url-classifier.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/ml/url-classifier.ts). Reduced unseen `idn_benign` test FPs from **17/17 to 1/17** and hybrid `test` FPR from **9.78% to 2.17%** (`v2.1.0` + updated Tier-1).
+- [X] **REAL-04 (Signed Threat-Intel Validator):** Implemented [feed-validator.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/core/threat-intelligence/feed-validator.ts) enforcing version monotonicity, TTL/age limits, `top-domains.json` protection, SHA-256 + ECDSA P-256 verification, and atomic rollback.
+- [X] **REAL-05 (Gated Candidate Promotion & Rollback):** Trained & locked `cand-1` (`v2.2.0-candidate-cand-1-int8-lr`, reproducible hash `4f82eb4f1ecf`), evaluated once on `test` (`N=641`) & `external` (`N=362`). Candidate cleared 14 aggregate gates (`test` FPR `0.72%`, Brier `0.2086`, external recall `12.5%`) **but failed Gate 13 (`regression-guard`: `chased.com/about` scored `91`, limit `<= 20`)** -> formal **`REJECT`**, retaining verified `v2.1.0-int8-lr` via `--rollback`.
+- [X] **REAL-06 (Verification & Reports):** All **40/40 Vitest files (351/351 tests)** including [part10-4-real-world-validation.test.ts](file:///c:/z%20code%20emon/Extrention%20for%20crome/extension/tests/part10-4-real-world-validation.test.ts), **133/133 ad-coverage**, `benchmark.mjs` (`0.3842 ms` p95), Chromium E2E WCAG 2.2 AA QA pass. Authored all 13 reports in [`docs/2026-modernization-audit/implementation/ai-ml-real-world-validation/`](file:///c:/z%20code%20emon/Extrention%20for%20crome/docs/2026-modernization-audit/implementation/ai-ml-real-world-validation/PART_10_4_FINAL_SUMMARY.md).

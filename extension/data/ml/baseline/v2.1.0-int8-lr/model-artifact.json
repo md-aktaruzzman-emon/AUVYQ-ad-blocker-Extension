@@ -1,0 +1,227 @@
+{
+  "version": "2.1.0-int8-lr",
+  "architecture": "L2-Regularized Calibrated Logistic Regression (Int8 Quantized)",
+  "license": "MIT",
+  "sha256": "d780fa3c30cef19594aa10d14e9c240257a06b915f73af2717ac5931a7cd3b40",
+  "trainedAt": "2026-12-08",
+  "hyperparameters": {
+    "l2": 0.0005,
+    "epochs": 8000,
+    "decisionThreshold": 0.5
+  },
+  "featureSchemaVersion": 2,
+  "featureNames": [
+    "urlLength",
+    "hostLength",
+    "pathLength",
+    "subdomainCount",
+    "domainEntropy",
+    "subdomainEntropy",
+    "consonantRatio",
+    "digitRatio",
+    "hyphenCount",
+    "sensitiveTokenCount",
+    "riskyTld",
+    "isRawIp",
+    "hasUserinfo",
+    "nonStandardPort",
+    "hexOrBase64Tokens",
+    "consonantClusterLen",
+    "foreignOriginLogin",
+    "brandImpersonation",
+    "punycodeOrLookalike",
+    "trustedDomainAnchor"
+  ],
+  "intercept": -3.566649,
+  "quantization": {
+    "dtype": "int8",
+    "scale": 0.03440263,
+    "quantizedWeights": [
+      0,
+      0,
+      0,
+      0,
+      50,
+      2,
+      28,
+      80,
+      20,
+      127,
+      40,
+      25,
+      41,
+      8,
+      18,
+      0,
+      50,
+      97,
+      40,
+      -72
+    ],
+    "maxQuantizationError": 0.016115
+  },
+  "evaluation": {
+    "datasetCounts": {
+      "total": 503,
+      "benign": 354,
+      "threat": 149,
+      "train": 348,
+      "val": 76,
+      "test": 79,
+      "uniqueDomainGroups": 490,
+      "byCategory": {
+        "ecommerce": 25,
+        "oauth_saas": 35,
+        "non_top_benign": 111,
+        "normal_benign": 175,
+        "suspicious_patterns": 24,
+        "homoglyph_examples": 18,
+        "phishing_fixtures": 93,
+        "typosquat_examples": 22
+      }
+    },
+    "baselineV1Test": {
+      "samples": 79,
+      "confusionMatrix": {
+        "tp": 24,
+        "fp": 9,
+        "tn": 46,
+        "fn": 0
+      },
+      "accuracy": 0.8861,
+      "precision": 0.7273,
+      "recall": 1,
+      "f1Score": 0.8421,
+      "falsePositiveRate": 0.1636,
+      "falseNegativeRate": 0,
+      "rocAuc": 1,
+      "prAuc": 1,
+      "brierScore": 0.0434,
+      "expectedCalibrationError": 0.1007
+    },
+    "validation": {
+      "samples": 76,
+      "confusionMatrix": {
+        "tp": 18,
+        "fp": 0,
+        "tn": 54,
+        "fn": 4
+      },
+      "accuracy": 0.9474,
+      "precision": 1,
+      "recall": 0.8182,
+      "f1Score": 0.9,
+      "falsePositiveRate": 0,
+      "falseNegativeRate": 0.1818,
+      "rocAuc": 0.9949,
+      "prAuc": 0.9891,
+      "brierScore": 0.0325,
+      "expectedCalibrationError": 0.0487
+    },
+    "testFloat32": {
+      "samples": 79,
+      "confusionMatrix": {
+        "tp": 23,
+        "fp": 0,
+        "tn": 55,
+        "fn": 1
+      },
+      "accuracy": 0.9873,
+      "precision": 1,
+      "recall": 0.9583,
+      "f1Score": 0.9787,
+      "falsePositiveRate": 0,
+      "falseNegativeRate": 0.0417,
+      "rocAuc": 0.9977,
+      "prAuc": 0.9954,
+      "brierScore": 0.0236,
+      "expectedCalibrationError": 0.0816
+    },
+    "testInt8Quantized": {
+      "samples": 79,
+      "confusionMatrix": {
+        "tp": 23,
+        "fp": 0,
+        "tn": 55,
+        "fn": 1
+      },
+      "accuracy": 0.9873,
+      "precision": 1,
+      "recall": 0.9583,
+      "f1Score": 0.9787,
+      "falsePositiveRate": 0,
+      "falseNegativeRate": 0.0417,
+      "rocAuc": 0.9977,
+      "prAuc": 0.9954,
+      "brierScore": 0.0236,
+      "expectedCalibrationError": 0.0815
+    },
+    "testConfidenceIntervals": {
+      "iterations": 1000,
+      "accuracy95CI": [
+        0.962,
+        1
+      ],
+      "f1Score95CI": [
+        0.9231,
+        1
+      ],
+      "falsePositiveRate95CI": [
+        0,
+        0
+      ],
+      "rocAuc95CI": [
+        0.9898,
+        1
+      ]
+    },
+    "slices": {
+      "oauthChallengeBenign": {
+        "samples": 35,
+        "confusionMatrix": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 35,
+          "fn": 0
+        },
+        "accuracy": 1,
+        "precision": 1,
+        "recall": 1,
+        "f1Score": 1,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0,
+        "rocAuc": null,
+        "prAuc": null,
+        "brierScore": 0.0178,
+        "expectedCalibrationError": 0.0764
+      },
+      "unseenBenignDomains": {
+        "samples": 111,
+        "confusionMatrix": {
+          "tp": 0,
+          "fp": 6,
+          "tn": 105,
+          "fn": 0
+        },
+        "accuracy": 0.9459,
+        "precision": 0,
+        "recall": 1,
+        "f1Score": 0,
+        "falsePositiveRate": 0.0541,
+        "falseNegativeRate": 0,
+        "rocAuc": null,
+        "prAuc": null,
+        "brierScore": 0.0521,
+        "expectedCalibrationError": 0.1575
+      }
+    },
+    "latencyBenchmark": {
+      "iterations": 5000,
+      "meanMs": 0.0799,
+      "p50Ms": 0.0511,
+      "p95Ms": 0.3183,
+      "p99Ms": 0.37
+    },
+    "artifactBytes": 4812
+  }
+}

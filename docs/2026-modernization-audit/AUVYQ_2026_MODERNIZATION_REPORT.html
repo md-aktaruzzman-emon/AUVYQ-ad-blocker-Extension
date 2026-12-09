@@ -846,6 +846,12 @@
                 <td>Monotonic Int8 ML & Prompt/PII Defense</td>
                 <td>Model <code>v2.1.0-int8-lr</code> (4.8 KB, 503 URLs / 490 domains): 98.73% test acc, 0.9977 ROC-AUC, 0% test FPR; 344/344 Vitest + Chromium E2E WCAG 2.2 AA green.</td>
               </tr>
+              <tr>
+                <td><strong>Part 10.4</strong></td>
+                <td><span class="card-tag tag-success">VERIFIED / SAFE-GATED</span></td>
+                <td>Real-World Validation & Signed Threat Intel</td>
+                <td>Ingested 2,631 real domains (0 leakage); IDN test FPs cut 17&rarr;1; hybrid test FPR cut 9.78%&rarr;2.17%; signed ECDSA feed validator; 15-gate review rejected <code>cand-1</code> (chased.com 91) and retained <code>v2.1.0-int8-lr</code>; 351/351 Vitest + Chromium E2E green.</td>
+              </tr>
             </tbody>
           </table>
         </div>

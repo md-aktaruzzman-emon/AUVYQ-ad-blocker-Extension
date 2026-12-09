@@ -1,0 +1,88 @@
+{
+  "version": "2.2.0-candidate-cand-1-int8-lr",
+  "architecture": "L2-Regularized Calibrated Logistic Regression (Int8 Quantized), monotonic risk constraints",
+  "license": "MIT",
+  "sha256": "db974fba068270e6cf64a6ddbbc8eaa5dc558aaaaceb67daff1ea11e9a5e1604",
+  "trainedAt": "2026-12-09",
+  "hyperparameters": {
+    "l2": 0.002,
+    "epochs": 8000,
+    "decisionThreshold": 0.7,
+    "benignClassWeight": 2
+  },
+  "featureSchemaVersion": 2,
+  "featureNames": [
+    "urlLength",
+    "hostLength",
+    "pathLength",
+    "subdomainCount",
+    "domainEntropy",
+    "subdomainEntropy",
+    "consonantRatio",
+    "digitRatio",
+    "hyphenCount",
+    "sensitiveTokenCount",
+    "riskyTld",
+    "isRawIp",
+    "hasUserinfo",
+    "nonStandardPort",
+    "hexOrBase64Tokens",
+    "consonantClusterLen",
+    "foreignOriginLogin",
+    "brandImpersonation",
+    "punycodeOrLookalike",
+    "trustedDomainAnchor"
+  ],
+  "intercept": -1.136812,
+  "quantization": {
+    "dtype": "int8",
+    "scale": 0.02633493,
+    "quantizedWeights": [
+      0,
+      12,
+      0,
+      0,
+      27,
+      3,
+      2,
+      38,
+      0,
+      7,
+      67,
+      6,
+      4,
+      2,
+      0,
+      10,
+      7,
+      55,
+      127,
+      -76
+    ],
+    "maxQuantizationError": 0
+  },
+  "evaluation": {
+    "note": "Final-holdout results live in evaluation.json (written once by evaluate.mjs), never here.",
+    "validation": {
+      "samples": 481,
+      "positives": 270,
+      "negatives": 211,
+      "confusion": {
+        "tp": 103,
+        "fp": 1,
+        "tn": 210,
+        "fn": 167
+      },
+      "accuracy": 0.6507,
+      "precision": 0.9904,
+      "recall": 0.3815,
+      "f1": 0.5508,
+      "fpr": 0.0047,
+      "fnr": 0.6185,
+      "rocAuc": 0.8005,
+      "prAuc": 0.8561,
+      "brier": 0.196,
+      "ece": 0.1325
+    }
+  }
+}

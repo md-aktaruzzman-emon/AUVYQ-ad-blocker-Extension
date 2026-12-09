@@ -70,3 +70,9 @@ skills-lock.json
 __pycache__/
 *.pyc
 *.pyo
+
+# ML real-world raw data (third-party licences; never commit)
+extension/data/ml/real-world/raw/
+extension/data/ml/real-world/*.local.json
+extension/data/ml/candidates/*/*.local.json
+extension/.tmp-ml-*

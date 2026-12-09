@@ -367,10 +367,15 @@ export class LocalUrlRiskClassifier implements RiskModel {
 
     const features = this.extractFeatures(url, domFeatures);
     const mlResult = this.scoreFeatures(features);
-    const combinedScore = Math.max(tier1.score, mlResult.score);
+    const mlFlagged = mlResult.probability >= this.parsed.threshold;
+    // ML predictions below the artifact's calibrated decisionThreshold must stay in Low Risk (<= 34).
+    const gatedMlScore = mlFlagged ? mlResult.score : Math.min(34, mlResult.score);
+    const combinedScore = Math.max(tier1.score, gatedMlScore);
     const reasons = [...tier1.reasons];
-    for (const c of mlResult.topContributors) {
-      if (!reasons.includes(c.explanation)) reasons.push(c.explanation);
+    if (mlFlagged) {
+      for (const c of mlResult.topContributors) {
+        if (!reasons.includes(c.explanation)) reasons.push(c.explanation);
+      }
     }
 
     const signals: ThreatSignal[] = tier1.signals ? [...tier1.signals] : [];
@@ -383,8 +388,8 @@ export class LocalUrlRiskClassifier implements RiskModel {
     }
 
     // Corroboration Guard: uncorroborated ML predictions never produce a hard block / High Risk
-    const finalScore = (tier1.score < 20 && mlResult.score >= 50)
-      ? Math.min(60, mlResult.score)
+    const finalScore = (tier1.score < 20 && mlFlagged)
+      ? Math.min(60, gatedMlScore)
       : combinedScore;
 
     const result = makeRisk(
