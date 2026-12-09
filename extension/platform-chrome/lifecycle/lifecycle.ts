@@ -19,6 +19,13 @@ import { classifyDnrError, recordDnrFailure, recordDnrSuccess } from '../dnr-ada
 import { USER_RULE_ID_MIN, USER_RULE_ID_MAX } from '../../core/rule-manager/rule-manager.js';
 import { COOKIE_SWEEP_ALARM, COOKIE_SWEEP_PERIOD_MINUTES } from '../cookie-guard/guard.js';
 import { defaultUpdateState, validateListPayload } from '../../core/update-channel/channel.js';
+import { DEFAULT_UPDATE_CONFIG, computeBackoffMinutes, type UpdateClientConfig } from '../../core/update-channel/config.js';
+import {
+  loadTransactionJournal,
+  saveTransactionJournal,
+  clearStagedFromIdb,
+  type UpdateTransactionJournal
+} from '../../core/update-channel/journal.js';
 import { registerPackRuleCategories } from '../request-observer/observer.js';
 import { updateBadge } from '../badge/badge.js';
 import { invalidateCosmeticCaches } from '../../core/cosmetic-engine/cache.js';
@@ -138,6 +145,7 @@ export async function ensureInitialized(): Promise<Settings> {
         }
       }
       await rehydratePackRuleCategories();
+      await reconcileUpdateJournalOnStartup();
       void activateDefaultPackIfNeeded();
       await syncFastBypassCache(cachedSettings);
       void updateBadge(cachedSettings);
@@ -464,4 +472,61 @@ export async function getUpdateState(): Promise<UpdateState> {
   const raw = result[STORAGE_KEYS.updateState];
   if (isRecord(raw) && typeof raw['endpoint'] === 'string') return raw as unknown as UpdateState;
   return defaultUpdateState('');
+}
+
+export async function getUpdateConfig(): Promise<UpdateClientConfig> {
+  try {
+    const result = await chrome.storage.local.get(STORAGE_KEYS.updateConfig);
+    const raw = result[STORAGE_KEYS.updateConfig];
+    if (isRecord(raw) && typeof raw['configState'] === 'string') {
+      return { ...DEFAULT_UPDATE_CONFIG, ...(raw as Partial<UpdateClientConfig>) };
+    }
+  } catch {
+    // non-fatal
+  }
+  return { ...DEFAULT_UPDATE_CONFIG };
+}
+
+export async function getUpdateJournal(): Promise<UpdateTransactionJournal> {
+  return loadTransactionJournal();
+}
+
+/** Reconciles any interrupted update transaction after service-worker restart. */
+export async function reconcileUpdateJournalOnStartup(): Promise<void> {
+  try {
+    const journal = await loadTransactionJournal();
+    if (journal.state === 'ACTIVATING' || journal.state === 'STAGING') {
+      if (journal.state === 'ACTIVATING') {
+        await rollbackToLastGoodPack().catch(() => undefined);
+      }
+      if (journal.stagingGenerationId) {
+        await clearStagedFromIdb(journal.stagingGenerationId);
+      }
+      await saveTransactionJournal({
+        ...journal,
+        state: 'IDLE',
+        stagingGenerationId: null,
+        failureCategory: 'RECOVERY_PENDING',
+        lastError: 'Interrupted update reconciled on startup'
+      });
+    }
+  } catch {
+    // non-fatal
+  }
+}
+
+/** Schedules the next update check alarm with bounded exponential backoff on failures. */
+export async function scheduleNextUpdateCheck(consecutiveFailures = 0): Promise<void> {
+  try {
+    if (!chrome.alarms?.create) return;
+    if (consecutiveFailures > 0) {
+      const backoff = computeBackoffMinutes(consecutiveFailures, 720);
+      const jitter = Math.floor(Math.random() * 6);
+      chrome.alarms.create(ALARMS.updateCheck, { delayInMinutes: backoff + jitter, periodInMinutes: 720 });
+    } else {
+      chrome.alarms.create(ALARMS.updateCheck, { periodInMinutes: 720 });
+    }
+  } catch {
+    // non-fatal
+  }
 }

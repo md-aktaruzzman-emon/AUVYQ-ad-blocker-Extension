@@ -11,6 +11,28 @@ import { sha256Hex } from '../crypto/vault.js';
 import { parseFilterListWithStats } from '../rule-parser/parser.js';
 import { compileRulesDetailed } from '../rule-compiler/compiler.js';
 import { installVerifiedThreatFeed } from '../threat-intelligence/intel.js';
+import { validateTrustedUpdateUrl, DEFAULT_UPDATE_CONFIG } from './config.js';
+import {
+  stageCandidateInIdb,
+  clearStagedFromIdb,
+  type UpdateTransactionJournal,
+  type UpdateFailureCategory
+} from './journal.js';
+import {
+  verifyRootRotation,
+  verifyTimestampMetadata,
+  verifySnapshotMetadata,
+  verifyTargetsMetadata,
+  verifyTargetBytes,
+  validateTufTargetName,
+  TufVerificationError,
+  type TufMetadataEnvelope,
+  type TufRootSigned,
+  type TufTimestampSigned,
+  type TufSnapshotSigned,
+  type TufTargetsSigned,
+  type TufTrustedState
+} from './tuf.js';
 
 /**
  * ECDSA P-256 Public Verification Key.
@@ -33,11 +55,17 @@ export const DEV_VERIFY_KEY_JWK = {
 export const PROD_VERIFY_KEY_JWK = DEV_VERIFY_KEY_JWK;
 
 export interface FetchLike {
-  (url: string, init?: { signal?: AbortSignal; headers?: Record<string, string> }): Promise<Response>;
+  (url: string, init?: {
+    signal?: AbortSignal;
+    headers?: Record<string, string>;
+    credentials?: RequestCredentials;
+    referrerPolicy?: ReferrerPolicy;
+  }): Promise<Response>;
 }
 
 export interface UpdateStage {
   compileAndActivate(packText: string, listId: string): Promise<{ activated: boolean; error?: string }>;
+  activateCosmeticPack?: (cosmetic: { version: string; ads: string[]; annoyances: string[] }) => Promise<{ activated: boolean; error?: string }>;
   rollback?: () => Promise<{ restored: boolean; error?: string }>;
 }
 
@@ -146,7 +174,16 @@ async function fetchWithTimeout(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    const init: { signal?: AbortSignal; headers?: Record<string, string> } = { signal: controller.signal };
+    const init: {
+      signal?: AbortSignal;
+      headers?: Record<string, string>;
+      credentials?: RequestCredentials;
+      referrerPolicy?: ReferrerPolicy;
+    } = {
+      signal: controller.signal,
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer'
+    };
     if (headers && Object.keys(headers).length > 0) {
       init.headers = headers;
     }
@@ -317,4 +354,372 @@ export function defaultUpdateState(endpoint: string): UpdateState {
     status: 'up-to-date',
     endpoint
   };
+}
+
+export interface TufUpdateDeps {
+  baseUrl: string;
+  fetchImpl?: FetchLike;
+  trustedState: TufTrustedState;
+  journal: UpdateTransactionJournal;
+  stage: UpdateStage;
+  etag?: string;
+  lastModified?: string;
+  nowMs?: number;
+}
+
+export interface TufUpdateOutcome extends UpdateOutcome {
+  failureCategory?: UpdateFailureCategory;
+  nextTrustedState?: TufTrustedState;
+  journal: UpdateTransactionJournal;
+}
+
+function mapTufErrorToCategory(err: unknown): UpdateFailureCategory {
+  if (err instanceof TufVerificationError) {
+    switch (err.code) {
+      case 'SIGNATURE_THRESHOLD_NOT_MET':
+      case 'ROOT_ROTATION_INVALID':
+        return 'SIGNATURE_REJECTED';
+      case 'EXPIRED_METADATA':
+        return 'EXPIRED_METADATA';
+      case 'ROLLBACK_DETECTED':
+        return 'ROLLBACK_REJECTED';
+      case 'HASH_MISMATCH':
+        return 'HASH_MISMATCH';
+      case 'SIZE_MISMATCH':
+        return 'SIZE_MISMATCH';
+      default:
+        return 'INVALID_SCHEMA';
+    }
+  }
+  return 'NETWORK_ERROR';
+}
+
+async function fetchTrustedBytes(
+  fetchImpl: FetchLike,
+  url: string,
+  baseUrl: string,
+  maxBytes: number,
+  headers?: Record<string, string>
+): Promise<{ status: number; bytes: Uint8Array; etag?: string; lastModified?: string }> {
+  const urlCheck = validateTrustedUpdateUrl(url, baseUrl);
+  if (!urlCheck.ok || !urlCheck.normalizedUrl) {
+    throw new TufVerificationError('INVALID_SCHEMA', urlCheck.reason ?? 'untrusted URL');
+  }
+  const response = await fetchWithTimeout(fetchImpl, urlCheck.normalizedUrl, headers);
+  if (response.url) {
+    const redirectCheck = validateTrustedUpdateUrl(response.url, baseUrl);
+    if (!redirectCheck.ok) {
+      throw new TufVerificationError('INVALID_SCHEMA', `redirect to untrusted origin: ${redirectCheck.reason ?? ''}`);
+    }
+  }
+  const etag = response.headers?.get?.('etag') ?? undefined;
+  const lastModified = response.headers?.get?.('last-modified') ?? undefined;
+  if (response.status === 304 || response.status === 404) {
+    return { status: response.status, bytes: new Uint8Array(0), etag, lastModified };
+  }
+  if (!response.ok) {
+    throw new Error(`HTTP ${String(response.status)}`);
+  }
+  const contentLength = Number(response.headers?.get?.('content-length') || '0');
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    throw new TufVerificationError('SIZE_MISMATCH', `content-length ${contentLength} exceeds ${maxBytes}`);
+  }
+  const buf = new Uint8Array(await response.arrayBuffer());
+  if (buf.byteLength > maxBytes) {
+    throw new TufVerificationError('SIZE_MISMATCH', `body ${buf.byteLength} exceeds ${maxBytes}`);
+  }
+  return { status: response.status, bytes: buf, etag, lastModified };
+}
+
+/**
+ * Executes a full TUF 1.0.37 client update workflow:
+ * 1. Sequential root rotation check (N+1.root.json)
+ * 2. Timestamp -> Snapshot -> Targets verification (expiry, threshold, anti-rollback, hash/size)
+ * 3. Changed target download + SHA-256/size verification + parse/compile validation
+ * 4. Staging & transactional activation with last-known-good rollback on failure.
+ */
+export async function runTufUpdateCheck(deps: TufUpdateDeps): Promise<TufUpdateOutcome> {
+  const fetchImpl = deps.fetchImpl ?? fetch;
+  const nowMs = deps.nowMs ?? Date.now();
+  const baseNorm = deps.baseUrl.endsWith('/') ? deps.baseUrl : `${deps.baseUrl}/`;
+  const journal: UpdateTransactionJournal = {
+    ...deps.journal,
+    artifactHashes: { ...deps.journal.artifactHashes },
+    state: 'CHECKING',
+    failureCategory: null,
+    lastError: null,
+    updatedAt: nowMs
+  };
+
+  if (!deps.baseUrl || !/^https:\/\//i.test(deps.baseUrl)) {
+    journal.state = 'IDLE';
+    journal.failureCategory = 'NOT_CONFIGURED';
+    return { ok: false, stage: 'network', error: 'no trusted HTTPS repository configured', failureCategory: 'NOT_CONFIGURED', journal };
+  }
+
+  let currentRoot = deps.trustedState.root;
+  try {
+    // 1. Sequential root rotation (max 16 hops per check)
+    for (let hop = 0; hop < 16; hop++) {
+      const nextVer = currentRoot.signed.version + 1;
+      const rootUrl = new URL(`${nextVer}.root.json`, baseNorm).href;
+      const res = await fetchTrustedBytes(fetchImpl, rootUrl, baseNorm, DEFAULT_UPDATE_CONFIG.maxMetadataBytes);
+      if (res.status === 404) break;
+      const nextRoot = JSON.parse(new TextDecoder().decode(res.bytes)) as TufMetadataEnvelope<TufRootSigned>;
+      currentRoot = await verifyRootRotation(currentRoot, nextRoot, nowMs);
+    }
+
+    // 2. Timestamp (with conditional headers)
+    const condHeaders: Record<string, string> = {};
+    if (deps.etag) condHeaders['If-None-Match'] = deps.etag;
+    if (deps.lastModified) condHeaders['If-Modified-Since'] = deps.lastModified;
+
+    const tsUrl = new URL('timestamp.json', baseNorm).href;
+    const tsRes = await fetchTrustedBytes(fetchImpl, tsUrl, baseNorm, DEFAULT_UPDATE_CONFIG.maxMetadataBytes, condHeaders);
+    if (tsRes.status === 304) {
+      journal.state = 'IDLE';
+      return {
+        ok: true,
+        stage: 'not-modified',
+        etag: tsRes.etag ?? deps.etag,
+        lastModified: tsRes.lastModified ?? deps.lastModified,
+        packagesUpdated: 0,
+        nextTrustedState: { ...deps.trustedState, root: currentRoot },
+        journal
+      };
+    }
+    if (tsRes.status === 404) {
+      throw new Error('timestamp.json not found (404)');
+    }
+
+    journal.state = 'VERIFYING';
+    const tsEnv = JSON.parse(new TextDecoder().decode(tsRes.bytes)) as TufMetadataEnvelope<TufTimestampSigned>;
+    const verifiedTs = await verifyTimestampMetadata(
+      currentRoot.signed,
+      tsEnv,
+      deps.trustedState.timestampVersion,
+      deps.trustedState.snapshotVersion,
+      nowMs
+    );
+
+    // 3. Snapshot
+    const snapName = currentRoot.signed.consistent_snapshot
+      ? `${verifiedTs.snapshot_meta.version}.snapshot.json`
+      : 'snapshot.json';
+    const snapRes = await fetchTrustedBytes(
+      fetchImpl,
+      new URL(snapName, baseNorm).href,
+      baseNorm,
+      DEFAULT_UPDATE_CONFIG.maxMetadataBytes
+    );
+    if (snapRes.status === 404) throw new Error(`${snapName} not found`);
+    const snapEnv = JSON.parse(new TextDecoder().decode(snapRes.bytes)) as TufMetadataEnvelope<TufSnapshotSigned>;
+    const verifiedSnap = await verifySnapshotMetadata(
+      currentRoot.signed,
+      snapEnv,
+      snapRes.bytes,
+      verifiedTs.snapshot_meta,
+      deps.trustedState.snapshotMetaVersions,
+      nowMs
+    );
+
+    // 4. Targets
+    const targetsMeta = verifiedSnap.meta['targets.json'];
+    const targetsName = currentRoot.signed.consistent_snapshot && targetsMeta
+      ? `${targetsMeta.version}.targets.json`
+      : 'targets.json';
+    const targetsRes = await fetchTrustedBytes(
+      fetchImpl,
+      new URL(targetsName, baseNorm).href,
+      baseNorm,
+      DEFAULT_UPDATE_CONFIG.maxMetadataBytes
+    );
+    if (targetsRes.status === 404) throw new Error(`${targetsName} not found`);
+    const targetsEnv = JSON.parse(new TextDecoder().decode(targetsRes.bytes)) as TufMetadataEnvelope<TufTargetsSigned>;
+    const verifiedTargets = await verifyTargetsMetadata(
+      currentRoot.signed,
+      targetsEnv,
+      targetsRes.bytes,
+      verifiedSnap,
+      deps.trustedState.targetsVersion,
+      nowMs
+    );
+
+    // 5. Download & validate changed targets
+    journal.state = 'DOWNLOADING';
+    const targetsBasePath = new URL('targets/', baseNorm).pathname;
+    const stagedPacks: Array<{ id: string; targetName: string; payloadText: string; sha256: string; version: string }> = [];
+    const stagedCosmetics: Array<{ targetName: string; sha256: string; version: string; ads: string[]; annoyances: string[] }> = [];
+
+    for (const [targetName, entry] of Object.entries(verifiedTargets.targets)) {
+      validateTufTargetName(targetName);
+      if (journal.artifactHashes[targetName] === entry.hashes.sha256) {
+        continue; // Target unchanged
+      }
+      const remoteName = currentRoot.signed.consistent_snapshot
+        ? `targets/${entry.hashes.sha256}.${targetName}`
+        : `targets/${targetName}`;
+      const resolvedTargetUrl = new URL(remoteName, baseNorm);
+      if (!resolvedTargetUrl.pathname.startsWith(targetsBasePath)) {
+        throw new TufVerificationError('INVALID_SCHEMA', `Target path escapes targets/: ${targetName}`);
+      }
+      const targetRes = await fetchTrustedBytes(
+        fetchImpl,
+        resolvedTargetUrl.href,
+        baseNorm,
+        DEFAULT_UPDATE_CONFIG.maxTargetBytes
+      );
+      if (targetRes.status === 404) throw new Error(`target ${remoteName} not found`);
+      await verifyTargetBytes(targetRes.bytes, entry, targetName);
+
+      const payloadText = new TextDecoder('utf-8', { fatal: true }).decode(targetRes.bytes);
+      journal.state = 'VALIDATING';
+      const version = typeof entry.custom?.version === 'string'
+        ? entry.custom.version
+        : String(verifiedTargets.version);
+
+      if (targetName === 'cosmetic-generic.json' || entry.custom?.packId === 'cosmetic-generic') {
+        let parsedCosmetic: unknown;
+        try {
+          parsedCosmetic = JSON.parse(payloadText);
+        } catch {
+          throw new TufVerificationError('INVALID_SCHEMA', `${targetName}: invalid JSON`);
+        }
+        if (
+          !parsedCosmetic ||
+          typeof parsedCosmetic !== 'object' ||
+          (parsedCosmetic as Record<string, unknown>)['schemaVersion'] !== 1 ||
+          !Array.isArray((parsedCosmetic as Record<string, unknown>)['ads']) ||
+          !Array.isArray((parsedCosmetic as Record<string, unknown>)['annoyances'])
+        ) {
+          throw new TufVerificationError('INVALID_SCHEMA', `${targetName}: invalid cosmetic schema`);
+        }
+        const cosObj = parsedCosmetic as { ads: unknown[]; annoyances: unknown[] };
+        const ads = cosObj.ads.filter((s): s is string => typeof s === 'string' && s.length > 0 && !s.includes('<') && !s.includes('\u0000'));
+        const annoyances = cosObj.annoyances.filter((s): s is string => typeof s === 'string' && s.length > 0 && !s.includes('<') && !s.includes('\u0000'));
+        stagedCosmetics.push({ targetName, sha256: entry.hashes.sha256, version, ads, annoyances });
+        continue;
+      }
+
+      const check = validateListPayload(payloadText);
+      if (!check.ok) {
+        throw new TufVerificationError('INVALID_SCHEMA', `${targetName}: ${check.error}`);
+      }
+      const packId = typeof entry.custom?.packId === 'string' ? entry.custom.packId : targetName;
+      const parsed = parseFilterListWithStats(payloadText, packId);
+      const compiled = compileRulesDetailed(parsed.rules);
+      if (compiled.pack.stats.rulesCompiled === 0) {
+        throw new TufVerificationError('INVALID_SCHEMA', `${targetName}: compiled pack is empty`);
+      }
+      stagedPacks.push({ id: packId, targetName, payloadText, sha256: entry.hashes.sha256, version });
+    }
+
+    const generationId = `gen-tuf-${verifiedTargets.version}`;
+    journal.state = 'STAGING';
+    journal.stagingGenerationId = generationId;
+    await stageCandidateInIdb(generationId, {
+      packs: stagedPacks.map((p) => ({ id: p.id, sha256: p.sha256, version: p.version })),
+      cosmetics: stagedCosmetics.map((c) => ({ targetName: c.targetName, sha256: c.sha256, version: c.version }))
+    });
+
+    // 6. Transactional activation
+    journal.state = 'ACTIVATING';
+    let appliedVersion = deps.trustedState.targetsVersion.toString();
+    for (const staged of stagedPacks) {
+      const activation = await deps.stage.compileAndActivate(staged.payloadText, staged.id);
+      if (!activation.activated) {
+        if (deps.stage.rollback) {
+          await deps.stage.rollback().catch(() => undefined);
+        }
+        await clearStagedFromIdb(generationId);
+        journal.state = 'IDLE';
+        journal.failureCategory = 'ACTIVATION_FAILED';
+        journal.lastError = activation.error ?? 'activation failed';
+        return {
+          ok: false,
+          stage: 'activate',
+          error: journal.lastError,
+          failureCategory: 'ACTIVATION_FAILED',
+          journal
+        };
+      }
+      journal.artifactHashes[staged.targetName] = staged.sha256;
+      appliedVersion = staged.version;
+    }
+
+    for (const cos of stagedCosmetics) {
+      if (deps.stage.activateCosmeticPack) {
+        const cosRes = await deps.stage.activateCosmeticPack({
+          version: cos.version,
+          ads: cos.ads,
+          annoyances: cos.annoyances
+        });
+        if (!cosRes.activated) {
+          if (deps.stage.rollback) {
+            await deps.stage.rollback().catch(() => undefined);
+          }
+          await clearStagedFromIdb(generationId);
+          journal.state = 'IDLE';
+          journal.failureCategory = 'ACTIVATION_FAILED';
+          journal.lastError = cosRes.error ?? 'cosmetic activation failed';
+          return {
+            ok: false,
+            stage: 'activate',
+            error: journal.lastError,
+            failureCategory: 'ACTIVATION_FAILED',
+            journal
+          };
+        }
+      }
+      journal.artifactHashes[cos.targetName] = cos.sha256;
+      appliedVersion = cos.version;
+    }
+
+    const nextSnapshotMetaVersions: Record<string, number> = {};
+    for (const [k, v] of Object.entries(verifiedSnap.meta)) {
+      nextSnapshotMetaVersions[k] = v.version;
+    }
+    const nextTrustedState: TufTrustedState = {
+      root: currentRoot,
+      timestampVersion: verifiedTs.version,
+      snapshotVersion: verifiedSnap.version,
+      snapshotMetaVersions: nextSnapshotMetaVersions,
+      targetsVersion: verifiedTargets.version
+    };
+
+    journal.state = 'COMMITTED';
+    journal.lastGoodGenerationId = journal.activeGenerationId;
+    journal.activeGenerationId = generationId;
+    journal.stagingGenerationId = null;
+
+    return {
+      ok: true,
+      stage: (stagedPacks.length + stagedCosmetics.length) > 0 ? 'activate' : 'version',
+      appliedVersion,
+      etag: tsRes.etag ?? deps.etag,
+      lastModified: tsRes.lastModified ?? deps.lastModified,
+      packagesUpdated: stagedPacks.length + stagedCosmetics.length,
+      nextTrustedState,
+      journal
+    };
+  } catch (error) {
+    const category = mapTufErrorToCategory(error);
+    const msg = error instanceof Error ? error.message : String(error);
+    journal.state = 'IDLE';
+    journal.failureCategory = category;
+    journal.lastError = msg;
+    const stage: UpdateOutcome['stage'] =
+      category === 'SIGNATURE_REJECTED' ? 'signature'
+        : category === 'HASH_MISMATCH' || category === 'SIZE_MISMATCH' ? 'hash'
+          : category === 'ROLLBACK_REJECTED' ? 'version'
+            : category === 'NETWORK_ERROR' ? 'network'
+              : 'metadata';
+    return {
+      ok: false,
+      stage,
+      error: msg,
+      failureCategory: category,
+      journal
+    };
+  }
 }

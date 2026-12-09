@@ -32,9 +32,13 @@ import {
   activateDefaultPackIfNeeded,
   resetDefaultPackChecked,
   getUpdateState,
+  getUpdateConfig,
+  getUpdateJournal,
+  scheduleNextUpdateCheck,
   ensureAlarms,
   settingsMutex,
-  AsyncMutex
+  AsyncMutex,
+  ALARMS
 } from '../lifecycle/lifecycle.js';
 
 const updateMutex = new AsyncMutex();
@@ -78,6 +82,18 @@ export function createSystemHandlers(
     CHECK_UPDATES: async () => updateMutex.run(async () => {
       const settings = await ensureInitialized();
       const state = await getUpdateState();
+      if (!state.endpoint || state.endpoint.length === 0) {
+        const now = Date.now();
+        const next: UpdateState = { ...state, lastCheck: now, status: 'up-to-date', lastError: undefined };
+        await chrome.storage.local.set({ [STORAGE_KEYS.updateState]: next });
+        return {
+          ok: false,
+          stage: 'network',
+          failureCategory: 'NOT_CONFIGURED',
+          error: 'no update endpoint configured; bundled baseline active',
+          appliedVersion: next.lastAppliedVersion
+        };
+      }
       const currentVer = state.lastAppliedVersion && state.lastAppliedVersion !== '0.0.0'
         ? state.lastAppliedVersion
         : '0.0.0';
@@ -108,11 +124,56 @@ export function createSystemHandlers(
         packagesUpdated: outcome.ok ? (outcome.packagesUpdated ?? state.packagesUpdated) : state.packagesUpdated
       };
       await chrome.storage.local.set({ [STORAGE_KEYS.updateState]: next });
+      if (!outcome.ok && outcome.stage === 'network') {
+        await scheduleNextUpdateCheck(1);
+      } else if (outcome.ok) {
+        await scheduleNextUpdateCheck(0);
+      }
       void updateBadge(settings);
       return { ok: outcome.ok, stage: outcome.stage, error: outcome.error, appliedVersion: next.lastAppliedVersion };
     }),
 
-    GET_UPDATE_STATE: async () => getUpdateState(),
+    ROLLBACK_UPDATES: async () => updateMutex.run(async () => {
+      const outcome = await rollbackToLastGoodPack();
+      if (outcome.restored) {
+        const state = await getUpdateState();
+        await chrome.storage.local.set({
+          [STORAGE_KEYS.updateState]: { ...state, lastRollbackAt: Date.now(), status: 'up-to-date', lastError: undefined }
+        });
+      }
+      return outcome;
+    }),
+
+    GET_UPDATE_STATE: async () => {
+      const [state, config, journal, packRes, alarms] = await Promise.all([
+        getUpdateState(),
+        getUpdateConfig(),
+        getUpdateJournal(),
+        chrome.storage.local.get([STORAGE_KEYS.lastGoodPack]).catch(() => ({} as Record<string, unknown>)),
+        chrome.alarms?.getAll?.().catch(() => []) ?? Promise.resolve([])
+      ]);
+      const updateAlarm = alarms.find((a) => a.name === ALARMS.updateCheck);
+      const endpointConfigured = Boolean(state.endpoint && state.endpoint.length > 0);
+      const staleThresholdMs = 7 * 24 * 60 * 60 * 1000;
+      const isStale = endpointConfigured && typeof state.lastSuccessAt === 'number'
+        ? (Date.now() - state.lastSuccessAt) > staleThresholdMs
+        : false;
+      return {
+        ...state,
+        configState: endpointConfigured ? config.configState : 'NOT_CONFIGURED',
+        autoUpdateEnabled: config.autoUpdateEnabled,
+        endpointConfigured,
+        activeGenerationId: journal.activeGenerationId,
+        lastGoodGenerationId: journal.lastGoodGenerationId,
+        journalState: journal.state,
+        failureCategory: journal.failureCategory,
+        nextScheduledCheckAt: updateAlarm?.scheduledTime ?? null,
+        isStale,
+        hasLastGoodPack: isRecord(packRes[STORAGE_KEYS.lastGoodPack]),
+        dnrRuleCount: filterMetadata.statistics?.totalCompiledDnrRules ?? 0,
+        cosmeticSelectorCount: filterMetadata.statistics?.cosmeticSelectors?.total ?? 0
+      };
+    },
 
     SET_ONBOARDING_DONE: async (payload) => {
       const done = isRecord(payload) && typeof payload['done'] === 'boolean' ? payload['done'] : true;

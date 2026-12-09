@@ -33,6 +33,7 @@ import {
   handleInstalled,
   handleStartup,
   getUpdateState,
+  getUpdateConfig,
   activatePackFromListText,
   setCachedSettings,
   ALARMS
@@ -131,8 +132,8 @@ chrome.alarms.onAlarm.addListener((alarm) => {
         break;
       }
       case ALARMS.updateCheck: {
-        const state = await getUpdateState();
-        if (state.endpoint.length > 0) {
+        const [state, config] = await Promise.all([getUpdateState(), getUpdateConfig()]);
+        if (config.autoUpdateEnabled && state.endpoint.length > 0) {
           void handlers.CHECK_UPDATES(undefined, {}).catch(() => undefined);
         }
         break;

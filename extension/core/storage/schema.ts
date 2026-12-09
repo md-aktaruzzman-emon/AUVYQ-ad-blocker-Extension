@@ -16,6 +16,8 @@ export const STORAGE_KEYS = {
   telemetryQueue: 'telemetryQueue',
   onboardingDone: 'onboardingDone',
   updateState: 'updateState',
+  updateJournal: 'updateJournal',
+  updateConfig: 'updateConfig',
   tabThreats: 'tabThreats',
   customRules: 'customRules',
   cosmeticBypass: 'auvyq_cosmetic_bypass'

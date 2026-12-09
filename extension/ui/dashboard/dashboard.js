@@ -470,6 +470,38 @@ $('open-site-report')?.addEventListener('click', async () => {
   }
 });
 
+async function refreshUpdateStatusCard() {
+  try {
+    const state = await rpc('GET_UPDATE_STATE');
+    if (!state) return;
+    if ($('update-config-badge')) {
+      $('update-config-badge').textContent = state.endpointConfigured
+        ? (state.isStale ? 'Stale Remote Feed' : 'Signed Remote Feed')
+        : 'Offline Bundled Baseline';
+    }
+    if ($('update-status')) {
+      if (!state.endpointConfigured) {
+        $('update-status').textContent = 'Bundled baseline active (remote endpoint not configured).';
+      } else if (state.status === 'failed') {
+        $('update-status').textContent = `Last check failed (${state.lastError || 'network error'}). Previous rules remain active.`;
+      } else {
+        $('update-status').textContent = `Up to date (${state.lastAppliedVersion || 'baseline'}).`;
+      }
+    }
+    if ($('update-meta-details')) {
+      const lastCheckText = state.lastCheck > 0 ? new Date(state.lastCheck).toLocaleString() : 'Never';
+      const nextCheckText = state.nextScheduledCheckAt ? new Date(state.nextScheduledCheckAt).toLocaleString() : 'Manual';
+      $('update-meta-details').textContent =
+        `Generation: ${state.activeGenerationId || 'bundled-baseline'} · DNR Rules: ${state.dnrRuleCount ?? 0} · Cosmetics: ${state.cosmeticSelectorCount ?? 0} · Last check: ${lastCheckText} · Next: ${nextCheckText}`;
+    }
+    if ($('rollback-updates')) {
+      $('rollback-updates').hidden = !state.hasLastGoodPack;
+    }
+  } catch {
+    // non-fatal
+  }
+}
+
 $('check-updates')?.addEventListener('click', async () => {
   $('update-status').textContent = 'Checking…';
   try {
@@ -477,11 +509,28 @@ $('check-updates')?.addEventListener('click', async () => {
     if (result.ok) {
       $('update-status').textContent = 'Up to date. Protection rules are current.';
       sweep($('update-status').parentElement);
+    } else if (result.failureCategory === 'NOT_CONFIGURED') {
+      $('update-status').textContent = 'Remote update endpoint not configured. Bundled baseline protection remains active.';
     } else {
       $('update-status').textContent = 'Update failed. Your previous protection rules are still active. Try again later.';
     }
+    await refreshUpdateStatusCard();
   } catch {
     $('update-status').textContent = 'Update failed. Your previous protection rules are still active.';
+  }
+});
+
+$('rollback-updates')?.addEventListener('click', async () => {
+  try {
+    const res = await rpc('ROLLBACK_UPDATES');
+    if (res?.restored) {
+      showToast('Restored last-known-good filter pack.');
+    } else {
+      showToast(res?.error || 'No last-known-good pack available.', true);
+    }
+    await refreshUpdateStatusCard();
+  } catch {
+    showToast('Rollback failed.', true);
   }
 });
 
@@ -678,6 +727,7 @@ void loadSettings();
 void loadCookies();
 void loadThreats();
 void loadDiagnostics();
+void refreshUpdateStatusCard();
 void loadActivityPanel();
 void loadCustomRulesPanel();
 void loadAiIntelligenceOverview(loadSettings);

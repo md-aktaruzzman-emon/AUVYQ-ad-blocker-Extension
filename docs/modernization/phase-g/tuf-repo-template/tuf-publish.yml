@@ -1,0 +1,29 @@
+# Reference TUF-on-CI Filter Update Publishing Workflow (Template Only)
+# Copy into your dedicated public update repository (NOT active in the extension repo).
+
+name: Publish Signed AUVYQ Filter Updates
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 */12 * * *'
+
+permissions:
+  contents: read
+  id-token: write # For OIDC -> Cloud KMS online timestamp/snapshot signing
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build and validate filter artifacts
+        run: |
+          echo "Run upstream fetch, quota check (Chrome 120 <= 4300, Chrome 121+ <= 28000), and build-update-artifacts.mjs"
+      - name: Sign & publish via protected environment
+        environment: tuf-online-signing
+        run: |
+          echo "Sign timestamp/snapshot via Cloud KMS (never raw private keys in repo) and deploy to GitHub Pages publish branch."
