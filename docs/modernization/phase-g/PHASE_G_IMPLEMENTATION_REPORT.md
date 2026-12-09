@@ -32,14 +32,27 @@ IDLE -> CHECKING -> DOWNLOADING -> VERIFYING -> VALIDATING -> STAGING -> ACTIVAT
 ```
 
 1. **Client (`extension/core/update-channel/tuf.ts`, `config.ts`, `journal.ts`, `channel.ts`):** Zero-dependency Web Crypto TUF 1.0.37 verifier integrated directly into `channel.ts` (`runTufUpdateCheck()`), sharing `updateMutex` and `dnrMutex` with `lifecycle.ts` and `handlers-system.ts`.
-   - **TUF Compliance Classification:** **TUF-compatible implementation (Spec 1.0.37 core 4-role client) with documented unsupported specification features** — implements `root`, `timestamp`, `snapshot`, `targets`, OLPC Canonical JSON, threshold deduplication, sequential root rotation, consistent snapshots, expiry, anti-rollback, freeze/mix-and-match protection, path-traversal guards, and hash/size checks; multi-role `targets` delegations and external `python-tuf` test-runner integration are intentionally omitted.
-2. **Data-Only Artifacts (`extension/tools/build-update-artifacts.mjs`):** Emits reproducible, deterministic `default-filters.txt` and `cosmetic-generic.json` + `targets.unsigned.json` (zero JS, zero WASM, zero scriptlets, zero private keys), both consumed by `runTufUpdateCheck()`.
+   - **TUF Compliance Classification:** **TUF-compatible implementation (Spec 1.0.37 core 4-role client) with documented unsupported specification features** — implements `root`, `timestamp`, `snapshot`, `targets`, OLPC Canonical JSON, threshold deduplication, sequential root rotation, consistent snapshots, expiry, anti-rollback, freeze/mix-and-match protection, path-traversal guards (`validateTufTargetName`), `spec_version` validation, `credentials: 'omit'` / `referrerPolicy: 'no-referrer'`, and hash/size checks; multi-role `targets` delegations and external `python-tuf` test-runner integration are intentionally omitted.
+   - **Independent Interoperability:** Verified against independent `node:crypto` OpenSSL signers (ASN.1 DER ECDSA P-256 + Ed25519) with `consistent_snapshot: true` and sequential root rotation (`v1 -> v2`).
+2. **Data-Only Artifacts (`extension/tools/build-update-artifacts.mjs`):** Emits reproducible, byte-for-byte deterministic `default-filters.txt` and `cosmetic-generic.json` + `targets.unsigned.json` (verified via `verifyUpdateArtifacts()`, zero JS, zero WASM, zero scriptlets, zero private keys).
+
+### Artifact Consumption Matrix
+
+| Artifact | Generated | Signed (TUF) | Downloaded | Validated | Installed | Runtime Consumed |
+|---|---|---|---|---|---|---|
+| `default-filters.txt` | Yes | Yes | Yes | Yes (SHA-256, size, schema, DNR quota) | Yes (`applyPackDiff`) | Yes (DNR + Cosmetic) |
+| `cosmetic-generic.json` | Yes | Yes | Yes | Yes (SHA-256, size, `schemaVersion: 1`) | Yes (`activateCosmeticUpdatePack`) | Yes (`GET_COSMETIC`) |
+| `rules/*.json` (10 static rulesets) | Bundled | — | — | Extension release | Extension release | Yes (Static DNR) |
+| `specific.json` / `exceptions.json` / `generichide.json` | Bundled | — | — | Extension release | Extension release | Yes (`GET_COSMETIC`) |
+| `dispatch.json` (scriptlets) | Bundled | — | — | Extension release | Extension release | Yes (MV3 local only) |
+
 3. **Validation Results:**
-   - `npm run check`: **59 / 59 test files, 456 / 456 tests passed** (`tsc --noEmit`, `eslint`, `esbuild` `dist/sw.js 406.7 kb`, `validate`).
+   - `npm run check`: **59 / 59 test files, 459 / 459 tests passed** (`tsc --noEmit`, `eslint`, `esbuild` `dist/sw.js 417,850 bytes`, `validate`).
+   - `npm audit --omit=dev`: **0 vulnerabilities** (`0` runtime dependencies).
    - `node tools/ad-coverage-audit.mjs`: **133 / 133 (100%)**, `0` false positives.
-   - `npm run test:e2e`: **PASS** (`CHROMIUM_COSMETIC_BENCHMARK_MS=114.6`, `HIDDEN=25/25`, dark/light WCAG 2.2 AA).
+   - `npm run test:e2e`: **PASS** (dark/light WCAG 2.2 AA).
    - `node tools/verify-dnr-chrome.mjs`: **PASS** (`HeadlessChrome/158.0.0.0`, `17/17` priority checks).
-   - `node tools/perf-benchmark.mjs`: `swBootMs = 555.9 ms`, `diagnosticsMs = 2.6 ms`, `dashboardJsHeapBytes = 4,305,172` (`4.11 MiB`).
+   - `node tools/perf-benchmark.mjs`: `swBootMs = 554.1 ms`, `diagnosticsMs = 2.9 ms`, `dashboardJsHeapBytes = 4,305,140` (`4.11 MiB`).
 
 ---
 

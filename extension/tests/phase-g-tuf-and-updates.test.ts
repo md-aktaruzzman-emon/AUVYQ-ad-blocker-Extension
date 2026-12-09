@@ -1,17 +1,19 @@
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import nodeCrypto from 'node:crypto';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   reconcileUpdateJournalOnStartup,
   scheduleNextUpdateCheck,
+  activateCosmeticUpdatePack,
   resetLifecycleForTesting,
   ALARMS
 } from '../platform-chrome/lifecycle/lifecycle.js';
 import { createSystemHandlers } from '../platform-chrome/rpc/handlers-system.js';
 import { createStatsService } from '../core/stats/snapshot.js';
 import { STORAGE_KEYS, defaultSettings } from '../core/storage/schema.js';
-import { buildUpdateArtifacts } from '../tools/build-update-artifacts.mjs';
+import { buildUpdateArtifacts, verifyUpdateArtifacts } from '../tools/build-update-artifacts.mjs';
 import {
   canonicalJson,
   computeTufKeyId,
@@ -511,6 +513,169 @@ describe('Phase G — Web Crypto TUF 1.0.37 Client, Origin Gate & Journal', () =
       expect(() => validateTufTargetName('targets\\win.txt')).toThrow(TufVerificationError);
       expect(() => validateTufTargetName('pack.txt?evil=1')).toThrow(TufVerificationError);
       expect(() => validateTufTargetName('default-filters.txt')).not.toThrow();
+    });
+
+    it('interoperates with independent OpenSSL node:crypto DER ECDSA P-256 & Ed25519 signers, consistent snapshots, and multi-hop root rotation', async () => {
+      // Independent canonical serializer & OpenSSL node:crypto signer (not using tuf.ts)
+      const independentCanon = (v: unknown): string => {
+        if (v === null || typeof v !== 'object') return JSON.stringify(v);
+        if (Array.isArray(v)) return '[' + v.map(independentCanon).join(',') + ']';
+        const o = v as Record<string, unknown>;
+        return '{' + Object.keys(o).sort().map((k) => JSON.stringify(k) + ':' + independentCanon(o[k])).join(',') + '}';
+      };
+
+      const { privateKey: rootPriv1, publicKey: rootPub1 } = nodeCrypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+      const { privateKey: rootPriv2, publicKey: rootPub2 } = nodeCrypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+      const { privateKey: edPriv, publicKey: edPub } = nodeCrypto.generateKeyPairSync('ed25519');
+
+      const ecJwk1 = rootPub1.export({ format: 'jwk' }) as JsonWebKey;
+      const ecJwk2 = rootPub2.export({ format: 'jwk' }) as JsonWebKey;
+      const edJwk = edPub.export({ format: 'jwk' }) as JsonWebKey;
+
+      const tufKey1: TufKey = { keytype: 'ecdsa', scheme: 'ecdsa-sha2-nistp256', keyval: { public: ecJwk1 } };
+      const tufKey2: TufKey = { keytype: 'ecdsa', scheme: 'ecdsa-sha2-nistp256', keyval: { public: ecJwk2 } };
+      const tufEdKey: TufKey = { keytype: 'ed25519', scheme: 'ed25519', keyval: { public: edJwk } };
+
+      const id1 = nodeCrypto.createHash('sha256').update(independentCanon(tufKey1)).digest('hex');
+      const id2 = nodeCrypto.createHash('sha256').update(independentCanon(tufKey2)).digest('hex');
+      const idEd = nodeCrypto.createHash('sha256').update(independentCanon(tufEdKey)).digest('hex');
+
+      const signDerEc = (priv: nodeCrypto.KeyObject, keyid: string, signed: unknown) => ({
+        keyid,
+        sig: nodeCrypto.sign('sha256', Buffer.from(independentCanon(signed)), priv).toString('hex')
+      });
+      const signEd = (priv: nodeCrypto.KeyObject, keyid: string, signed: unknown) => ({
+        keyid,
+        sig: nodeCrypto.sign(null, Buffer.from(independentCanon(signed)), priv).toString('hex')
+      });
+
+      const rootV1Signed: TufRootSigned = {
+        _type: 'root', spec_version: '1.0.37', version: 1, expires: '2030-01-01T00:00:00Z',
+        consistent_snapshot: true,
+        keys: { [id1]: tufKey1, [idEd]: tufEdKey },
+        roles: {
+          root: { keyids: [id1], threshold: 1 },
+          timestamp: { keyids: [idEd], threshold: 1 },
+          snapshot: { keyids: [idEd], threshold: 1 },
+          targets: { keyids: [idEd], threshold: 1 }
+        }
+      };
+      const rootV1: TufMetadataEnvelope<TufRootSigned> = { signed: rootV1Signed, signatures: [signDerEc(rootPriv1, id1, rootV1Signed)] };
+
+      // Rotate root v1 -> v2 signed by both old (ECDSA DER) and new (ECDSA DER) keys
+      const rootV2Signed: TufRootSigned = {
+        ...rootV1Signed,
+        version: 2,
+        keys: { [id2]: tufKey2, [idEd]: tufEdKey },
+        roles: { ...rootV1Signed.roles, root: { keyids: [id2], threshold: 1 } }
+      };
+      const rootV2: TufMetadataEnvelope<TufRootSigned> = {
+        signed: rootV2Signed,
+        signatures: [signDerEc(rootPriv1, id1, rootV2Signed), signDerEc(rootPriv2, id2, rootV2Signed)]
+      };
+
+      const rotated = await verifyRootRotation(rootV1, rootV2);
+      expect(rotated.signed.version).toBe(2);
+
+      // Build dual targets (default-filters.txt + cosmetic-generic.json) with consistent_snapshot: true
+      const tmpOut = mkdtempSync(path.join(tmpdir(), 'auvyq-interop-'));
+      try {
+        const built = buildUpdateArtifacts(tmpOut);
+        expect(verifyUpdateArtifacts(tmpOut).valid).toBe(true);
+
+        const defaultBytes = readFileSync(path.join(tmpOut, 'targets', 'default-filters.txt'));
+        const cosBytes = readFileSync(path.join(tmpOut, 'targets', 'cosmetic-generic.json'));
+        const targetsSigned: TufTargetsSigned = {
+          _type: 'targets',
+          spec_version: '1.0.37',
+          version: 2,
+          expires: '2030-01-01T00:00:00Z',
+          targets: {
+            'default-filters.txt': { length: defaultBytes.byteLength, hashes: { sha256: built.defaultSha }, custom: { version: built.version, packId: 'default' } },
+            'cosmetic-generic.json': { length: cosBytes.byteLength, hashes: { sha256: built.cosmeticSha }, custom: { version: built.version, packId: 'cosmetic-generic' } }
+          }
+        };
+        const targetsEnv = { signed: targetsSigned, signatures: [signEd(edPriv, idEd, targetsSigned)] };
+        const targetsBytes = Buffer.from(JSON.stringify(targetsEnv));
+        const targetsSha = nodeCrypto.createHash('sha256').update(targetsBytes).digest('hex');
+
+        const snapSigned: TufSnapshotSigned = {
+          _type: 'snapshot', spec_version: '1.0.37', version: 2, expires: '2030-01-01T00:00:00Z',
+          meta: { 'targets.json': { version: 2, length: targetsBytes.byteLength, hashes: { sha256: targetsSha } } }
+        };
+        const snapEnv = { signed: snapSigned, signatures: [signEd(edPriv, idEd, snapSigned)] };
+        const snapBytes = Buffer.from(JSON.stringify(snapEnv));
+        const snapSha = nodeCrypto.createHash('sha256').update(snapBytes).digest('hex');
+
+        const tsSigned: TufTimestampSigned = {
+          _type: 'timestamp', spec_version: '1.0.37', version: 2, expires: '2030-01-01T00:00:00Z',
+          snapshot_meta: { version: 2, length: snapBytes.byteLength, hashes: { sha256: snapSha } }
+        };
+        const tsEnv = { signed: tsSigned, signatures: [signEd(edPriv, idEd, tsSigned)] };
+
+        const activatedCosmeticAds: string[] = [];
+        const fetchMock = async (url: string, init?: { credentials?: RequestCredentials; referrerPolicy?: ReferrerPolicy }) => {
+          expect(init?.credentials).toBe('omit');
+          expect(init?.referrerPolicy).toBe('no-referrer');
+          if (url.endsWith('/2.root.json')) return new Response(JSON.stringify(rootV2), { status: 200 });
+          if (url.endsWith('/3.root.json')) return new Response('Not found', { status: 404 });
+          if (url.endsWith('/timestamp.json')) return new Response(JSON.stringify(tsEnv), { status: 200 });
+          if (url.endsWith('/2.snapshot.json')) return new Response(snapBytes, { status: 200 });
+          if (url.endsWith('/2.targets.json')) return new Response(targetsBytes, { status: 200 });
+          if (url.endsWith(`/targets/${built.defaultSha}.default-filters.txt`)) return new Response(defaultBytes, { status: 200 });
+          if (url.endsWith(`/targets/${built.cosmeticSha}.cosmetic-generic.json`)) return new Response(cosBytes, { status: 200 });
+          return new Response('Not found', { status: 404 });
+        };
+
+        const outcome = await runTufUpdateCheck({
+          baseUrl: 'https://updates.auvyq.example/tuf/',
+          fetchImpl: fetchMock,
+          trustedState: {
+            root: rootV1,
+            timestampVersion: 1,
+            snapshotVersion: 1,
+            snapshotMetaVersions: { 'targets.json': 1 },
+            targetsVersion: 1
+          },
+          journal: defaultTransactionJournal(),
+          stage: {
+            compileAndActivate: async () => ({ activated: true }),
+            activateCosmeticPack: async (cos) => {
+              activatedCosmeticAds.push(...cos.ads);
+              return { activated: true };
+            }
+          }
+        });
+
+        expect(outcome.ok).toBe(true);
+        expect(outcome.packagesUpdated).toBe(2);
+        expect(outcome.nextTrustedState?.root.signed.version).toBe(2);
+        expect(activatedCosmeticAds.length).toBeGreaterThan(1000);
+      } finally {
+        rmSync(tmpOut, { recursive: true, force: true });
+      }
+    });
+
+    it('activates cosmetic-generic update into storage safely via activateCosmeticUpdatePack', async () => {
+      const localStore: Record<string, unknown> = {};
+      (globalThis as unknown as { chrome: unknown }).chrome = {
+        storage: {
+          local: {
+            get: vi.fn(async (k: string) => ({ [k]: localStore[k] })),
+            set: vi.fn(async (items: Record<string, unknown>) => Object.assign(localStore, items))
+          }
+        }
+      };
+
+      const res = await activateCosmeticUpdatePack({
+        version: '2026.12.10',
+        ads: ['.ad-banner { display: none !important; }'],
+        annoyances: ['.cookie-banner { display: none !important; }']
+      });
+      expect(res.activated).toBe(true);
+      const saved = localStore[STORAGE_KEYS.pack] as { cosmetic: { genericCss: string } };
+      expect(saved.cosmetic.genericCss).toContain('.ad-banner');
+      expect(saved.cosmetic.genericCss).toContain('.cookie-banner');
     });
   });
 });

@@ -261,6 +261,9 @@ export async function verifyTufThreshold(
   if (typeof envelope.signed.spec_version !== 'string' || !/^1\./.test(envelope.signed.spec_version)) {
     throw new TufVerificationError('INVALID_SCHEMA', 'Unsupported TUF spec_version');
   }
+  if (!Number.isInteger(envelope.signed.version) || envelope.signed.version < 1) {
+    throw new TufVerificationError('INVALID_SCHEMA', 'TUF metadata version must be a positive integer');
+  }
   if (!Number.isInteger(roleDef.threshold) || roleDef.threshold < 1) {
     throw new TufVerificationError('INVALID_SCHEMA', 'Invalid TUF role threshold');
   }

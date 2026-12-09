@@ -491,6 +491,50 @@ export async function getUpdateJournal(): Promise<UpdateTransactionJournal> {
   return loadTransactionJournal();
 }
 
+/**
+ * Safely activates a validated remote cosmetic-generic update into chrome.storage.local
+ * without touching DNR rules or user custom rules, preserving existing pack DNR rules.
+ */
+export async function activateCosmeticUpdatePack(cosmetic: {
+  version: string;
+  ads: string[];
+  annoyances: string[];
+}): Promise<{ activated: boolean; error?: string }> {
+  try {
+    const raw = await chrome.storage.local.get(STORAGE_KEYS.pack).catch(() => ({} as Record<string, unknown>));
+    const prevCheck = validateCompiledPack(raw[STORAGE_KEYS.pack]);
+    const basePack: CompiledPack = prevCheck.ok
+      ? prevCheck.value
+      : {
+          version: Date.now(),
+          dnrRules: { hotfix: [], trackers: [], ads: [] },
+          cosmetic: { genericCss: '', perDomain: {} },
+          scriptletDispatch: {},
+          stats: { rulesCompiled: 0, dropped: 0, downgradedToCosmetic: 0 }
+        };
+
+    const mergedLines = [...cosmetic.ads, ...cosmetic.annoyances].filter((s) => typeof s === 'string' && s.length > 0);
+    const nextPack: CompiledPack = {
+      ...basePack,
+      version: Date.now(),
+      cosmetic: {
+        ...basePack.cosmetic,
+        genericCss: mergedLines.join('\n')
+      }
+    };
+
+    const validated = validateCompiledPack(nextPack);
+    if (!validated.ok) {
+      return { activated: false, error: `cosmetic pack schema invalid: ${validated.error}` };
+    }
+    await chrome.storage.local.set({ [STORAGE_KEYS.pack]: validated.value });
+    invalidateCosmeticCaches();
+    return { activated: true };
+  } catch (error) {
+    return { activated: false, error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
 /** Reconciles any interrupted update transaction after service-worker restart. */
 export async function reconcileUpdateJournalOnStartup(): Promise<void> {
   try {

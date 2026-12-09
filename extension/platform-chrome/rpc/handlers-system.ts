@@ -28,6 +28,7 @@ import {
   updateSettings,
   syncNetworkBlocking,
   activatePackFromListText,
+  activateCosmeticUpdatePack,
   rollbackToLastGoodPack,
   activateDefaultPackIfNeeded,
   resetDefaultPackChecked,
@@ -107,6 +108,7 @@ export function createSystemHandlers(
             const activation = await activatePackFromListText(packText, listId);
             return { activated: activation.activated, error: activation.error };
           },
+          activateCosmeticPack: activateCosmeticUpdatePack,
           rollback: rollbackToLastGoodPack
         }
       });

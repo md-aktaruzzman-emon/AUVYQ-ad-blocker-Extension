@@ -733,6 +733,6 @@
   - **DR-098:** Enforce an explicit `NOT_CONFIGURED` production gate (`DEFAULT_UPDATE_CONFIG.repositoryBaseUrl = ''`, `autoUpdateEnabled = false`) in [`config.ts`](../../../extension/core/update-channel/config.ts) with strict HTTPS exact-origin + redirect validation; never ship a placeholder endpoint.
   - **DR-099:** Track staged/activating updates via `UpdateTransactionJournal` (`STORAGE_KEYS.updateJournal`) + IndexedDB staging in [`journal.ts`](../../../extension/core/update-channel/journal.ts), reconciling interrupted activations on startup in `lifecycle.ts`.
   - **DR-100:** Restrict remote update artifacts (`build-update-artifacts.mjs`) strictly to data-only filter lists and cosmetic JSON, never executable JS/WASM/scriptlets.
-- **Status:** **ACCEPTED (59/59 Vitest Files / 456/456 Tests, 133/133 Ad Audit, E2E WCAG 2.2 AA Passing, `verify-dnr-chrome.mjs` & `perf-benchmark.mjs` Passing; Production Endpoint Intentionally `NOT_CONFIGURED`)**.
+- **Status:** **ACCEPTED (59/59 Vitest Files / 459/459 Tests, `0` Runtime Vulns, 133/133 Ad Audit, E2E WCAG 2.2 AA Passing, `verify-dnr-chrome.mjs` & `perf-benchmark.mjs` Passing, Independent OpenSSL TUF Interop Passing; Production Endpoint Intentionally `NOT_CONFIGURED`)**.
 
 *Proceed to `IMPLEMENTATION_BASELINE.json` for machine-readable verification data.*

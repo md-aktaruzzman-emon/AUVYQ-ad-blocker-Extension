@@ -112,11 +112,47 @@ export function buildUpdateArtifacts(outDir) {
     version,
     targets: Object.keys(unsignedTargets.targets),
     defaultSha,
-    cosmeticSha
+    cosmeticSha,
+    provenance: {
+      filterMetadataVersion: version,
+      sourcesCount: (sources.sources || []).length,
+      deterministicExpires
+    }
   };
+}
+
+/** Clean independent verifier for generated update artifacts and unsigned TUF targets.json. */
+export function verifyUpdateArtifacts(outDir) {
+  const targetsPath = path.join(outDir, 'targets.unsigned.json');
+  if (!fs.existsSync(targetsPath)) {
+    throw new Error(`Missing targets.unsigned.json in ${outDir}`);
+  }
+  const targetsMeta = JSON.parse(fs.readFileSync(targetsPath, 'utf8'));
+  if (targetsMeta._type !== 'targets' || !/^1\./.test(targetsMeta.spec_version || '')) {
+    throw new Error('Invalid TUF targets metadata header');
+  }
+  for (const [name, entry] of Object.entries(targetsMeta.targets || {})) {
+    if (name.includes('..') || name.startsWith('/') || name.includes('\\')) {
+      throw new Error(`Unsafe target path: ${name}`);
+    }
+    const filePath = path.join(outDir, 'targets', name);
+    if (!fs.existsSync(filePath)) {
+      throw new Error(`Missing target artifact: ${filePath}`);
+    }
+    const bytes = fs.readFileSync(filePath);
+    if (bytes.byteLength !== entry.length) {
+      throw new Error(`Size mismatch for ${name}: ${bytes.byteLength} !== ${entry.length}`);
+    }
+    const sha = crypto.createHash('sha256').update(bytes).digest('hex');
+    if (sha !== entry.hashes?.sha256) {
+      throw new Error(`SHA-256 mismatch for ${name}`);
+    }
+  }
+  return { valid: true, targetCount: Object.keys(targetsMeta.targets || {}).length };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const result = buildUpdateArtifacts(parseOutDir());
-  console.log(JSON.stringify(result, null, 2));
+  const verified = verifyUpdateArtifacts(result.outDir);
+  console.log(JSON.stringify({ ...result, verified }, null, 2));
 }

@@ -10,20 +10,34 @@ on:
 
 permissions:
   contents: read
-  id-token: write # For OIDC -> Cloud KMS online timestamp/snapshot signing
 
 jobs:
   build-and-verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
-      - name: Build and validate filter artifacts
+
+      - name: Build and verify deterministic filter artifacts
         run: |
-          echo "Run upstream fetch, quota check (Chrome 120 <= 4300, Chrome 121+ <= 28000), and build-update-artifacts.mjs"
-      - name: Sign & publish via protected environment
-        environment: tuf-online-signing
+          echo "Run upstream fetch, quota check (Chrome 120 <= 4300, Chrome 121+ <= 28000), build-update-artifacts.mjs, and verifyUpdateArtifacts()."
+
+  sign-and-publish:
+    needs: build-and-verify
+    runs-on: ubuntu-latest
+    environment: tuf-online-signing
+    permissions:
+      contents: read
+      id-token: write # For OIDC -> Cloud KMS online timestamp/snapshot signing
+      pages: write
+    steps:
+      - name: Sign metadata via Cloud KMS & deploy to GitHub Pages
         run: |
           echo "Sign timestamp/snapshot via Cloud KMS (never raw private keys in repo) and deploy to GitHub Pages publish branch."
